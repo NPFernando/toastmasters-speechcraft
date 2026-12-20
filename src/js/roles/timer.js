@@ -44,7 +44,7 @@ function timerHTML(){
     h+='<tr data-id="'+r.id+'" class="'+(st==="idle"?"queued":"")+(isNext?" nextup":"")+'"><td class="n">'+(i+1)+'</td>'+
       '<td><input class="name" data-edit="name" list="roster" autocomplete="off" value="'+esc(r.name)+'" placeholder="Speaker '+(i+1)+' (add name)">'+(s.id==="ps"&&speechTitle(baseName(r.name))?'<div class="spt">“'+esc(speechTitle(baseName(r.name)))+'”'+(r.lim?' · '+fmt(r.lim.g)+'–'+fmt(r.lim.r):'')+'</div>':'')+'</td>'+
       '<td class="ctl">'+ctl+'</td><td class="tm">'+timeCell+'</td>'+
-      '<td><span class="status '+stx.cls+'" data-live="status">'+esc(stx.text)+'</span>'+(r.manual!=null?'<span class="edited">'+(r.start==null?'✎ entered manually':'✎ edited')+'</span>':'')+'</td>'+
+      '<td><span class="status '+stx.cls+'" data-live="status">'+esc(stx.text)+'</span>'+(Array.isArray(r.stopHistory)&&r.stopHistory.length>1?'<span class="edited">Offline stops: '+r.stopHistory.map(x=>fmt(Math.max(0,Math.round((x?.end-r.start-(x?.pz||0))/1000)))).join(", ")+'. Earliest used.</span>':'')+(r.manual!=null?'<span class="edited">'+(r.start==null?'✎ entered manually':'✎ edited')+'</span>':'')+'</td>'+
       '<td class="act">'+(st==="idle"&&!(["ps","ev","rep"].includes(s.id)&&S.run.order?.length)?'<button class="iconbtn" data-act="up" title="Move up">↑</button><button class="iconbtn" data-act="down" title="Move down">↓</button>':'')+
       (st==="running"||st==="idle"&&s.id==="ps"&&!String(r.ak||"").startsWith("keynote:")&&asList("speakers").some(function(name){return nkey(name)===nkey(baseName(r.name))||r.ak==="ps:"+nkey(name);})?'':'<button class="iconbtn" data-act="del" title="Remove this speaker">✕</button>')+'</td></tr>';
   });

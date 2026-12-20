@@ -1016,6 +1016,31 @@ function mergeColl(a,b,dead,mergeRecord){
   out.sort(function(p,q){ return (p.ord-q.ord)||(p.id<q.id?-1:p.id>q.id?1:0); });
   return out;
 }
+// A partition can produce two valid stops for the same clock. Keep one
+// report row and retain the original clock readings for later review.
+function mergeTimingRow(a,b){
+  var winner=a.u===b.u?(stable(a)>stable(b)?a:b):(a.u>b.u?a:b);
+  if(!Number.isFinite(a.start)||a.start!==b.start||a.clockOwner!==b.clockOwner)
+    return clone(winner);
+  var ended=[a,b].filter(r=>Number.isFinite(r.end));
+  if(!ended.length)return clone(winner);
+  if(ended.length===1)return clone(ended[0]);
+  var row=clone(winner), stops=new Map();
+  for(var r of ended){
+    var previous=Array.isArray(r.stopHistory)?r.stopHistory:[];
+    for(var item of [r,...previous]){
+      if(!Number.isFinite(item?.end))continue;
+      var pz=Number.isFinite(item.pz)?item.pz:0;
+      stops.set(item.end+','+pz,{end:item.end,pz:pz});
+    }
+  }
+  if(stops.size>1){
+    row.stopHistory=Array.from(stops.values()).sort((x,y)=>x.end-y.end||x.pz-y.pz);
+    row.end=row.stopHistory[0].end;
+    row.pz=row.stopHistory[0].pz;
+  }
+  return row;
+}
 function meetingEmpty(st){ return !COLLS.some(function(p){return getColl(st,p).length;}) && !st.gram.wotd; }
 /* ---------- field-level sync for the agenda and member list ----------
    Each agenda field, role player, agenda item and member carries its own change time
@@ -1134,7 +1159,7 @@ function mergeInto(A,B,mode){
   } else if(B.mid===A.mid){
     Object.keys(B.dead).forEach(function(id){ if(!(A.dead[id]>=B.dead[id])) A.dead[id]=B.dead[id]; });
     MEETING_LWW.forEach(function(k){ if(k==="agenda") mergeAgenda(A,B); else if(k==="run") A.run=mergeLiveRun(A.run,B.run); else if(k==="genotes") mergeGENotes(A,B); else if(k==="pres"||k==="saa") A[k]=mergeRoleEdit(A[k],B[k]); else if((B[k].u||0)>(A[k].u||0)||(k==="timerTurn"&&B[k].u===A[k].u&&stable(B[k])>stable(A[k]))) A[k]=clone(B[k]); });
-    COLLS.forEach(function(p){ setColl(A,p,mergeColl(getColl(A,p),getColl(B,p),A.dead,["speeches","presentations"].includes(p[0])?mergeRoleEdit:null)); });
+    COLLS.forEach(function(p){ setColl(A,p,mergeColl(getColl(A,p),getColl(B,p),A.dead,p[0]==="rows"?mergeTimingRow:["speeches","presentations"].includes(p[0])?mergeRoleEdit:null)); });
   }
   reconcileTimerTurns(A);
   if(A===S) shadowSync();
@@ -1239,6 +1264,7 @@ function startRow(sid,id){
   if(!r||rowState(r)!=="idle"||timerAgendaSkipped(sid,r)||(sid==="rr"&&!timerRows(sid).includes(r))) return;
   if(S.timerDemo.until){ S.timerDemo.until=0; tick(S.timerDemo); }
   r.timedLim=clone(limOf(sid,r));
+  delete r.stopHistory;
   r.start=now(); r.clockOwner=timerClockOwner(); r.end=null; r.manual=null; r.pz=0; r.paused=null;
   S.timerTurn.sid=sid; S.timerTurn.id=id; tick(S.timerTurn);
   timerConflictMessage="";
@@ -1712,7 +1738,7 @@ function timerHTML(){
     h+='<tr data-id="'+r.id+'" class="'+(st==="idle"?"queued":"")+(isNext?" nextup":"")+'"><td class="n">'+(i+1)+'</td>'+
       '<td><input class="name" data-edit="name" list="roster" autocomplete="off" value="'+esc(r.name)+'" placeholder="Speaker '+(i+1)+' (add name)">'+(s.id==="ps"&&speechTitle(baseName(r.name))?'<div class="spt">“'+esc(speechTitle(baseName(r.name)))+'”'+(r.lim?' · '+fmt(r.lim.g)+'–'+fmt(r.lim.r):'')+'</div>':'')+'</td>'+
       '<td class="ctl">'+ctl+'</td><td class="tm">'+timeCell+'</td>'+
-      '<td><span class="status '+stx.cls+'" data-live="status">'+esc(stx.text)+'</span>'+(r.manual!=null?'<span class="edited">'+(r.start==null?'✎ entered manually':'✎ edited')+'</span>':'')+'</td>'+
+      '<td><span class="status '+stx.cls+'" data-live="status">'+esc(stx.text)+'</span>'+(Array.isArray(r.stopHistory)&&r.stopHistory.length>1?'<span class="edited">Offline stops: '+r.stopHistory.map(x=>fmt(Math.max(0,Math.round((x?.end-r.start-(x?.pz||0))/1000)))).join(", ")+'. Earliest used.</span>':'')+(r.manual!=null?'<span class="edited">'+(r.start==null?'✎ entered manually':'✎ edited')+'</span>':'')+'</td>'+
       '<td class="act">'+(st==="idle"&&!(["ps","ev","rep"].includes(s.id)&&S.run.order?.length)?'<button class="iconbtn" data-act="up" title="Move up">↑</button><button class="iconbtn" data-act="down" title="Move down">↓</button>':'')+
       (st==="running"||st==="idle"&&s.id==="ps"&&!String(r.ak||"").startsWith("keynote:")&&asList("speakers").some(function(name){return nkey(name)===nkey(baseName(r.name))||r.ak==="ps:"+nkey(name);})?'':'<button class="iconbtn" data-act="del" title="Remove this speaker">✕</button>')+'</td></tr>';
   });
@@ -6877,7 +6903,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.15.0 · Wi-Fi preview";
+var APP_VERSION="3.15.1 · Wi-Fi preview";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

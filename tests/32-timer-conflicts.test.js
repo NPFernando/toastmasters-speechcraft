@@ -10,6 +10,24 @@ module.exports = async () => {
   for (const file of ["core/helpers.js", "agenda/agenda.js", "core/state.js", "core/merge.js", "core/field-sync.js", "core/timer-logic.js"]) {
     vm.runInContext(source(file), model);
   }
+  for(const delta of [0, 1, -1]){
+    model.delta=delta;
+    const conflict=JSON.parse(vm.runInContext(`JSON.stringify((()=>{
+      const base=blank();
+      base.rows.tt=[{id:"turn",name:"Speaker",clockOwner:"timer",start:1000,u:1000}];
+      const a=clone(base), b=clone(base);
+      Object.assign(a.rows.tt[0],{end:41000,u:50000});
+      Object.assign(b.rows.tt[0],{end:45000,u:50000+delta});
+      const left=clone(a), right=clone(b);
+      mergeInto(left,b); mergeInto(right,a);
+      mergeInto(left,base); mergeInto(right,b); mergeInto(right,left);
+      return [left.rows.tt,right.rows.tt];
+    })())`,model));
+    assert.deepEqual(conflict[0],conflict[1]);
+    assert.equal(conflict[0].length,1);
+    assert.equal(conflict[0][0].end,41000);
+    assert.deepEqual(conflict[0][0].stopHistory.map(x=>x.end),[41000,45000]);
+  }
   const result = JSON.parse(vm.runInContext(`JSON.stringify((() => {
     const initial = blank();
     const left = clone(initial), right = clone(initial);

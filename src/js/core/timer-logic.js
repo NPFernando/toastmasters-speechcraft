@@ -84,6 +84,7 @@ function startRow(sid,id){
   if(!r||rowState(r)!=="idle"||timerAgendaSkipped(sid,r)||(sid==="rr"&&!timerRows(sid).includes(r))) return;
   if(S.timerDemo.until){ S.timerDemo.until=0; tick(S.timerDemo); }
   r.timedLim=clone(limOf(sid,r));
+  delete r.stopHistory;
   r.start=now(); r.clockOwner=timerClockOwner(); r.end=null; r.manual=null; r.pz=0; r.paused=null;
   S.timerTurn.sid=sid; S.timerTurn.id=id; tick(S.timerTurn);
   timerConflictMessage="";
