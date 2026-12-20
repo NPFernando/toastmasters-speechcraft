@@ -38,6 +38,7 @@ function dutyRoles(){
 function crewNotes(){
   var people=crewPeople(),notes=[];
   if(pendingEdits(S).length)notes.push("Offline edits awaiting review: "+pendingEdits(S).length);
+  if(!runningList().length&&Object.keys(NET.info).some(id=>NET.info[id].roles?.includes("timer")&&Math.abs(timerClockOffsets.get(id)||0)>2000))notes.push("Timer clock differs by over 2 seconds. Check automatic time on both devices.");
   if(runningList().some(x=>Math.abs(timerClockOffsets.get(x.r.clockOwner)||0)>2000))notes.push("Timer clock differs by over 2 seconds. Live elapsed time is adjusted.");
   for(var role of ["timer","tmod","ge","ah","gram"]){
     var members=people.filter(x=>crewRoles(x.id).includes(role));
@@ -90,10 +91,22 @@ function crewRefresh(){
   var sig=dutyRoles().join(",")+"|"+NET.peers.map(p=>p.person+":"+p.device).sort().join(",");
   if(sig!==NET.crewSig){
     NET.crewSig=sig;
+    // Never replace an active role, a form or an existing cover session.
+    var cover=dutyRoles();
+    if(cover.length===1&&L.role==="member"&&!L.coverView&&curView()==="role"&&!editingInApp()&&
+       !document.getElementById("welcome").classList.contains("on")&&!document.querySelector("dialog[open]")){
+      var role=cover[0];
+      if(!L.roles?.includes(role)){
+        resumeDuty(role);L.coverPrev=L.role;L.coverView=role;L.role=role;saveL();
+      }
+    }
     if(S.crew?.length)laterRender();
   }
 }
 function crewCloseWarnings(){
-  if(!S.crew?.length)return [];
-  return crewNotes().filter(x=>/^(Offline edits|Disconnected|Timing still|Stop times|Role confirmations)/.test(x));
+  var pending=checkDevices().filter(d=>d.note);
+  var notes=pending.length?["Device confirmations pending: "+pending.length]:[];
+  if(recoveryFailures.size)notes.push("Some changes have not been saved on this device.");
+  if(!S.crew?.length)return notes;
+  return notes.concat(crewNotes().filter(x=>/^(Offline edits|Disconnected|Timing still|Stop times|Role confirmations)/.test(x)));
 }

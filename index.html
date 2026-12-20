@@ -987,7 +987,13 @@ var S=load();
 var L=(function(){ try{ return Object.assign({role:"timer",tab:"tt",conn:null,rep:{timer:true,ttm:true,ah:true,gram:true},ahSel:null,gramSel:null}, JSON.parse(lsGet(LKEY)||"{}")); }catch(e){ return {role:"timer",tab:"tt",conn:null,rep:{timer:true,ttm:true,ah:true,gram:true}}; } })();
 var resetting=false;
 function saveL(){ if(resetting) return; storageStatus("Device settings",lsSet(LKEY,JSON.stringify(L))); }
-function save(){ if(resetting) return; var ok=lsSet(KEY,JSON.stringify(S)); storageStatus("Meeting",ok); setSaved(ok?"Saved on this device":"Auto-save unavailable in this browser"); }
+function save(){
+  if(resetting)return;
+  if(S.wrap.on&&closeText&&closePayload()!==closeText)closeHash="";
+  var ok=lsSet(KEY,JSON.stringify(S));
+  storageStatus("Meeting",ok);
+  setSaved(ok?"Saved on this device":"Auto-save unavailable in this browser");
+}
 function setSaved(t){ var el=document.getElementById("saved"); if(el) el.textContent=t; }
 function commit(){ stampFields(); save(); NET.push(); renderAll(); refreshOpenMeetingReport(); }
 function commitQuiet(){ stampFields(); save(); NET.push(); }
@@ -4230,7 +4236,8 @@ function buildReport(){
   h+='<h2>Speechcraft Meeting Report</h2><div class="sub">'+esc(GROUP)+(m.week?' · '+esc(m.week):'')+'</div>';
   h+='<div class="mgrid"><div><span>Group</span>'+esc(GROUP)+'</div><div><span>Date</span>'+esc(fmtDate(m.date)||"—")+'</div><div><span>Week</span>'+esc(m.week||"—")+'</div><div></div>'+
      AROLES.map(function(a){ var v=asList(a.k).join(", ")||S.people[a.k]||""; return v?'<div><span>'+a.n+'</span>'+esc(v)+'</div>':''; }).join("")+'</div>';
-  if(pendingEdits(S).length)h+='<p>Provisional report. Offline edits await coordinator review.</p>';
+  if(S.wrap.on&&crewCloseWarnings().length)h+='<p>Provisional report. Meeting checks are still outstanding.</p>';
+  else if(pendingEdits(S).length)h+='<p>Provisional report. Offline edits await coordinator review.</p>';
   if(inc("timer")){
     h+='<h4>⏱ Timer’s Report</h4>';
     var totalDone=0,totalOk=0,script=[];
@@ -4338,6 +4345,8 @@ function sendTo(pid,m){ try{ if(NET.act) NET.act.send(flags(m),{target:pid}); }c
 var timerClockProbe=null;
 function probeTimerClock(){
   var active=runningList()[0], peer=active?.r.clockOwner, t=now();
+  // Obtain a baseline before the first speech, while the Timer is reachable.
+  if(!active)peer=Object.keys(NET.info).find(id=>NET.info[id].roles?.includes("timer"));
   if(!NET.synced||!peer||peer===timerClockOwner()||!NET.info[peer]) return;
   if(timerClockProbe?.peer===peer&&t-timerClockProbe.sent<3000) return;
   timerClockProbe={peer:peer,sent:t};
@@ -4413,6 +4422,7 @@ function startMeeting(code,asHost){
 function startHost(code){ startMeeting(code,true); }
 function startJoin(code){ startMeeting(code,false); }
 function stopNet(keep){
+  resetChecks();
   if(!keep) NET.reconnecting=false;
   clearTimeout(NET.relayT); clearTimeout(NET.pushT);
   if(NET.room){ try{ sendAll({t:"bye"}); }catch(e){} var r=NET.room; NET.room=null; NET.act=null; try{ r.leave(); }catch(e){} }
@@ -4442,6 +4452,7 @@ function onMsg(pid,m){
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
+  if(m.t==="saved-copy"){receiveCheck(pid,m);return;}
   if(m.t==="timer-clock-request"){ sendTo(pid,{t:"timer-clock-response",sent:m.sent,clock:now()}); return; }
   if(m.t==="timer-clock-response"){
     if(timerClockProbe?.peer===pid&&timerClockProbe.sent===m.sent) recordTimerClockOffset(pid,m.sent,m.clock,now());
@@ -4904,7 +4915,8 @@ function wifiElection(initial,epoch){
     }
     return {ip:leader,term:term};
   }
-  return {observe:observe,poll:poll,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
+  function leaderMissing(at){return at-last>4500;}
+  return {observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }
 /* Local rooms run only inside the APK or the laptop's downloaded HTML.
    Synced Android and laptop listeners forward encrypted changes and elect one advertiser. */
@@ -5096,8 +5108,11 @@ function wifiStart(host,ip,key,label){
     }
     if(heard.size)established=true;
     room.recover=!!(resumed||established||!host);
-    if(room.recover&&(host||!heard.size||NET.awaitingSnapshot)){
-      links.rediscover(!heard.size||NET.awaitingSnapshot);
+    // A group can still hear neighbours while every path to the advertiser
+    // is down. Discover the elected listener even when the room is busy.
+    var needLeader=!host&&election.leaderMissing(Date.now());
+    if(room.recover&&(host||needLeader||!heard.size||NET.awaitingSnapshot)){
+      links.rediscover(needLeader||!heard.size||NET.awaitingSnapshot);
     }
     if(!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
       lastRepair=Date.now();links.retrySilent();
@@ -5365,6 +5380,7 @@ function dutyRoles(){
 function crewNotes(){
   var people=crewPeople(),notes=[];
   if(pendingEdits(S).length)notes.push("Offline edits awaiting review: "+pendingEdits(S).length);
+  if(!runningList().length&&Object.keys(NET.info).some(id=>NET.info[id].roles?.includes("timer")&&Math.abs(timerClockOffsets.get(id)||0)>2000))notes.push("Timer clock differs by over 2 seconds. Check automatic time on both devices.");
   if(runningList().some(x=>Math.abs(timerClockOffsets.get(x.r.clockOwner)||0)>2000))notes.push("Timer clock differs by over 2 seconds. Live elapsed time is adjusted.");
   for(var role of ["timer","tmod","ge","ah","gram"]){
     var members=people.filter(x=>crewRoles(x.id).includes(role));
@@ -5417,12 +5433,24 @@ function crewRefresh(){
   var sig=dutyRoles().join(",")+"|"+NET.peers.map(p=>p.person+":"+p.device).sort().join(",");
   if(sig!==NET.crewSig){
     NET.crewSig=sig;
+    // Never replace an active role, a form or an existing cover session.
+    var cover=dutyRoles();
+    if(cover.length===1&&L.role==="member"&&!L.coverView&&curView()==="role"&&!editingInApp()&&
+       !document.getElementById("welcome").classList.contains("on")&&!document.querySelector("dialog[open]")){
+      var role=cover[0];
+      if(!L.roles?.includes(role)){
+        resumeDuty(role);L.coverPrev=L.role;L.coverView=role;L.role=role;saveL();
+      }
+    }
     if(S.crew?.length)laterRender();
   }
 }
 function crewCloseWarnings(){
-  if(!S.crew?.length)return [];
-  return crewNotes().filter(x=>/^(Offline edits|Disconnected|Timing still|Stop times|Role confirmations)/.test(x));
+  var pending=checkDevices().filter(d=>d.note);
+  var notes=pending.length?["Device confirmations pending: "+pending.length]:[];
+  if(recoveryFailures.size)notes.push("Some changes have not been saved on this device.");
+  if(!S.crew?.length)return notes;
+  return notes.concat(crewNotes().filter(x=>/^(Offline edits|Disconnected|Timing still|Stop times|Role confirmations)/.test(x)));
 }
 /* ---------- one person, several roles on the same device ---------- */
 function roleObj(id){ return ROLES.find(function(x){return x.id===id;}); }
@@ -5433,6 +5461,7 @@ function selectedRoles(name){
 function saveRoleChoices(roles,on){
   var person=crewId()||nkey(L.me);
   if(!person) return;
+  registerMeetingDevice();
   roles.forEach(function(role){
     var c=upsert(["roleChoices"],"role|"+JSON.stringify([person,role]),{person:person,role:role});
     c.on=on; tick(c);
@@ -5457,6 +5486,7 @@ function baseRoles(){
   return result.includes(L.role)?result:result.concat(L.role);
 }
 function switchRole(id){
+  if(dutyActive(id))resumeDuty(id);
   if(dutyActive(id)&&!L.roles?.includes(id)){
     L.coverPrev=L.coverPrev||L.role; L.coverView=id; L.role=id; L.view="role";
     saveL();NET.hello();renderAll();return;
@@ -5522,7 +5552,7 @@ function roleTabsHTML(){
   rs.forEach(function(id){ var r=roleObj(id), status=liveRoleStatus(id); h+='<button class="rtab'+(id===L.role?' on':'')+'" data-rtab="'+id+'">'+r.icon+' '+esc(r.name)+(status?' <span class="role-turn-status">'+status+'</span>':'')+(rs.length>1&&id!==L.role&&!dutyActive(id)?'<span class="rx" data-rdrop="'+id+'" title="Remove this role from your devices">✕</span>':'')+'</button>'; });
   h+='<button class="rtab add" data-radd title="Add another role">＋ Role</button></div>';
   var cover=dutyRoles();
-  if(cover.length)h+='<div role="status" class="note">Cover active: '+cover.map(r=>esc(roleName(r))).join(", ")+'. Choose the role above to open it.</div>';
+  if(cover.length)h+='<div role="status" class="note">Cover active: '+cover.map(r=>esc(dutySummary(r))).join(" / ")+'. Choose the role above to open it.</div>';
   var miss=agendaRolesFor(L.me||myName()).filter(function(r){ return rs.indexOf(r)<0; });
   if(miss.length) h+='<div class="rsuggest">📋 The agenda also has you as '+miss.map(function(r){var o=roleObj(r);return o.icon+' '+esc(o.name);}).join(", ")+' <button class="btn sm" data-raddall="'+miss.join(",")+'">Add '+(miss.length>1?'them':'it')+'</button></div>';
   return h;
@@ -5973,10 +6003,123 @@ function saaHTML(){
   V.addEventListener("keydown",function(e){ if(e.key==="Enter"&&(e.target.id==="gName"||e.target.id==="gFrom")){ e.preventDefault(); document.getElementById("gAdd").click(); } });
 })();
 
+/* Check shared meeting data only. Private notes and device preferences never
+   enter the receipt. Receipts expire locally and are not copied into backups. */
+var closeReceipts=new Map(),closeHash="",closeText="",closeBusy=false,closeSent=0;
+function registerMeetingDevice(){
+  if(!NET.room||!NET.synced||!crewId())return;
+  var device=devId(),id="device|"+device;
+  var entry=upsert(["crew"],id,{kind:"device",device});
+  if(entry.person===crewId()&&entry.name===L.me)return false;
+  entry.person=crewId();entry.name=L.me;tick(entry);
+  return true;
+}
+function closeDevices(){
+  var list=new Map();
+  for(var x of S.crew)if(x.kind==="device"&&x.device)list.set(x.device,x.name||"Participant");
+  for(var p of NET.peers)if(p.device&&(!p.me||p.person))list.set(p.device,p.name||"Participant");
+  return list;
+}
+function closePayload(){
+  // Names are suggestions, and simultaneous additions can arrive in either order.
+  return stable({...S,names:S.names.slice().sort()});
+}
+function checkDevices(){
+  if(!S.wrap.on)return [];
+  var rows=[],local=devId(),t=performance.now();
+  for(var [id,name] of closeDevices()){
+    var receipt=closeReceipts.get(id),online=id===local||NET.peers.some(p=>p.device===id);
+    var note=!online?"Disconnected":!receipt||receipt.mid!==S.mid||receipt.at!==S.wrap.at||
+      t-receipt.when>8000?"Waiting for confirmation":!receipt.saved?"Save failed":
+      !closeHash||receipt.hash!==closeHash?"Waiting for matching records":"";
+    rows.push({id,name,note});
+  }
+  return rows;
+}
+function deviceStatusHTML(){
+  var rows=checkDevices(),pending=rows.filter(d=>d.note);
+  if(!rows.length)return "";
+  return '<div class="note" id="deviceCheck" role="status"><b>'+ (rows.length-pending.length)+' of '+rows.length+
+    ' devices saved the same meeting</b>'+
+    (pending.length?'<ul>'+pending.map(d=>'<li>'+esc(d.name)+' · '+esc(d.id.slice(-4))+' · '+d.note+'</li>').join("")+
+    '</ul>Keep the meeting open until everyone reconnects. You can still save a provisional backup.':
+    '<div>All participating devices confirmed the current copy.</div>')+'</div>';
+}
+function resetChecks(){
+  closeReceipts.clear();closeText="";closeHash="";closeSent=0;
+}
+function receiveCheck(pid,m){
+  var device=NET.info[pid]?.device;
+  if(!device||device!==m.device||m.mid!==S.mid||!S.wrap.on||m.at!==S.wrap.at||typeof m.hash!=="string"||m.hash.length>64)return;
+  closeReceipts.set(device,{mid:m.mid,at:m.at,hash:m.hash,saved:m.saved===true,when:performance.now()});
+}
+var lastCheckView="";
+async function updateCloseChecks(){
+  if(closeBusy)return;
+  if(NET.room&&NET.synced&&L.setup&&crewId()&&registerMeetingDevice())commitQuiet();
+  if(!S.wrap.on){if(closeReceipts.size)resetChecks();lastCheckView="";return;}
+  closeBusy=true;
+  try{
+    var text=closePayload(),room=NET.room;
+    if(text!==closeText||!closeHash){
+      closeHash="";closeSent=0;
+      var digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+      if(room!==NET.room||!S.wrap.on||text!==closePayload())return;
+      closeHash=btoa(String.fromCharCode(...new Uint8Array(digest)));closeText=text;
+    }
+    var saved=!recoveryFailures.size&&lsGet(KEY)===JSON.stringify(S);
+    var msg={t:"saved-copy",mid:S.mid,at:S.wrap.at,device:devId(),hash:closeHash,saved};
+    var t=performance.now();
+    if(NET.synced&&room&&(!closeSent||t-closeSent>=2500||saved!==closeReceipts.get(msg.device)?.saved)){
+      closeSent=t;sendAll(msg);
+    }
+    closeReceipts.set(msg.device,{...msg,when:t});
+    var view=deviceStatusHTML();
+    if(view!==lastCheckView){
+      lastCheckView=view;
+      if(L.role==="coord"&&coordUnlocked())laterRender();
+    }
+  }catch(e){closeHash="";}
+  finally{closeBusy=false;}
+}
+setInterval(updateCloseChecks,1000);
+function handoverRow(role){
+  var live=runningList()[0],rows=role==="ah"?S.ahRows:S.gramRows;
+  return (live&&formatRecord(role,baseName(live.r.name||""),live.sid))||
+    rows.slice().sort((x,y)=>y.u-x.u)[0];
+}
+function resumeDuty(role){
+  if(role==="timer"){
+    var live=runningList()[0];
+    if(live)L.tab=live.sid;
+  }
+  if(role==="ah"||role==="gram"){
+    var row=handoverRow(role);
+    if(row){L[role+"Sel"]=row.id;L[role+"Format"]=row.format||"other";}
+  }
+}
+function dutySummary(role){
+  var d=duty(role),person=crewPeople().find(x=>x.id===d.primary);
+  var intro=roleName(role)+(person?" for "+person.name:"");
+  if(role==="timer"){
+    var live=runningList()[0];
+    return intro+(live?" · "+displayName(live.r,live.i)+(live.r.paused?" (paused)":" (running)"):" · no clock running");
+  }
+  if(role==="ah"||role==="gram"){
+    var row=handoverRow(role);
+    return intro+(row?" · "+row.name+" · "+(role==="ah"?ahTotal(row)+" filler words":(row.w||0)+" uses of the word"):" · no entries yet");
+  }
+  return intro+" · "+(role==="coord"?pendingEdits(S).length+" edits to review":role==="ge"?S.geobs.length+" observations":"continue from Now");
+}
 /* ---------- finish the meeting: every role confirms it is done ---------- */
 var FIN_ROLES=["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram","seval","tteval"];
 function finRoleName(r){ var o=roleObj(r); return o?o.name:r; }
-function finNameFor(r){ if(crewId()&&L.me)return L.me; return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
+function finNameFor(r){
+  if(dutyActive(r)&&!L.roles?.includes(r)){
+    var original=crewPeople().find(p=>p.id===duty(r).primary);
+    if(original)return original.name;
+  }
+  if(crewId()&&L.me)return L.me; return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
 function finId(r,name){ var who=crewByName(name)[0]; if(who)return "f|"+r+"|"+who.id; return "f|"+r+"|"+(MULTI_ROLES[r]?nkey(name||devId()):""); }
 function finRec(r,name){ var id=finId(r,name); return S.fin.find(function(f){return f.id===id;}); }
 /* simple checks: things that are easy to forget before the meeting closes */
@@ -6016,10 +6159,12 @@ function finChecks(r){
 function finExpected(){
   var out=[], seen={};
   var add=function(r,name){ var id=finId(r,name); if(seen[id]) return; seen[id]=1; out.push({r:r,name:name||"",id:id}); };
-  ["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram"].forEach(function(r){ var n=assigned(r)||S.people[r]; if(n) add(r,n); });
+  ["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram"].forEach(function(r){ var n=assigned(r)||S.people[r]; if(Array.isArray(n))n.forEach(name=>add(r,name));else if(n)add(r,n); });
   asList("sevals").forEach(function(n){ add("seval",n); }); S.assigns.forEach(function(a){ if(a.evaluator) add("seval",a.evaluator); });
   asList("ttevals").forEach(function(n){ add("tteval",n); });
-  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ if(FIN_ROLES.indexOf(r)>=0) add(r,p.name||assigned(r)||S.people[r]); }); });
+  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ var cover=duty(r);
+    if(cover?.backup===p.person&&cover?.device===p.device&&!crewRoles(p.person).includes(r))return;
+    if(FIN_ROLES.indexOf(r)>=0) add(r,p.name||assigned(r)||S.people[r]); }); });
   crewPeople().forEach(p=>crewRoles(p.id).filter(r=>FIN_ROLES.includes(r)).forEach(r=>add(r,p.name)));
   S.fin.forEach(function(f){ add(f.role,f.name); });
   return out;
@@ -6031,7 +6176,7 @@ function finStatusHTML(){
   var ex=finExpected(), done=0;
   var rows=ex.map(function(e){
     var f=S.fin.find(function(x){return x.id===e.id;}), st;
-    if(f&&f.state==="done"){ done++; st='<span class="badge ok">✓ Complete</span>'+(f.issues&&f.issues.length?' <span class="saved">⚠ '+esc(f.issues.join(" "))+'</span>':''); }
+    if(f&&f.state==="done"){ done++; st='<span class="badge ok">✓ Complete</span>'+(f.coveredBy?' <span class="saved">Covered by '+esc(f.coveredBy)+'</span>':'')+(f.issues&&f.issues.length?' <span class="saved">⚠ '+esc(f.issues.join(" "))+'</span>':''); }
     else if(f&&f.state==="open") st='<span class="badge on">In progress</span>';
     else if(finOnline(e.r,e.name)) st='<span class="badge on">Online · not opened yet</span>';
     else st='<span class="badge no">Waiting · not connected</span>';
@@ -6039,7 +6184,7 @@ function finStatusHTML(){
     return '<tr><td>'+(o?o.icon+' ':'')+esc(finRoleName(e.r))+'</td><td>'+esc(e.name||(f&&f.name)||"—")+'</td><td>'+st+'</td></tr>';
   }).join("");
   var all=ex.length&&done===ex.length&&!crewCloseWarnings().length;
-  return '<div class="row" style="justify-content:space-between;margin-top:6px"><b>'+(all?'✅ All roles complete':done+' of '+ex.length+' roles complete')+'</b><button class="btn ghost" id="finStop">Stop asking</button></div>'+
+  return deviceStatusHTML()+'<div class="row" style="justify-content:space-between;margin-top:6px"><b>'+(all?'✅ All roles complete':done+' of '+ex.length+' roles complete')+'</b><button class="btn ghost" id="finStop">Stop asking</button></div>'+
     (ex.length?'<table class="sumtable" style="margin-top:6px"><tbody>'+rows+'</tbody></table>':'<div class="note">No role players yet. Roles appear here as devices connect.</div>')+
     (all?'<div class="note" style="margin-top:6px">Everyone is done. Save the meeting record now.</div>':'');
 }
@@ -6065,7 +6210,7 @@ function renderFin(){
   mine.forEach(function(r){
     var n=finNameFor(r), f=finRec(r,n), o=roleObj(r), w=finChecks(r), done=f&&f.state==="done";
     h+='<div class="finrow'+(done?' done':'')+'"><div><b>'+(o?o.icon+' ':'')+esc(finRoleName(r))+'</b>'+(n?' · '+esc(n):'')+
-      (done?'<div class="saved">✓ Sent to the Coordinator'+(f.issues&&f.issues.length?' (with '+f.issues.length+' note'+(f.issues.length>1?'s':'')+')':'')+'</div>':
+      (done?'<div class="saved">✓ Marked done on this device'+(f.issues&&f.issues.length?' (with '+f.issues.length+' note'+(f.issues.length>1?'s':'')+')':'')+'</div>':
        (w.length?'<div class="finwarn">'+w.map(function(x){return '⚠ '+esc(x);}).join('<br>')+'</div>':'<div class="saved">✓ Everything looks complete</div>'))+'</div>'+
       (done?'<button class="btn ghost" data-finundo="'+r+'">Undo</button>':'<button class="btn go" data-findone="'+r+'">Yes, done</button>')+'</div>';
   });
@@ -6075,9 +6220,12 @@ function renderFin(){
   var V=document.getElementById("view");
   V.addEventListener("click",function(e){
     if(L.role!=="coord"||!coordUnlocked()) return;
-    if(e.target.closest("#endSave")) document.getElementById("backupBtn").click();
+    if(e.target.closest("#endSave")){
+      if(S.wrap.on&&crewCloseWarnings().length&&!confirm("Checks are outstanding. Save a provisional backup anyway?"))return;
+      document.getElementById("backupBtn").click();
+    }
     else if(e.target.closest("#endImport")) document.getElementById("restoreBtn").click();
-    else if(e.target.closest("#finStart")){ autoSaveRecord("Finish meeting"); S.wrap.on=true; S.wrap.at=now(); tick(S.wrap); commit(); window.scrollTo(0,0); }
+    else if(e.target.closest("#finStart")){ autoSaveRecord("Finish meeting"); resetChecks();S.wrap.on=true; S.wrap.at=now(); tick(S.wrap); commit(); window.scrollTo(0,0); }
     else if(e.target.closest("#finStop")){ if(!confirm("Stop asking roles to finish? Their prompts close; answers so far are kept.")) return; S.wrap.on=false; tick(S.wrap); commit(); }
   });
   var F=document.getElementById("finSheet");
@@ -6088,8 +6236,8 @@ function renderFin(){
     var d=t.closest("[data-findone]");
     if(d){ var r=d.dataset.findone, w=finChecks(r);
       if(w.length && !confirm(finRoleName(r)+":\n\n• "+w.join("\n• ")+"\n\nSend as done anyway? The Coordinator will see these notes.")) return;
-      var n=finNameFor(r), f=upsert(["fin"],finId(r,n),{role:r,name:n}); f.role=r; f.name=n; f.state="done"; f.issues=w; f.at=now(); tick(f); commit();
-      if(myFinRoles().every(function(x){ var g=finRec(x,finNameFor(x)); return g&&g.state==="done"; })){ L.finMin=S.wrap.at; saveL(); renderFin(); showToastMsg("✓ Thanks! The Coordinator has your results."); }
+      var n=finNameFor(r), f=upsert(["fin"],finId(r,n),{role:r,name:n}); f.role=r; f.name=n; f.state="done"; f.coveredBy=n!==L.me&&dutyActive(r)?L.me:""; f.issues=w; f.at=now(); tick(f); commit();
+      if(myFinRoles().every(function(x){ var g=finRec(x,finNameFor(x)); return g&&g.state==="done"; })){ L.finMin=S.wrap.at; saveL(); renderFin(); showToastMsg(recoveryFailures.size?"Save failed. Keep this app open.":"Saved here. Keep this meeting open for sync."); }
       return; }
     var u=t.closest("[data-finundo]");
     if(u){ var r2=u.dataset.finundo, n2=finNameFor(r2), g=finRec(r2,n2); if(g){ g.state="open"; g.issues=[]; tick(g); commit(); } }
@@ -7398,7 +7546,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.19.0 · Wi-Fi preview";
+var APP_VERSION="3.20.0 · Wi-Fi preview";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

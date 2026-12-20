@@ -13,6 +13,8 @@ function sendTo(pid,m){ try{ if(NET.act) NET.act.send(flags(m),{target:pid}); }c
 var timerClockProbe=null;
 function probeTimerClock(){
   var active=runningList()[0], peer=active?.r.clockOwner, t=now();
+  // Obtain a baseline before the first speech, while the Timer is reachable.
+  if(!active)peer=Object.keys(NET.info).find(id=>NET.info[id].roles?.includes("timer"));
   if(!NET.synced||!peer||peer===timerClockOwner()||!NET.info[peer]) return;
   if(timerClockProbe?.peer===peer&&t-timerClockProbe.sent<3000) return;
   timerClockProbe={peer:peer,sent:t};
@@ -88,6 +90,7 @@ function startMeeting(code,asHost){
 function startHost(code){ startMeeting(code,true); }
 function startJoin(code){ startMeeting(code,false); }
 function stopNet(keep){
+  resetChecks();
   if(!keep) NET.reconnecting=false;
   clearTimeout(NET.relayT); clearTimeout(NET.pushT);
   if(NET.room){ try{ sendAll({t:"bye"}); }catch(e){} var r=NET.room; NET.room=null; NET.act=null; try{ r.leave(); }catch(e){} }
@@ -117,6 +120,7 @@ function onMsg(pid,m){
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
+  if(m.t==="saved-copy"){receiveCheck(pid,m);return;}
   if(m.t==="timer-clock-request"){ sendTo(pid,{t:"timer-clock-response",sent:m.sent,clock:now()}); return; }
   if(m.t==="timer-clock-response"){
     if(timerClockProbe?.peer===pid&&timerClockProbe.sent===m.sent) recordTimerClockOffset(pid,m.sent,m.clock,now());

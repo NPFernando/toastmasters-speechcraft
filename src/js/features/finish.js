@@ -1,7 +1,12 @@
 /* ---------- finish the meeting: every role confirms it is done ---------- */
 var FIN_ROLES=["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram","seval","tteval"];
 function finRoleName(r){ var o=roleObj(r); return o?o.name:r; }
-function finNameFor(r){ if(crewId()&&L.me)return L.me; return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
+function finNameFor(r){
+  if(dutyActive(r)&&!L.roles?.includes(r)){
+    var original=crewPeople().find(p=>p.id===duty(r).primary);
+    if(original)return original.name;
+  }
+  if(crewId()&&L.me)return L.me; return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
 function finId(r,name){ var who=crewByName(name)[0]; if(who)return "f|"+r+"|"+who.id; return "f|"+r+"|"+(MULTI_ROLES[r]?nkey(name||devId()):""); }
 function finRec(r,name){ var id=finId(r,name); return S.fin.find(function(f){return f.id===id;}); }
 /* simple checks: things that are easy to forget before the meeting closes */
@@ -41,10 +46,12 @@ function finChecks(r){
 function finExpected(){
   var out=[], seen={};
   var add=function(r,name){ var id=finId(r,name); if(seen[id]) return; seen[id]=1; out.push({r:r,name:name||"",id:id}); };
-  ["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram"].forEach(function(r){ var n=assigned(r)||S.people[r]; if(n) add(r,n); });
+  ["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram"].forEach(function(r){ var n=assigned(r)||S.people[r]; if(Array.isArray(n))n.forEach(name=>add(r,name));else if(n)add(r,n); });
   asList("sevals").forEach(function(n){ add("seval",n); }); S.assigns.forEach(function(a){ if(a.evaluator) add("seval",a.evaluator); });
   asList("ttevals").forEach(function(n){ add("tteval",n); });
-  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ if(FIN_ROLES.indexOf(r)>=0) add(r,p.name||assigned(r)||S.people[r]); }); });
+  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ var cover=duty(r);
+    if(cover?.backup===p.person&&cover?.device===p.device&&!crewRoles(p.person).includes(r))return;
+    if(FIN_ROLES.indexOf(r)>=0) add(r,p.name||assigned(r)||S.people[r]); }); });
   crewPeople().forEach(p=>crewRoles(p.id).filter(r=>FIN_ROLES.includes(r)).forEach(r=>add(r,p.name)));
   S.fin.forEach(function(f){ add(f.role,f.name); });
   return out;
@@ -56,7 +63,7 @@ function finStatusHTML(){
   var ex=finExpected(), done=0;
   var rows=ex.map(function(e){
     var f=S.fin.find(function(x){return x.id===e.id;}), st;
-    if(f&&f.state==="done"){ done++; st='<span class="badge ok">✓ Complete</span>'+(f.issues&&f.issues.length?' <span class="saved">⚠ '+esc(f.issues.join(" "))+'</span>':''); }
+    if(f&&f.state==="done"){ done++; st='<span class="badge ok">✓ Complete</span>'+(f.coveredBy?' <span class="saved">Covered by '+esc(f.coveredBy)+'</span>':'')+(f.issues&&f.issues.length?' <span class="saved">⚠ '+esc(f.issues.join(" "))+'</span>':''); }
     else if(f&&f.state==="open") st='<span class="badge on">In progress</span>';
     else if(finOnline(e.r,e.name)) st='<span class="badge on">Online · not opened yet</span>';
     else st='<span class="badge no">Waiting · not connected</span>';
@@ -64,7 +71,7 @@ function finStatusHTML(){
     return '<tr><td>'+(o?o.icon+' ':'')+esc(finRoleName(e.r))+'</td><td>'+esc(e.name||(f&&f.name)||"—")+'</td><td>'+st+'</td></tr>';
   }).join("");
   var all=ex.length&&done===ex.length&&!crewCloseWarnings().length;
-  return '<div class="row" style="justify-content:space-between;margin-top:6px"><b>'+(all?'✅ All roles complete':done+' of '+ex.length+' roles complete')+'</b><button class="btn ghost" id="finStop">Stop asking</button></div>'+
+  return deviceStatusHTML()+'<div class="row" style="justify-content:space-between;margin-top:6px"><b>'+(all?'✅ All roles complete':done+' of '+ex.length+' roles complete')+'</b><button class="btn ghost" id="finStop">Stop asking</button></div>'+
     (ex.length?'<table class="sumtable" style="margin-top:6px"><tbody>'+rows+'</tbody></table>':'<div class="note">No role players yet. Roles appear here as devices connect.</div>')+
     (all?'<div class="note" style="margin-top:6px">Everyone is done. Save the meeting record now.</div>':'');
 }
@@ -90,7 +97,7 @@ function renderFin(){
   mine.forEach(function(r){
     var n=finNameFor(r), f=finRec(r,n), o=roleObj(r), w=finChecks(r), done=f&&f.state==="done";
     h+='<div class="finrow'+(done?' done':'')+'"><div><b>'+(o?o.icon+' ':'')+esc(finRoleName(r))+'</b>'+(n?' · '+esc(n):'')+
-      (done?'<div class="saved">✓ Sent to the Coordinator'+(f.issues&&f.issues.length?' (with '+f.issues.length+' note'+(f.issues.length>1?'s':'')+')':'')+'</div>':
+      (done?'<div class="saved">✓ Marked done on this device'+(f.issues&&f.issues.length?' (with '+f.issues.length+' note'+(f.issues.length>1?'s':'')+')':'')+'</div>':
        (w.length?'<div class="finwarn">'+w.map(function(x){return '⚠ '+esc(x);}).join('<br>')+'</div>':'<div class="saved">✓ Everything looks complete</div>'))+'</div>'+
       (done?'<button class="btn ghost" data-finundo="'+r+'">Undo</button>':'<button class="btn go" data-findone="'+r+'">Yes, done</button>')+'</div>';
   });
@@ -100,9 +107,12 @@ function renderFin(){
   var V=document.getElementById("view");
   V.addEventListener("click",function(e){
     if(L.role!=="coord"||!coordUnlocked()) return;
-    if(e.target.closest("#endSave")) document.getElementById("backupBtn").click();
+    if(e.target.closest("#endSave")){
+      if(S.wrap.on&&crewCloseWarnings().length&&!confirm("Checks are outstanding. Save a provisional backup anyway?"))return;
+      document.getElementById("backupBtn").click();
+    }
     else if(e.target.closest("#endImport")) document.getElementById("restoreBtn").click();
-    else if(e.target.closest("#finStart")){ autoSaveRecord("Finish meeting"); S.wrap.on=true; S.wrap.at=now(); tick(S.wrap); commit(); window.scrollTo(0,0); }
+    else if(e.target.closest("#finStart")){ autoSaveRecord("Finish meeting"); resetChecks();S.wrap.on=true; S.wrap.at=now(); tick(S.wrap); commit(); window.scrollTo(0,0); }
     else if(e.target.closest("#finStop")){ if(!confirm("Stop asking roles to finish? Their prompts close; answers so far are kept.")) return; S.wrap.on=false; tick(S.wrap); commit(); }
   });
   var F=document.getElementById("finSheet");
@@ -113,8 +123,8 @@ function renderFin(){
     var d=t.closest("[data-findone]");
     if(d){ var r=d.dataset.findone, w=finChecks(r);
       if(w.length && !confirm(finRoleName(r)+":\n\n• "+w.join("\n• ")+"\n\nSend as done anyway? The Coordinator will see these notes.")) return;
-      var n=finNameFor(r), f=upsert(["fin"],finId(r,n),{role:r,name:n}); f.role=r; f.name=n; f.state="done"; f.issues=w; f.at=now(); tick(f); commit();
-      if(myFinRoles().every(function(x){ var g=finRec(x,finNameFor(x)); return g&&g.state==="done"; })){ L.finMin=S.wrap.at; saveL(); renderFin(); showToastMsg("✓ Thanks! The Coordinator has your results."); }
+      var n=finNameFor(r), f=upsert(["fin"],finId(r,n),{role:r,name:n}); f.role=r; f.name=n; f.state="done"; f.coveredBy=n!==L.me&&dutyActive(r)?L.me:""; f.issues=w; f.at=now(); tick(f); commit();
+      if(myFinRoles().every(function(x){ var g=finRec(x,finNameFor(x)); return g&&g.state==="done"; })){ L.finMin=S.wrap.at; saveL(); renderFin(); showToastMsg(recoveryFailures.size?"Save failed. Keep this app open.":"Saved here. Keep this meeting open for sync."); }
       return; }
     var u=t.closest("[data-finundo]");
     if(u){ var r2=u.dataset.finundo, n2=finNameFor(r2), g=finRec(r2,n2); if(g){ g.state="open"; g.issues=[]; tick(g); commit(); } }

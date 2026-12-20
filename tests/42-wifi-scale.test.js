@@ -74,6 +74,11 @@ module.exports=async()=>{
     T.assert.ok(nodes.slice(1).every(n=>n.ctx.S.rows.length===2));
     T.assert.ok(nodes.every(n=>n.links.size<=6));
     console.log("50 transports, 49 after loss, frames",packets);
+  }catch(error){
+    console.log("frames",packets,"advertising",[...ads].map(n=>n.addr),"leaders",Array.from(new Set(nodes.filter(n=>n.active).map(n=>n.ctx.NET.room.ip))));
+    for(const n of nodes.filter(n=>n.active&&(!ads.has(net.get(n.ctx.NET.room.ip))||!n.seen.has("first")&&n!==nodes[49])).slice(0,3))
+      console.log("peer",n.addr,"host",n.ctx.NET.room.ip,"links",[...n.links.keys()]);
+    throw error;
   }finally{
     for(const n of nodes){n.active=false;n.ctx.NET.room?.leave();n.ctx.NET.room=null;}
   }

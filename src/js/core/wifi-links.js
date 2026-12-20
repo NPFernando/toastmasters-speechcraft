@@ -205,5 +205,6 @@ function wifiElection(initial,epoch){
     }
     return {ip:leader,term:term};
   }
-  return {observe:observe,poll:poll,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
+  function leaderMissing(at){return at-last>4500;}
+  return {observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }

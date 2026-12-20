@@ -7,6 +7,7 @@ function selectedRoles(name){
 function saveRoleChoices(roles,on){
   var person=crewId()||nkey(L.me);
   if(!person) return;
+  registerMeetingDevice();
   roles.forEach(function(role){
     var c=upsert(["roleChoices"],"role|"+JSON.stringify([person,role]),{person:person,role:role});
     c.on=on; tick(c);
@@ -31,6 +32,7 @@ function baseRoles(){
   return result.includes(L.role)?result:result.concat(L.role);
 }
 function switchRole(id){
+  if(dutyActive(id))resumeDuty(id);
   if(dutyActive(id)&&!L.roles?.includes(id)){
     L.coverPrev=L.coverPrev||L.role; L.coverView=id; L.role=id; L.view="role";
     saveL();NET.hello();renderAll();return;
@@ -96,7 +98,7 @@ function roleTabsHTML(){
   rs.forEach(function(id){ var r=roleObj(id), status=liveRoleStatus(id); h+='<button class="rtab'+(id===L.role?' on':'')+'" data-rtab="'+id+'">'+r.icon+' '+esc(r.name)+(status?' <span class="role-turn-status">'+status+'</span>':'')+(rs.length>1&&id!==L.role&&!dutyActive(id)?'<span class="rx" data-rdrop="'+id+'" title="Remove this role from your devices">✕</span>':'')+'</button>'; });
   h+='<button class="rtab add" data-radd title="Add another role">＋ Role</button></div>';
   var cover=dutyRoles();
-  if(cover.length)h+='<div role="status" class="note">Cover active: '+cover.map(r=>esc(roleName(r))).join(", ")+'. Choose the role above to open it.</div>';
+  if(cover.length)h+='<div role="status" class="note">Cover active: '+cover.map(r=>esc(dutySummary(r))).join(" / ")+'. Choose the role above to open it.</div>';
   var miss=agendaRolesFor(L.me||myName()).filter(function(r){ return rs.indexOf(r)<0; });
   if(miss.length) h+='<div class="rsuggest">📋 The agenda also has you as '+miss.map(function(r){var o=roleObj(r);return o.icon+' '+esc(o.name);}).join(", ")+' <button class="btn sm" data-raddall="'+miss.join(",")+'">Add '+(miss.length>1?'them':'it')+'</button></div>';
   return h;

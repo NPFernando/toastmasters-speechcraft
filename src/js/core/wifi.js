@@ -188,8 +188,11 @@ function wifiStart(host,ip,key,label){
     }
     if(heard.size)established=true;
     room.recover=!!(resumed||established||!host);
-    if(room.recover&&(host||!heard.size||NET.awaitingSnapshot)){
-      links.rediscover(!heard.size||NET.awaitingSnapshot);
+    // A group can still hear neighbours while every path to the advertiser
+    // is down. Discover the elected listener even when the room is busy.
+    var needLeader=!host&&election.leaderMissing(Date.now());
+    if(room.recover&&(host||needLeader||!heard.size||NET.awaitingSnapshot)){
+      links.rediscover(needLeader||!heard.size||NET.awaitingSnapshot);
     }
     if(!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
       lastRepair=Date.now();links.retrySilent();
