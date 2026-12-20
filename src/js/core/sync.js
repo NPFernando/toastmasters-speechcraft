@@ -47,6 +47,7 @@ function refreshPeers(){
   if(osig!==NET.onSig){ NET.onSig=osig; if((curView()==="role"&&(L.role==="rrm"||(L.role==="coord"&&coTab()==="setup")))||(curView()==="now"&&canEditLiveAgenda())) laterRender(); }
   if(NET.room){
     if(NET.mode==="join"&&NET.synced&&list.length===1) NET.awaitingSnapshot=true;
+    if(NET.room.wifi&&NET.room.isolated){setStatus("wait","No peers reachable. Changes stay on this device while it looks for the meeting.");return;}
     if(NET.room.wifi&&!NET.room.connected){ setStatus("wait","Reconnecting on local Wi-Fi…"); return; }
     if(NET.mode==="host" || (list.length>1 && NET.synced&&!NET.awaitingSnapshot)) setStatus("on");
     else if(list.length>1) setStatus("wait","Connected to a device. Waiting for the shared meeting data…");
@@ -95,7 +96,7 @@ function stopNet(keep){
 }
 function sendHello(pid){
   var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
-  if(NET.synced) message.state=S;
+  if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")) message.state=S;
   sendTo(pid,message);
 }
 var prSwitching=false;
@@ -113,7 +114,7 @@ function onMsg(pid,m){
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
   if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
-    if(!known && m.t!=="hello") sendHello(pid);
+    if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
   if(m.t==="timer-clock-request"){ sendTo(pid,{t:"timer-clock-response",sent:m.sent,clock:now()}); return; }
@@ -123,7 +124,7 @@ function onMsg(pid,m){
   }
   if(m.t==="pingrt"){ sendTo(pid,{t:"pongrt",ts:m.ts}); return; }
   if(m.t==="pongrt"){ CC.rtt[pid]=Math.max(0,now()-(+m.ts||now())); renderCC(); return; }
-  if(m.t==="state-request"){ if(NET.synced) sendTo(pid,{t:"state",state:S}); return; }
+  if(m.t==="state-request"){ if(NET.synced&&(!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendTo(pid,{t:"state",state:S}); return; }
   if(!m.state||typeof m.state.mid!=="string"||!m.state.mid||!(m.host||m.synced)) return;
   var remote; try{ remote=normalize(clone(m.state)); }catch(e){ return; }
   var changed=false;
@@ -147,7 +148,7 @@ function onMsg(pid,m){
   NET.synced=true; NET.awaitingSnapshot=false; NET.reconnecting=false; NET.lastSync=now();
   if(L.syncedMid!==S.mid){ L.syncedMid=S.mid; saveL(); }
   probeTimerClock();
-  if(changed){ save(); softRender(); wake(); }
+  if(changed){ save(); softRender(); crewHint(); wake(); }
   if(first||newMeeting){ refreshPeers(); NET.hello(); }
   W.inviteRole=null;
   if(stable(S)!==stable(remote)) sendTo(pid,{t:"state",state:S});

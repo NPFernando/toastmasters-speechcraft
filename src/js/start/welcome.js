@@ -33,7 +33,7 @@ document.getElementById("qrBox").addEventListener("click",function(e){
   else if(t.closest("#qrClose")) document.getElementById("qrModal").classList.remove("on");
 });
 document.getElementById("qrModal").addEventListener("click",function(e){ if(e.target.id==="qrModal") e.target.classList.remove("on"); });
-function openWelcome(step){ W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); }
+function openWelcome(step){ W.linkPerson=""; W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); }
 function closeWelcome(){ L.view="role"; L.setup=true; saveL(); document.getElementById("welcome").classList.remove("on"); renderAll(); window.scrollTo(0,0); }
 function refreshWelcome(){
   if(document.getElementById("welcome").classList.contains("on") && W.step==="guest" && !W.guestDone){ var gc=document.getElementById("gCheck"); if(gc){ var ok=NET.status==="on"&&NET.synced; gc.disabled=!ok; if(gc.nextElementSibling) gc.nextElementSibling.textContent=ok?"":(NET.msg||"Connecting to the meeting…"); } }
@@ -117,7 +117,7 @@ function renderWelcome(){
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
   if(!who) h+='<details><summary>Help &amp; feedback</summary><div class="wlinks"><button class="linkbtn" id="wReport">💬 Report a problem or idea</button><a class="linkbtn" href="'+REPO_URL+'" target="_blank" rel="noopener">Open on GitHub ↗</a><a class="linkbtn" href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues &amp; ideas ↗</a></div></details>';
-  document.getElementById("wbox").innerHTML=h;
+  document.getElementById("wbox").innerHTML=h; crewHint();
 }
 function filterRoles(){
   var search=document.getElementById("roleSearch");
@@ -152,6 +152,9 @@ function wFinish(){
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();
 }
 var wbox=document.getElementById("wbox");
+wbox.addEventListener("change",function(e){
+  if(e.target.id==="crewLink")W.linkPerson=e.target.checked?e.target.parentElement.dataset.id:"";
+});
 wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filterRoles(); return; } if(e.target.id!=="wName") return; W.name=e.target.value; wRefreshWho(); });
 wbox.addEventListener("click",function(e){
   var t=e.target, b;

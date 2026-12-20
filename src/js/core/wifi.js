@@ -29,7 +29,8 @@ function wifiStart(host,ip,key,label){
   var resumed=!!prior&&prior.mid===S.mid;
   var election=wifiElection(ip,prior?.term);
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
-  var heard=new Map(),lastRecord="",lastPulse=0;
+  var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
+  var established=false,lastRepair=0;
   var sent=0, seen=new Map(), forwarded=new Map(), incoming=Promise.resolve(), outgoing=Promise.resolve();
   var raw=key?Uint8Array.from(key.match(/../g),x=>parseInt(x,16)):null;
   var secret=raw?crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]):null;
@@ -49,6 +50,7 @@ function wifiStart(host,ip,key,label){
     var addr=NET.synced?links.address():"";
     var result=election.poll(addr,Date.now());
     var was=host,old=room.ip;
+    if(addr&&result.ip!==addr&&result.ip!==old)links.dial(result.ip,true);
     room.ip=result.ip;
     if(addr)host=addr===result.ip;
     NET.mode=host?"host":"join";
@@ -109,17 +111,20 @@ function wifiStart(host,ip,key,label){
       if(seen.size>256)seen.delete(seen.keys().next().value);
       seen.set(sender,p.seq);
       var nowMs=Date.now();
-      heard.set(p.from,nowMs);
+      if(room.isolated){room.isolated=false;refreshPeers();}
+      heard.set(p.from,nowMs);lastPeer=nowMs;
       if(wifiAddress(p.node)&&p.m.synced){
         election.observe(p.node,p.m.host,p.term,nowMs);
-        if(p.node!==links.address()&&p.node!==room.ip)links.dial(p.node);
+        // In larger rooms keep a warm route to the next elected listener.
+        // Avoid adding a new connection on every peer announcement.
+        if(p.node!==links.address()&&p.node!==room.ip&&heard.size<4)links.dial(p.node);
         elect();
         if(p.m.host&&p.node!==room.ip)p.m.host=false;
       }
       if(p.to&&p.to!==id)return;
       if(p.m.t==="wifi-pulse"){
         if(NET.info[p.from])NET.info[p.from].last=nowMs;
-        else sendHello(p.from);
+        else if(host&&heard.size<5)sendHello(p.from);
         return;
       }
       if(p.m.state&&p.m.state.mid!==S.mid&&!p.m.host)return;
@@ -148,8 +153,8 @@ function wifiStart(host,ip,key,label){
       return;
     }
     NET.hello();
-    sendAll({t:"state-request"});
-    if(NET.synced)sendAll({t:"state",state:S});
+    if(!host&&(!NET.synced||NET.awaitingSnapshot))sendAll({t:"state-request"});
+    if(NET.synced)NET.push();
   }
   room.leave=function(){
     clearInterval(watchdog);
@@ -174,6 +179,23 @@ function wifiStart(host,ip,key,label){
     }
     if(changed)refreshPeers();
     elect();
+    var backup=election.backup();
+    if(backup&&backup!==links.address()&&backup!==lastDiscoveryHost){
+      links.dial(backup,true);
+      lastDiscoveryHost=backup;
+    }
+    if(heard.size)established=true;
+    room.recover=!!(resumed||established||!host);
+    if(room.recover&&(host||!heard.size||NET.awaitingSnapshot)){
+      links.rediscover(!heard.size||NET.awaitingSnapshot);
+    }
+    if(!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
+      lastRepair=Date.now();links.retrySilent();
+    }
+    if(!heard.size&&room.recover&&!room.isolated&&Date.now()-lastPeer>5500){
+      room.isolated=true;
+      setStatus("wait","No peers reachable. Changes stay on this device while it looks for the meeting.");
+    }
     if(Date.now()-lastPulse>=1000){
       lastPulse=Date.now();
       sendAll({t:"wifi-pulse"});

@@ -7,7 +7,7 @@ function crewJoin(name){
   if(!name)return name;
   var match=crewByName(name),current=match.find(x=>x.id===crewId());
   var link=document.getElementById("crewLink");
-  if(!current&&link?.checked&&match.length===1)current=match[0];
+  if(!current&&link?.checked&&match.length===1&&W.linkPerson===match[0].id)current=match[0];
   var id=current?.id||"person|"+uid();
   if(!current&&match.length)name+=" #"+id.slice(-5).toUpperCase();
   L.crewId=id;L.crewMid=S.mid;
@@ -18,7 +18,8 @@ function crewHint(){
   var box=document.getElementById("crewHint");if(!box)return;
   var match=crewByName(wName().trim());
   box.hidden=W.add||match.length!==1||match[0].id===crewId();
-  if(box.hidden||box.dataset.id!==match[0]?.id)box.querySelector("input").checked=false;
+  if(box.hidden||W.linkPerson!==match[0]?.id)W.linkPerson="";
+  box.querySelector("input").checked=!!W.linkPerson;
   box.dataset.id=match[0]?.id||"";
 }
 function crewRoles(id){return S.roleChoices.filter(x=>x.person===id&&x.on).map(x=>x.role);}

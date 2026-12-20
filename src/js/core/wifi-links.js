@@ -3,7 +3,49 @@
 function wifiLinks(initial,server,room,handlers){
   var native=packagedPortal&&wifiNative("mesh")==="yes";
   var local="",listening=false,advertised=false,closed=false;
-  var links=new Map(), lastBind=0, bridge=null;
+  var links=new Map(), lastBind=0, bridge=null, nextSearch=0, searchUntil=0;
+  function forget(ip){
+    var link=links.get(ip);
+    if(!link)return;
+    links.delete(ip);
+    if(native)wifiNative("hangup",ip);
+    if(link.ws){var socket=link.ws;link.ws=null;socket.close();}
+  }
+  function moved(addr){
+    if(addr===local)return;
+    var previous=local;
+    local=addr;
+    if(!previous)return;
+    listening=false;advertised=false;lastBind=0;nextSearch=0;
+    var saved=Array.from(links.keys());
+    saved.forEach(forget);
+    update();
+    if(addr)for(var ip of saved)dial(ip);
+  }
+  function found(line){
+    if(closed||!room.recover||Date.now()>searchUntil)return;
+    var [addr,label]=line.split(" ");
+    if(label===room.label&&wifiAddress(addr)&&addr!==local)dial(addr,true);
+  }
+  function retrySilent(){
+    // A dropped access point can leave TCP open for minutes with no traffic.
+    // Only rebuild outbound connections after authenticated traffic has stopped.
+    nextSearch=0;
+    var saved=Array.from(links.keys());
+    saved.forEach(forget);
+    update();
+    if(room.ip!==local)dial(room.ip,true);
+    for(var addr of saved)dial(addr);
+  }
+  function rediscover(urgent){
+    if(closed||!room.recover||(!native&&!wifiDesktop())||Date.now()<nextSearch)return;
+    // The room label is only a hint. Only authenticated messages can affect the election or state.
+    nextSearch=Date.now()+(urgent?6500:30000)+Math.random()*1800;
+    searchUntil=Date.now()+5200;
+    if(native)wifiNative("search");
+    else fetch("/nearby",{headers:{"X-Speechcraft":"nearby"},cache:"no-store"})
+      .then(r=>r.json()).then(list=>list.forEach(found)).catch(()=>{});
+  }
   function localSend(message){
     if(bridge?.readyState===1)bridge.send(message);
   }
@@ -15,7 +57,14 @@ function wifiLinks(initial,server,room,handlers){
   function listenLaptop(){
     var ws=bridge=new WebSocket("ws://127.0.0.1:47603/local-room");
     ws.onmessage=function(e){
-      if(bridge===ws&&typeof e.data==="string")event("",e.data);
+      if(bridge!==ws||typeof e.data!=="string")return;
+      if(e.data.startsWith("address:")){
+        var addr=e.data.slice(8);
+        if(wifiAddress(addr)){
+          document.querySelector('meta[name="speechcraft-wifi"]').content=addr;
+          moved(addr);
+        }
+      }else event("",e.data);
     };
     ws.onclose=function(){
       if(bridge!==ws||closed)return;
@@ -51,16 +100,23 @@ function wifiLinks(initial,server,room,handlers){
   function onNative(e){
     if(typeof e.data!=="string"||!e.data.startsWith("wifi:"))return;
     var s=e.data.slice(5);
+    if(s.startsWith("found:")){found(s.slice(6));return;}
     if(s.startsWith("peer:")){
       var split=s.indexOf(":",5);
       event(s.slice(5,split),s.slice(split+1));
     }else event(!native&&!server?initial:"",s);
   }
-  function dial(addr){
+  function dial(addr,priority){
     if(closed||!wifiAddress(addr)||addr===local)return;
     var link=links.get(addr);
     if(!link){
-      if(links.size>=6)return;
+      if(links.size>=6){
+        if(!priority)return;
+        var stale=Array.from(links).filter(([ip])=>ip!==room.ip)
+          .sort((a,b)=>Number(a[1].up)-Number(b[1].up)||b[1].errors-a[1].errors)[0];
+        if(!stale)return;
+        forget(stale[0]);
+      }
       link={up:false,pending:false,errors:0,next:0};links.set(addr,link);
     }
     if(link.up||link.pending||Date.now()<link.next)return;
@@ -91,7 +147,10 @@ function wifiLinks(initial,server,room,handlers){
     }
     if(packagedPortal&&eligible&&(native||server)){
       var addr=wifiNative("address");
-      if(addr!==local){listening=false;advertised=false;local=addr;lastBind=0;}
+      if(addr!==local){
+        if(local&&native)wifiNative("leave");
+        moved(addr);
+      }
       if(!listening&&wifiAddress(local)&&Date.now()-lastBind>3000){
         lastBind=Date.now();wifiNative("host",native?local:local+" "+room.label);
       }
@@ -101,7 +160,7 @@ function wifiLinks(initial,server,room,handlers){
         if(link.ws)link.ws.close();
         event(ip,"lost");
       }
-      if(!link.up&&!link.pending)dial(ip);
+      if(!link.up&&!link.pending&&(!native||local||!eligible))dial(ip);
     }
     if(room.connected&&!listening&&!Array.from(links.values()).some(x=>x.up))update();
   }
@@ -121,7 +180,7 @@ function wifiLinks(initial,server,room,handlers){
     for(var link of links.values())if(link.ws)link.ws.close();
   }
   if(packagedPortal)window.addEventListener("message",onNative);
-  return {tick:maintainLinks,dial:dial,advertise:advertise,broadcast:broadcast,close:close,
+  return {tick:maintainLinks,dial:dial,retrySilent:retrySilent,rediscover:rediscover,advertise:advertise,broadcast:broadcast,close:close,
     address:()=>listening?local:"",addresses:()=>Array.from(links.keys()),
     forward:fanOut};
 }
@@ -146,5 +205,5 @@ function wifiElection(initial,epoch){
     }
     return {ip:leader,term:term};
   }
-  return {observe:observe,poll:poll,current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
+  return {observe:observe,poll:poll,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }

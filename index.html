@@ -4184,6 +4184,7 @@ function refreshPeers(){
   if(osig!==NET.onSig){ NET.onSig=osig; if((curView()==="role"&&(L.role==="rrm"||(L.role==="coord"&&coTab()==="setup")))||(curView()==="now"&&canEditLiveAgenda())) laterRender(); }
   if(NET.room){
     if(NET.mode==="join"&&NET.synced&&list.length===1) NET.awaitingSnapshot=true;
+    if(NET.room.wifi&&NET.room.isolated){setStatus("wait","No peers reachable. Changes stay on this device while it looks for the meeting.");return;}
     if(NET.room.wifi&&!NET.room.connected){ setStatus("wait","Reconnecting on local Wi-Fi…"); return; }
     if(NET.mode==="host" || (list.length>1 && NET.synced&&!NET.awaitingSnapshot)) setStatus("on");
     else if(list.length>1) setStatus("wait","Connected to a device. Waiting for the shared meeting data…");
@@ -4232,7 +4233,7 @@ function stopNet(keep){
 }
 function sendHello(pid){
   var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
-  if(NET.synced) message.state=S;
+  if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")) message.state=S;
   sendTo(pid,message);
 }
 var prSwitching=false;
@@ -4250,7 +4251,7 @@ function onMsg(pid,m){
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
   if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
-    if(!known && m.t!=="hello") sendHello(pid);
+    if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
   if(m.t==="timer-clock-request"){ sendTo(pid,{t:"timer-clock-response",sent:m.sent,clock:now()}); return; }
@@ -4260,7 +4261,7 @@ function onMsg(pid,m){
   }
   if(m.t==="pingrt"){ sendTo(pid,{t:"pongrt",ts:m.ts}); return; }
   if(m.t==="pongrt"){ CC.rtt[pid]=Math.max(0,now()-(+m.ts||now())); renderCC(); return; }
-  if(m.t==="state-request"){ if(NET.synced) sendTo(pid,{t:"state",state:S}); return; }
+  if(m.t==="state-request"){ if(NET.synced&&(!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendTo(pid,{t:"state",state:S}); return; }
   if(!m.state||typeof m.state.mid!=="string"||!m.state.mid||!(m.host||m.synced)) return;
   var remote; try{ remote=normalize(clone(m.state)); }catch(e){ return; }
   var changed=false;
@@ -4284,7 +4285,7 @@ function onMsg(pid,m){
   NET.synced=true; NET.awaitingSnapshot=false; NET.reconnecting=false; NET.lastSync=now();
   if(L.syncedMid!==S.mid){ L.syncedMid=S.mid; saveL(); }
   probeTimerClock();
-  if(changed){ save(); softRender(); wake(); }
+  if(changed){ save(); softRender(); crewHint(); wake(); }
   if(first||newMeeting){ refreshPeers(); NET.hello(); }
   W.inviteRole=null;
   if(stable(S)!==stable(remote)) sendTo(pid,{t:"state",state:S});
@@ -4500,7 +4501,49 @@ async function wifiReviewRequest(encoded,room,wire,raw,label,at){
 function wifiLinks(initial,server,room,handlers){
   var native=packagedPortal&&wifiNative("mesh")==="yes";
   var local="",listening=false,advertised=false,closed=false;
-  var links=new Map(), lastBind=0, bridge=null;
+  var links=new Map(), lastBind=0, bridge=null, nextSearch=0, searchUntil=0;
+  function forget(ip){
+    var link=links.get(ip);
+    if(!link)return;
+    links.delete(ip);
+    if(native)wifiNative("hangup",ip);
+    if(link.ws){var socket=link.ws;link.ws=null;socket.close();}
+  }
+  function moved(addr){
+    if(addr===local)return;
+    var previous=local;
+    local=addr;
+    if(!previous)return;
+    listening=false;advertised=false;lastBind=0;nextSearch=0;
+    var saved=Array.from(links.keys());
+    saved.forEach(forget);
+    update();
+    if(addr)for(var ip of saved)dial(ip);
+  }
+  function found(line){
+    if(closed||!room.recover||Date.now()>searchUntil)return;
+    var [addr,label]=line.split(" ");
+    if(label===room.label&&wifiAddress(addr)&&addr!==local)dial(addr,true);
+  }
+  function retrySilent(){
+    // A dropped access point can leave TCP open for minutes with no traffic.
+    // Only rebuild outbound connections after authenticated traffic has stopped.
+    nextSearch=0;
+    var saved=Array.from(links.keys());
+    saved.forEach(forget);
+    update();
+    if(room.ip!==local)dial(room.ip,true);
+    for(var addr of saved)dial(addr);
+  }
+  function rediscover(urgent){
+    if(closed||!room.recover||(!native&&!wifiDesktop())||Date.now()<nextSearch)return;
+    // The room label is only a hint. Only authenticated messages can affect the election or state.
+    nextSearch=Date.now()+(urgent?6500:30000)+Math.random()*1800;
+    searchUntil=Date.now()+5200;
+    if(native)wifiNative("search");
+    else fetch("/nearby",{headers:{"X-Speechcraft":"nearby"},cache:"no-store"})
+      .then(r=>r.json()).then(list=>list.forEach(found)).catch(()=>{});
+  }
   function localSend(message){
     if(bridge?.readyState===1)bridge.send(message);
   }
@@ -4512,7 +4555,14 @@ function wifiLinks(initial,server,room,handlers){
   function listenLaptop(){
     var ws=bridge=new WebSocket("ws://127.0.0.1:47603/local-room");
     ws.onmessage=function(e){
-      if(bridge===ws&&typeof e.data==="string")event("",e.data);
+      if(bridge!==ws||typeof e.data!=="string")return;
+      if(e.data.startsWith("address:")){
+        var addr=e.data.slice(8);
+        if(wifiAddress(addr)){
+          document.querySelector('meta[name="speechcraft-wifi"]').content=addr;
+          moved(addr);
+        }
+      }else event("",e.data);
     };
     ws.onclose=function(){
       if(bridge!==ws||closed)return;
@@ -4548,16 +4598,23 @@ function wifiLinks(initial,server,room,handlers){
   function onNative(e){
     if(typeof e.data!=="string"||!e.data.startsWith("wifi:"))return;
     var s=e.data.slice(5);
+    if(s.startsWith("found:")){found(s.slice(6));return;}
     if(s.startsWith("peer:")){
       var split=s.indexOf(":",5);
       event(s.slice(5,split),s.slice(split+1));
     }else event(!native&&!server?initial:"",s);
   }
-  function dial(addr){
+  function dial(addr,priority){
     if(closed||!wifiAddress(addr)||addr===local)return;
     var link=links.get(addr);
     if(!link){
-      if(links.size>=6)return;
+      if(links.size>=6){
+        if(!priority)return;
+        var stale=Array.from(links).filter(([ip])=>ip!==room.ip)
+          .sort((a,b)=>Number(a[1].up)-Number(b[1].up)||b[1].errors-a[1].errors)[0];
+        if(!stale)return;
+        forget(stale[0]);
+      }
       link={up:false,pending:false,errors:0,next:0};links.set(addr,link);
     }
     if(link.up||link.pending||Date.now()<link.next)return;
@@ -4588,7 +4645,10 @@ function wifiLinks(initial,server,room,handlers){
     }
     if(packagedPortal&&eligible&&(native||server)){
       var addr=wifiNative("address");
-      if(addr!==local){listening=false;advertised=false;local=addr;lastBind=0;}
+      if(addr!==local){
+        if(local&&native)wifiNative("leave");
+        moved(addr);
+      }
       if(!listening&&wifiAddress(local)&&Date.now()-lastBind>3000){
         lastBind=Date.now();wifiNative("host",native?local:local+" "+room.label);
       }
@@ -4598,7 +4658,7 @@ function wifiLinks(initial,server,room,handlers){
         if(link.ws)link.ws.close();
         event(ip,"lost");
       }
-      if(!link.up&&!link.pending)dial(ip);
+      if(!link.up&&!link.pending&&(!native||local||!eligible))dial(ip);
     }
     if(room.connected&&!listening&&!Array.from(links.values()).some(x=>x.up))update();
   }
@@ -4618,7 +4678,7 @@ function wifiLinks(initial,server,room,handlers){
     for(var link of links.values())if(link.ws)link.ws.close();
   }
   if(packagedPortal)window.addEventListener("message",onNative);
-  return {tick:maintainLinks,dial:dial,advertise:advertise,broadcast:broadcast,close:close,
+  return {tick:maintainLinks,dial:dial,retrySilent:retrySilent,rediscover:rediscover,advertise:advertise,broadcast:broadcast,close:close,
     address:()=>listening?local:"",addresses:()=>Array.from(links.keys()),
     forward:fanOut};
 }
@@ -4643,7 +4703,7 @@ function wifiElection(initial,epoch){
     }
     return {ip:leader,term:term};
   }
-  return {observe:observe,poll:poll,current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
+  return {observe:observe,poll:poll,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }
 /* Local rooms run only inside the APK or the laptop's downloaded HTML.
    Synced Android and laptop listeners forward encrypted changes and elect one advertiser. */
@@ -4676,7 +4736,8 @@ function wifiStart(host,ip,key,label){
   var resumed=!!prior&&prior.mid===S.mid;
   var election=wifiElection(ip,prior?.term);
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
-  var heard=new Map(),lastRecord="",lastPulse=0;
+  var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
+  var established=false,lastRepair=0;
   var sent=0, seen=new Map(), forwarded=new Map(), incoming=Promise.resolve(), outgoing=Promise.resolve();
   var raw=key?Uint8Array.from(key.match(/../g),x=>parseInt(x,16)):null;
   var secret=raw?crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]):null;
@@ -4696,6 +4757,7 @@ function wifiStart(host,ip,key,label){
     var addr=NET.synced?links.address():"";
     var result=election.poll(addr,Date.now());
     var was=host,old=room.ip;
+    if(addr&&result.ip!==addr&&result.ip!==old)links.dial(result.ip,true);
     room.ip=result.ip;
     if(addr)host=addr===result.ip;
     NET.mode=host?"host":"join";
@@ -4756,17 +4818,20 @@ function wifiStart(host,ip,key,label){
       if(seen.size>256)seen.delete(seen.keys().next().value);
       seen.set(sender,p.seq);
       var nowMs=Date.now();
-      heard.set(p.from,nowMs);
+      if(room.isolated){room.isolated=false;refreshPeers();}
+      heard.set(p.from,nowMs);lastPeer=nowMs;
       if(wifiAddress(p.node)&&p.m.synced){
         election.observe(p.node,p.m.host,p.term,nowMs);
-        if(p.node!==links.address()&&p.node!==room.ip)links.dial(p.node);
+        // In larger rooms keep a warm route to the next elected listener.
+        // Avoid adding a new connection on every peer announcement.
+        if(p.node!==links.address()&&p.node!==room.ip&&heard.size<4)links.dial(p.node);
         elect();
         if(p.m.host&&p.node!==room.ip)p.m.host=false;
       }
       if(p.to&&p.to!==id)return;
       if(p.m.t==="wifi-pulse"){
         if(NET.info[p.from])NET.info[p.from].last=nowMs;
-        else sendHello(p.from);
+        else if(host&&heard.size<5)sendHello(p.from);
         return;
       }
       if(p.m.state&&p.m.state.mid!==S.mid&&!p.m.host)return;
@@ -4795,8 +4860,8 @@ function wifiStart(host,ip,key,label){
       return;
     }
     NET.hello();
-    sendAll({t:"state-request"});
-    if(NET.synced)sendAll({t:"state",state:S});
+    if(!host&&(!NET.synced||NET.awaitingSnapshot))sendAll({t:"state-request"});
+    if(NET.synced)NET.push();
   }
   room.leave=function(){
     clearInterval(watchdog);
@@ -4821,6 +4886,23 @@ function wifiStart(host,ip,key,label){
     }
     if(changed)refreshPeers();
     elect();
+    var backup=election.backup();
+    if(backup&&backup!==links.address()&&backup!==lastDiscoveryHost){
+      links.dial(backup,true);
+      lastDiscoveryHost=backup;
+    }
+    if(heard.size)established=true;
+    room.recover=!!(resumed||established||!host);
+    if(room.recover&&(host||!heard.size||NET.awaitingSnapshot)){
+      links.rediscover(!heard.size||NET.awaitingSnapshot);
+    }
+    if(!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
+      lastRepair=Date.now();links.retrySilent();
+    }
+    if(!heard.size&&room.recover&&!room.isolated&&Date.now()-lastPeer>5500){
+      room.isolated=true;
+      setStatus("wait","No peers reachable. Changes stay on this device while it looks for the meeting.");
+    }
     if(Date.now()-lastPulse>=1000){
       lastPulse=Date.now();
       sendAll({t:"wifi-pulse"});
@@ -4873,7 +4955,7 @@ document.getElementById("qrBox").addEventListener("click",function(e){
   else if(t.closest("#qrClose")) document.getElementById("qrModal").classList.remove("on");
 });
 document.getElementById("qrModal").addEventListener("click",function(e){ if(e.target.id==="qrModal") e.target.classList.remove("on"); });
-function openWelcome(step){ W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); }
+function openWelcome(step){ W.linkPerson=""; W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); }
 function closeWelcome(){ L.view="role"; L.setup=true; saveL(); document.getElementById("welcome").classList.remove("on"); renderAll(); window.scrollTo(0,0); }
 function refreshWelcome(){
   if(document.getElementById("welcome").classList.contains("on") && W.step==="guest" && !W.guestDone){ var gc=document.getElementById("gCheck"); if(gc){ var ok=NET.status==="on"&&NET.synced; gc.disabled=!ok; if(gc.nextElementSibling) gc.nextElementSibling.textContent=ok?"":(NET.msg||"Connecting to the meeting…"); } }
@@ -4957,7 +5039,7 @@ function renderWelcome(){
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
   if(!who) h+='<details><summary>Help &amp; feedback</summary><div class="wlinks"><button class="linkbtn" id="wReport">💬 Report a problem or idea</button><a class="linkbtn" href="'+REPO_URL+'" target="_blank" rel="noopener">Open on GitHub ↗</a><a class="linkbtn" href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues &amp; ideas ↗</a></div></details>';
-  document.getElementById("wbox").innerHTML=h;
+  document.getElementById("wbox").innerHTML=h; crewHint();
 }
 function filterRoles(){
   var search=document.getElementById("roleSearch");
@@ -4992,6 +5074,9 @@ function wFinish(){
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();
 }
 var wbox=document.getElementById("wbox");
+wbox.addEventListener("change",function(e){
+  if(e.target.id==="crewLink")W.linkPerson=e.target.checked?e.target.parentElement.dataset.id:"";
+});
 wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filterRoles(); return; } if(e.target.id!=="wName") return; W.name=e.target.value; wRefreshWho(); });
 wbox.addEventListener("click",function(e){
   var t=e.target, b;
@@ -5029,7 +5114,7 @@ function crewJoin(name){
   if(!name)return name;
   var match=crewByName(name),current=match.find(x=>x.id===crewId());
   var link=document.getElementById("crewLink");
-  if(!current&&link?.checked&&match.length===1)current=match[0];
+  if(!current&&link?.checked&&match.length===1&&W.linkPerson===match[0].id)current=match[0];
   var id=current?.id||"person|"+uid();
   if(!current&&match.length)name+=" #"+id.slice(-5).toUpperCase();
   L.crewId=id;L.crewMid=S.mid;
@@ -5040,7 +5125,8 @@ function crewHint(){
   var box=document.getElementById("crewHint");if(!box)return;
   var match=crewByName(wName().trim());
   box.hidden=W.add||match.length!==1||match[0].id===crewId();
-  if(box.hidden||box.dataset.id!==match[0]?.id)box.querySelector("input").checked=false;
+  if(box.hidden||W.linkPerson!==match[0]?.id)W.linkPerson="";
+  box.querySelector("input").checked=!!W.linkPerson;
   box.dataset.id=match[0]?.id||"";
 }
 function crewRoles(id){return S.roleChoices.filter(x=>x.person===id&&x.on).map(x=>x.role);}
@@ -7082,7 +7168,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.17.0 · Wi-Fi preview";
+var APP_VERSION="3.18.0 · Wi-Fi preview";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

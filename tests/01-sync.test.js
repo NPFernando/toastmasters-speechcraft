@@ -19,7 +19,9 @@ module.exports = async (b) => {
   const A2 = await T.device(b, { phone: true });
   await A2.fill("#wCode",code); await A2.click("#wJoin"); await A2.waitForSelector("#wGrid");
   await A2.fill("#wName","Afraa"); await A2.check("#crewLink");
-  await A2.click("[data-wrole=ah]"); await A2.click("#wNext");
+  await A2.click("[data-wrole=ah]");
+  T.assert.ok(await A2.isChecked("#crewLink"),"link choice survives role selection");
+  await A2.click("#wNext");
   await T.eventually(async () => /2 online/.test(await C.innerText("#connTxt")), "two people online (Afraa's two devices count once)");
   await T.eventually(async () => /Online\s*2[\s\S]*Afraa.*2 devices/.test(await C.innerText("#dashboardOnline")), "dashboard updates without switching views");
   await A2.click("#connBtn");

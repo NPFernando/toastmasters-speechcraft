@@ -42,7 +42,7 @@ module.exports = async browser => {
     });
     await page.addInitScript(address=>{
       window.prompt=(msg,data)=>{
-        if(msg==="portal:wifi-address")return address;
+        if(msg==="portal:wifi-address")return window.newAddress??address;
         if(msg==="portal:wifi-mesh")return "yes";
         window.adapter(msg.slice("portal:wifi-".length),data);return "";
       };
@@ -90,5 +90,23 @@ module.exports = async browser => {
       return s.mid===mid&&s.agenda.venue==="Offline venue"&&text.includes("During election")&&s.rows.tt.length===1&&s.rows.tt[0].end;
     }),"reconciled without duplicate timer rows",25000);
   await T.eventually(async()=>!(await speaker.isVisible("[data-rtab=coord]")),"deputy access ends");
+  // Router restart: all saved addresses become unreachable at the same time.
+  const before=ips.slice();
+  edges.forEach(e=>e.clear());ads.clear();listeners.clear();
+  ips.splice(0,3,"192.168.2.50","192.168.2.51","192.168.2.52");
+  await Promise.all(pages.map(async(p,i)=>{
+    await p.evaluate(ip=>{window.newAddress=ip;},ips[i]);
+    for(const ip of before)await emit(i,"peer:"+ip+":lost");
+  }));
+  await host.fill("[data-ag=venue]","New subnet");
+  await host.press("[data-ag=venue]","Tab");
+  await speaker.fill("[data-sp=title]","Kept after router restart");
+  await speaker.press("[data-sp=title]","Tab");
+  await T.eventually(async()=>ads.size===1&&[...ads.values()][0]===label&&
+    (await Promise.all(pages.map(T.stored))).every(text=>{
+      const s=JSON.parse(text);
+      return s.mid===mid&&s.agenda.venue==="New subnet"&&text.includes("Kept after router restart")&&
+        s.rows.tt.length===1&&s.rows.tt[0].end;
+    }),"rediscovery after every address changes",40000);
   T.noErrors(...pages);
 };
