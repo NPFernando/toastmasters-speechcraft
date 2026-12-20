@@ -61,8 +61,9 @@ function stampFields(){
   var edits=roleEditObjects(S);
   Object.keys(edits).forEach(function(key){ stampObj(edits[key],roleEditParts(edits[key]),roleEditShadow[key]||{}); });
  stampObj(S.limits,geParts(S.limits),limitsShadow);
- stampObj(S.agenda,agParts(S.agenda),shadowAg); stampObj(S.members,memParts(S.members),shadowMem); stampObj(S.genotes,geParts(S.genotes),shadowGE); shadowSync(); }
+ stampObj(S.agenda,agParts(S.agenda),shadowAg); stampObj(S.members,memParts(S.members),shadowMem); stampObj(S.genotes,geParts(S.genotes),shadowGE); trackChanges(); stampParticipants(); shadowSync(); }
 function shadowSync(){
+  recoveryShadow=trackedFields(S);recoveryMid=S.mid;
   var edits=roleEditObjects(S);
   roleEditShadow={};
   Object.keys(edits).forEach(function(key){roleEditShadow[key]=roleEditParts(edits[key]);});
@@ -91,8 +92,12 @@ function mergeMembers(A,B){
     var id=k.slice(2), bi=(b.list||[]).find(function(x){return x.id===id;}), ai=a.list.findIndex(function(x){return x.id===id;});
     if(bi){ if(ai>=0) a.list[ai]=clone(bi); else a.list.push(clone(bi)); } else if(ai>=0) a.list.splice(ai,1);
   });
-  /* the same name added on two devices at once: keep one */
-  var seen={}; a.list=a.list.filter(function(m){ var n=nkey(m.name); if(seen[n]) return false; seen[n]=1; return true; });
+  // Preserve distinct roster IDs. Both peers choose the same unsuffixed label.
+  var seen=new Set();
+  for(var m of a.list.slice().sort((x,y)=>String(x.id).localeCompare(String(y.id)))){
+    if(seen.has(nkey(m.name)))m.name+=" #"+String(m.id).slice(-5).toUpperCase();
+    seen.add(nkey(m.name));
+  }
   a.u=Math.max(a.u||0,b.u||0);
 }
 /* mode: undefined = normal; "keep" = ignore the other meeting's data; "adopt" = take the other meeting; "absorb" = join the other meeting and keep our items too */
@@ -109,6 +114,7 @@ function mergeInto(A,B,mode){
   if(B.mid!==A.mid && mode==="absorb"){ A.mid=B.mid; A.midU=B.midU; }
   var bNewer = mode==="adopt" || B.midU>A.midU || (B.midU===A.midU && B.mid>A.mid);
   if(B.mid!==A.mid && bNewer){
+    A.versions=clone(B.versions);A.previousMid=B.previousMid;A.assignmentIds=clone(B.assignmentIds);
     A.mid=B.mid; A.midU=B.midU; A.dead=clone(B.dead);
     MEETING_LWW.forEach(function(k){ A[k]=clone(B[k]); });
     COLLS.forEach(function(p){ setColl(A,p,clone(getColl(B,p))); });
@@ -116,7 +122,9 @@ function mergeInto(A,B,mode){
     Object.keys(B.dead).forEach(function(id){ if(!(A.dead[id]>=B.dead[id])) A.dead[id]=B.dead[id]; });
     MEETING_LWW.forEach(function(k){ if(k==="agenda") mergeAgenda(A,B); else if(k==="run") A.run=mergeLiveRun(A.run,B.run); else if(k==="genotes") mergeGENotes(A,B); else if(k==="pres"||k==="saa") A[k]=mergeRoleEdit(A[k],B[k]); else if((B[k].u||0)>(A[k].u||0)||(k==="timerTurn"&&B[k].u===A[k].u&&stable(B[k])>stable(A[k]))) A[k]=clone(B[k]); });
     COLLS.forEach(function(p){ setColl(A,p,mergeColl(getColl(A,p),getColl(B,p),A.dead,p[0]==="rows"?mergeTimingRow:["speeches","presentations"].includes(p[0])?mergeRoleEdit:null)); });
+    mergeVersions(A,B);
   }
+  if(A===S)stampParticipants();
   reconcileTimerTurns(A);
   if(A===S) shadowSync();
   return stable(A)!==before;

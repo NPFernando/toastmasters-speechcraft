@@ -3,10 +3,10 @@
    history can only be read after unlocking with the speaker's feedback PIN. Times, filler counts,
    Word of the Day and awards are kept as plain summaries. */
 var FKEY="speechcraftFeedback"+NS;
-function histLoad(){ try{ return JSON.parse(lsGet(FKEY)||"{}")||{}; }catch(e){ return {}; } }
-function histSave(h){ lsSet(FKEY,JSON.stringify(h)); }
+function histLoad(){ if(pendingHistory?.has(FKEY))return pendingHistory.get(FKEY).data; try{ return JSON.parse(lsGet(FKEY)||"{}")||{}; }catch(e){ return {}; } }
+function histSave(h){ saveHistory(FKEY,h,"Feedback history"); }
 function histCapture(name){
-  if(!name||S.meta.test) return; var k=nkey(name), H=histLoad(), mine=H[k]=H[k]||{name:name,meetings:{}};
+  if(!name||S.meta.test) return; var k=nkey(name), id=personFor(name), key=id?"id:"+id:k, H=histLoad(), mine=H[key]=H[key]||{name:name,meetings:{}};
   var ev=submittedEvals(name).map(function(e){ return {by:e.by||"",kind:e.kind||"",enc:e.enc}; });
   var nt=S.notes.filter(function(n){return nkey(n.to)===k&&n.enc;}).map(function(n){ return {enc:n.enc}; });
   var tm=timesFor(name).filter(function(x){return rowState(x.r)==="done";}).map(function(x){ return {s:x.s.name,sec:x.sec,res:x.st.text}; });
@@ -17,7 +17,9 @@ function histCapture(name){
   var prev=mine.meetings[S.mid]; if(prev&&JSON.stringify(prev)===JSON.stringify(rec)) return;
   mine.meetings[S.mid]=rec; histSave(H);
 }
-function histMeetings(name){ var m=(histLoad()[nkey(name)]||{}).meetings||{}; return Object.keys(m).map(function(id){ return Object.assign({mid:id},m[id]); }).sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }); }
+function histMeetings(name){ var H=histLoad(),id=personFor(name);
+  // Keep original name-keyed entries readable without rewriting encrypted history.
+  var m=Object.assign({},H[nkey(name)]?.meetings,id?H["id:"+id]?.meetings:null); return Object.keys(m).map(function(id){ return Object.assign({mid:id},m[id]); }).sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }); }
 function openHistory(name){
   var ms=histMeetings(name), unlocked=hasPriv(name), kx=keyRec(name)&&keyRec(name).pub.x;
   var h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speechcraft"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>My Speechcraft feedback — '+esc(name)+'</h2><div class="sub">'+ms.length+' meeting'+(ms.length===1?'':'s')+' on this device</div>';

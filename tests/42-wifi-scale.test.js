@@ -32,7 +32,12 @@ module.exports=async()=>{
       }
       return "";
     }
-    const NET={info:{},hello:noop,push:noop},S={mid:"only",rows:[]};
+    // An election can finish before all the replacement sockets are ready.
+    // Model the portal's retained rows and ready() snapshot exchange.
+    const S={mid:"only",rows:[]};
+    const NET={info:{},hello:()=>sendAll({t:"who"}),push(){
+      if(n.active&&S.rows.length)sendAll({t:"state",state:S});
+    }};
     const sendAll=m=>NET.act.send({...m,host:NET.mode==="host",synced:NET.synced});
     const ctx=n.ctx=vm.createContext({
       crypto:require("node:crypto").webcrypto,btoa,atob,TextEncoder,TextDecoder,
@@ -42,13 +47,17 @@ module.exports=async()=>{
       NET,S,L:{conn:{wifi:true,mid:S.mid,label,key,term:1}},saveL:noop,stopNet:noop,
       refreshPeers:noop,setStatus:noop,sendHello:noop,sendAll,
       onMsg(pid,m){NET.info[pid]={last:Date.now()};NET.awaitingSnapshot=false;
-        if(m.t==="state"&&m.state.rows.length)n.seen.add(m.state.rows[0].id);}
+        if(m.t==="who"&&NET.mode==="host")NET.push();
+        if(m.t==="state")for(const row of m.state.rows){
+          n.seen.add(row.id);
+          if(!S.rows.some(r=>r.id===row.id))S.rows.push(row);
+        }}
     });
     vm.runInContext(source,ctx);
     ctx.wifiStart(index===0,nodes[0].addr,key,label);
     return n;
   }
-  const pulse=(n,id)=>n.ctx.sendAll({t:"state",state:{mid:"only",rows:[{id,end:45000}]}});
+  const pulse=(n,id)=>{n.ctx.S.rows.push({id,end:45000});n.ctx.NET.push();};
   try{
     for(let i=0;i<50;i++){add(i);await T.sleep(55);}
     await T.eventually(()=>nodes.slice(1).every(n=>n.links.has(nodes[0].addr)),"50 joins",15000);
@@ -62,6 +71,7 @@ module.exports=async()=>{
     await T.eventually(()=>ads.size===1&&nodes.slice(1).every(n=>n.ctx.NET.room.ip===[...ads][0].addr),"single replacement",25000);
     pulse(nodes[48],"second");
     await T.eventually(()=>nodes.slice(1).every(n=>n===nodes[48]||n.seen.has("second")),"post-election delivery",15000);
+    T.assert.ok(nodes.slice(1).every(n=>n.ctx.S.rows.length===2));
     T.assert.ok(nodes.every(n=>n.links.size<=6));
     console.log("50 transports, 49 after loss, frames",packets);
   }finally{

@@ -2,18 +2,19 @@
 function memberNames(){ return S.members.list.map(function(m){return m.name;}); }
 /* ---------- before the meeting: health check, reminders, dry run; automatic meeting-record copies ---------- */
 var RKEY="speechcraftRecords"+NS, autoLastSig="";
-function recLoad(){ try{ return JSON.parse(localStorage.getItem(RKEY)||"[]")||[]; }catch(e){ return []; } }
+function recLoad(){ if(pendingHistory?.has(RKEY))return pendingHistory.get(RKEY).data; try{ return JSON.parse(localStorage.getItem(RKEY)||"[]")||[]; }catch(e){ return []; } }
 function meetingHasContent(st){ st=st||S; var n=0; SESSIONS.forEach(function(x){ n+=(st.rows[x.id]||[]).filter(function(r){return rowState(r)!=="idle";}).length; }); return n>0||st.topics.length>0||st.evals.length>0||Object.keys((st.run&&st.run.started)||{}).length>0; }
-function autoSaveRecord(why,preserve){
+function autoSaveRecord(why,preserve,source){
+  var state=source||S;
   try{
     if(!preserve&&(!myRoles().includes("coord")||!meetingHasContent())) return false;
-    var sig=stable(S); if(sig===autoLastSig) return false; autoLastSig=sig;
-    var list=recLoad().filter(function(r){ return r.sig!==sig.length+":"+S.mid+":"+(S.u||0); });
-    var data=JSON.stringify({app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:S});
+    var sig=stable(state); if(!preserve&&sig===autoLastSig) return false;
+    var list=recLoad();
+    var data=JSON.stringify({app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:state});
     list.unshift({at:now(),why:why||"",mid:S.mid,label:(S.meta.week||"")+(S.meta.date?" · "+fmtDate(S.meta.date):"")+(S.meta.test?" · dry run":""),sig:sig.length+":"+S.mid+":"+(S.u||0),data:data});
     /* one copy per meeting for the newest moment, max 5 */
     var seen={}; list=list.filter(function(r){ var k=r.mid+"|"+r.why; if(seen[k]) return false; seen[k]=1; return true; }).slice(0,5);
-    for(var tries=0;tries<5;tries++){ try{ localStorage.setItem(RKEY,JSON.stringify(list)); return true; }catch(e){ list.pop(); if(!list.length) return false; } }
+    for(var tries=0;tries<5;tries++){ try{ localStorage.setItem(RKEY,JSON.stringify(list)); pendingHistory.delete(RKEY); storageStatus("Late changes",true); autoLastSig=sig; return true; }catch(e){ if(preserve||pendingHistory.has(RKEY))return false; list.pop(); if(!list.length) return false; } }
   }catch(e){}
   return false;
 }
@@ -170,7 +171,7 @@ function coordHTML(){
   h+='<div class="row" style="justify-content:space-between"><h2 class="sec" style="margin:0">🗂 Meeting set-up</h2><div class="row"><button class="btn" id="agPrint">📄 Print agenda</button>'+(isMainCoord()?'<button class="btn" id="pinChange">Change PIN</button>':'<span class="badge on" style="align-self:center">Co-organiser</span>')+'<button class="btn" id="coordLock">🔒 Lock</button></div></div>';
   if(!NET.room) h+='<div class="note" style="margin-bottom:8px">Tip: start a meeting (top of the page) and share its code or QR in your group chat before the meeting. Everyone who joins gets this agenda and their names automatically.</div>';
   var CT=coTab();
-  h+=coTabsHTML(CT)+crewPanels()+stopReviewHTML();
+  h+=coTabsHTML(CT)+crewPanels()+recoveryHTML()+stopReviewHTML();
   if(CT==="setup") h+=clubSetup();
   if(CT==="setup"&&!memberNames().length) h+='<div class="note">Add recurring members on <button class="linkbtn" data-cotab="people">👥 People</button>. Names entered for agenda roles are saved to Members automatically.</div>';
   if(CT==="setup") h+='<div class="meta" style="margin-top:10px">'+

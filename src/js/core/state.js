@@ -1,6 +1,6 @@
 /* ---------- state ---------- */
 function blank(){
-  return { v:2, mid:uid(), midU:now(),
+  return { v:2, versions:{}, assignmentIds:{}, previousMid:"", mid:uid(), midU:now(),
     timerTurn:{sid:"",id:null,u:0},
     timerDemo:{sid:"",step:0,until:0,u:0},
     meta:{week:"",date:todayISO(),u:0},
@@ -15,7 +15,7 @@ function blank(){
 }
 function normalize(st){
   var b=blank(); st=st&&typeof st==="object"?st:{};
-  var o={ v:2, mid:String(st.mid||b.mid), midU:+st.midU||0,
+  var o={ v:2, versions:cleanVersions(st.versions), assignmentIds:st.assignmentIds||{}, previousMid:String(st.previousMid||""), mid:String(st.mid||b.mid), midU:+st.midU||0,
     timerTurn:Object.assign(b.timerTurn,st.timerTurn||{}),
     timerDemo:Object.assign(b.timerDemo,st.timerDemo||{}),
     meta:Object.assign(b.meta, st.meta||{}), people:Object.assign(b.people, st.people||{}), peopleU:Object.assign(b.peopleU, st.peopleU||{}),
@@ -76,8 +76,8 @@ function load(){
 var S=load();
 var L=(function(){ try{ return Object.assign({role:"timer",tab:"tt",conn:null,rep:{timer:true,ttm:true,ah:true,gram:true},ahSel:null,gramSel:null}, JSON.parse(lsGet(LKEY)||"{}")); }catch(e){ return {role:"timer",tab:"tt",conn:null,rep:{timer:true,ttm:true,ah:true,gram:true}}; } })();
 var resetting=false;
-function saveL(){ if(resetting) return; lsSet(LKEY,JSON.stringify(L)); }
-function save(){ if(resetting) return; setSaved(lsSet(KEY,JSON.stringify(S))?"Saved on this device":"Auto-save unavailable in this browser"); }
+function saveL(){ if(resetting) return; storageStatus("Device settings",lsSet(LKEY,JSON.stringify(L))); }
+function save(){ if(resetting) return; var ok=lsSet(KEY,JSON.stringify(S)); storageStatus("Meeting",ok); setSaved(ok?"Saved on this device":"Auto-save unavailable in this browser"); }
 function setSaved(t){ var el=document.getElementById("saved"); if(el) el.textContent=t; }
 function commit(){ stampFields(); save(); NET.push(); renderAll(); refreshOpenMeetingReport(); }
 function commitQuiet(){ stampFields(); save(); NET.push(); }

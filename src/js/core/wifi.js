@@ -127,7 +127,9 @@ function wifiStart(host,ip,key,label){
         else if(host&&heard.size<5)sendHello(p.from);
         return;
       }
-      if(p.m.state&&p.m.state.mid!==S.mid&&!p.m.host)return;
+      // A replacement listener may still hold the immediately preceding meeting.
+      if(p.m.state&&p.m.state.mid!==S.mid&&!p.m.host&&
+         p.m.state.previousMid!==S.mid&&p.m.state.mid!==S.previousMid)return;
       onMsg(p.from,p.m);
       record();
     }).catch(function(){ /* Discard malformed or unauthenticated packets. */ });

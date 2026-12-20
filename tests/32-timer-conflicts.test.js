@@ -7,7 +7,7 @@ module.exports = async () => {
   const model = vm.createContext({ document: { addEventListener() {}, getElementById: () => ({ addEventListener() {} }) } });
   const source = (file) => fs.readFileSync(path.join(__dirname, "../src/js", file), "utf8");
   vm.runInContext(source("core/config.js").replace("(function(){", ""), model);
-  for (const file of ["core/helpers.js", "agenda/agenda.js", "core/state.js", "core/merge.js", "core/field-sync.js", "core/timer-logic.js"]) {
+  for (const file of ["core/helpers.js", "agenda/agenda.js", "core/recovery.js", "core/merge.js", "core/state.js","core/field-sync.js","start/crew.js","coordinator/member-types.js", "core/timer-logic.js"]) {
     vm.runInContext(source(file), model);
   }
   for(const delta of [0, 1, -1]){

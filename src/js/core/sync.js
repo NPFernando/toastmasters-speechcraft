@@ -125,24 +125,37 @@ function onMsg(pid,m){
   if(m.t==="pingrt"){ sendTo(pid,{t:"pongrt",ts:m.ts}); return; }
   if(m.t==="pongrt"){ CC.rtt[pid]=Math.max(0,now()-(+m.ts||now())); renderCC(); return; }
   if(m.t==="state-request"){ if(NET.synced&&(!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendTo(pid,{t:"state",state:S}); return; }
+  if(m.t==="late-copy"){receiveLate(m.copy);return;}
   if(!m.state||typeof m.state.mid!=="string"||!m.state.mid||!(m.host||m.synced)) return;
   var remote; try{ remote=normalize(clone(m.state)); }catch(e){ return; }
   var changed=false;
   var newMeeting=remote.mid!==S.mid;
   if(newMeeting){
-    /* Only an already synced peer can provide the first copy. After that, the host can switch meetings. */
-    if(NET.synced&&(NET.mode==="host"||!m.host)) return;
+    // Never roll back the room when a returning device wins the LAN election.
+    if(NET.synced&&remote.mid===S.previousMid){
+      receiveLate(remote);
+      if(m.t==="hello"||NET.mode==="host"||myRoles().includes("coord"))sendTo(pid,{t:"state",state:S});
+      return;
+    }
+    var successor=NET.synced&&remote.previousMid===S.mid&&m.synced&&
+      NET.info[pid]?.roles?.includes("coord")&&crewRoles(NET.info[pid].person).includes("coord");
+    if(NET.synced&&!successor&&(NET.mode==="host"||!m.host))return;
     if(!PRACTICE && !autoSaveRecord("Before joining "+fmtCode(NET.code),true)){
       stopNet(false); alert("Cannot save the current meeting. Export a backup and free up space before joining."); return;
     }
+    if(!PRACTICE&&(m.host||successor)&&remote.previousMid===S.mid&&L.syncedMid===S.mid)sendTo(pid,{t:"late-copy",copy:S});
     S=remote;
+    if(successor&&NET.mode==="host")NET.push();
     timerConflictMessage="";
     reconcileTimerTurns(S);
     selectRolesForNewMeeting();
     shadowSync();
     changed=true;
   } else {
+    var prior=JSON.stringify(S.versions)!==JSON.stringify(remote.versions)&&!PRACTICE?clone(S):null;
     changed=mergeInto(S,remote);
+    if(prior&&pendingEdits(S).some(k=>!disputed(prior.versions[k]||[])))
+      storageStatus("Recovery copy",autoSaveRecord("Before competing edits",true,prior));
   }
   var first=!NET.synced||NET.awaitingSnapshot;
   NET.synced=true; NET.awaitingSnapshot=false; NET.reconnecting=false; NET.lastSync=now();

@@ -34,7 +34,8 @@ function status(sid,row,t){
   if(sec<=L2.r) return {text:"Qualified",cls:"st-q",ok:true};
   return {text:"Overtime (+"+fmt(sec-L2.r)+")",cls:"st-o"};
 }
-function displayName(row,i){ return row.name&&row.name.trim()?row.name.trim():"Speaker "+(i+1); }
+function displayName(row,i){ var person=row.nameId&&row.nameLabel===row.name&&S.crew.find(x=>x.id===row.nameId);
+  return person?.name||(row.name&&row.name.trim()?row.name.trim():"Speaker "+(i+1)); }
 function findRow(sid,id){ return S.rows[sid].find(function(x){return x.id===id;}); }
 function newRow(sid,name){ var r={id:uid(),name:name||"",start:null,end:null,manual:null,ord:maxOrd(S.rows[sid])+1,u:now()}; if(sid==="rr"&&S.rrcur&&S.rrcur.id) r.qid=S.rrcur.id; return r; }
 function runningList(){ var out=[]; SESSIONS.forEach(function(s){ S.rows[s.id].forEach(function(r,i){ if(rowState(r)==="running") out.push({sid:s.id,s:s,r:r,i:i}); }); }); return out; }

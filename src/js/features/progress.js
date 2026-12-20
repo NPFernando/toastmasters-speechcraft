@@ -1,7 +1,7 @@
 /* ---------- 10-week progress: the Coordinator collects each week's meeting record ---------- */
 var PKEY="speechcraftProgress"+NS;
-function progLoad(){ try{ return JSON.parse(lsGet(PKEY)||"{}")||{}; }catch(e){ return {}; } }
-function progSave(p){ lsSet(PKEY,JSON.stringify(p)); }
+function progLoad(){ if(pendingHistory?.has(PKEY))return pendingHistory.get(PKEY).data; try{ return JSON.parse(lsGet(PKEY)||"{}")||{}; }catch(e){ return {}; } }
+function progSave(p){ return saveHistory(PKEY,p,"Progress history"); }
 var PROG_ROLES=[["president","President"],["saa","Sergeant at Arms"],["tmod","Toastmaster"],["ge","General Evaluator"],["timer","Timer"],["ah","Ah-Counter"],["gram","Grammarian"],["ttm","Table Topics Master"],["rrm","Round Robin Master"]];
 var PROG_TRY=["tmod","ge","timer","ah","gram","ttm","speaker","evaluator"];
 var PROG_TRY_N={tmod:"Toastmaster",ge:"General Evaluator",timer:"Timer",ah:"Ah-Counter",gram:"Grammarian",ttm:"Table Topics Master",speaker:"Prepared speech",evaluator:"Evaluator"};
@@ -22,6 +22,7 @@ function summarise(st){
     if(S.vote.state==="shown") VCATS.forEach(function(c){ tally(c.k).winners.forEach(function(w){ o.awards.push({cat:c.n,name:w.name}); }); });
     o.present=uniq(S.attend.filter(function(a){return a.mid===S.mid&&a.present;}).map(function(a){return a.name;}));
     Object.keys(o.roles).forEach(function(n){ o.roles[n]=uniq(o.roles[n]); });
+    o.identities=Object.fromEntries([...S.members.list,...crewPeople()].map(m=>[nkey(m.name),personFor(m.name)]));
     out=o;
   }catch(e){ out=null; }
   S=keep; return out;
@@ -31,9 +32,12 @@ function progMeetings(){
   return Object.keys(p).map(function(k){return p[k];}).sort(function(a,b){ return (a.date||"").localeCompare(b.date||"") || (a.week||"").localeCompare(b.week||""); });
 }
 function progPeople(ms){
-  var ppl={}, get=function(n){ var k=nkey(n); if(!k) return null; return ppl[k]=ppl[k]||{name:String(n).trim(),weeks:{},roles:{},speeches:[],tt:0,awards:[],fillers:0,wotd:0}; };
+  var ids=null, ppl=Object.create(null), get=function(n){
+    var label=nkey(n); if(!label)return null;
+    var id=ids?.[label]||personFor(n), k=id?"id:"+id:"legacy:"+label; return ppl[k]=ppl[k]||{name:String(n).trim(),weeks:{},roles:{},speeches:[],tt:0,awards:[],fillers:0,wotd:0}; };
   memberNames().forEach(get);
   ms.forEach(function(m,i){
+    ids=m.identities;
     var wk=i;
     m.present.forEach(function(n){ var p=get(n); if(p) p.weeks[wk]=p.weeks[wk]||[]; });
     Object.keys(m.roles).forEach(function(n){ var p=get(n); if(!p) return; p.weeks[wk]=(p.weeks[wk]||[]).concat(m.roles[n]); m.roles[n].forEach(function(r){ p.roles[r]=(p.roles[r]||0)+1; }); });
@@ -87,6 +91,6 @@ function progPrint(){
     if(e.target.id==="progAll"){ L.progAll=e.target.checked; saveL(); renderAll(); return; }
     if(e.target.id!=="progFile") return; var files=Array.prototype.slice.call(e.target.files||[]); if(!files.length) return;
     var p=progLoad(), added=0, bad=0, n=files.length;
-    files.forEach(function(file){ var rd=new FileReader(); rd.onload=function(){ try{ var d=JSON.parse(rd.result), st=d&&d.app==="speechcraft-meeting"&&d.state; var sm=st&&summarise(st); if(sm){ delete sm.current; p[sm.mid]=sm; added++; } else bad++; }catch(err){ bad++; } if(--n===0){ progSave(p); L.progOpen=true; saveL(); renderAll(); showToastMsg("📈 Added "+added+" meeting record"+(added===1?"":"s")+(bad?" · "+bad+(bad===1?" file wasn’t a meeting record":" files weren’t meeting records"):"")); } }; rd.readAsText(file); });
+    files.forEach(function(file){ var rd=new FileReader(); rd.onload=function(){ try{ var d=JSON.parse(rd.result), st=d&&d.app==="speechcraft-meeting"&&d.state; var sm=st&&summarise(st); if(sm){ delete sm.current; p[sm.mid]=sm; added++; } else bad++; }catch(err){ bad++; } if(--n===0){ if(!progSave(p))return; L.progOpen=true; saveL(); renderAll(); showToastMsg("📈 Added "+added+" meeting record"+(added===1?"":"s")+(bad?" · "+bad+(bad===1?" file wasn’t a meeting record":" files weren’t meeting records"):"")); } }; rd.readAsText(file); });
   });
 })();

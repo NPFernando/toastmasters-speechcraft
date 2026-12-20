@@ -33,6 +33,7 @@ function buildReport(){
   h+='<h2>Speechcraft Meeting Report</h2><div class="sub">'+esc(GROUP)+(m.week?' · '+esc(m.week):'')+'</div>';
   h+='<div class="mgrid"><div><span>Group</span>'+esc(GROUP)+'</div><div><span>Date</span>'+esc(fmtDate(m.date)||"—")+'</div><div><span>Week</span>'+esc(m.week||"—")+'</div><div></div>'+
      AROLES.map(function(a){ var v=asList(a.k).join(", ")||S.people[a.k]||""; return v?'<div><span>'+a.n+'</span>'+esc(v)+'</div>':''; }).join("")+'</div>';
+  if(pendingEdits(S).length)h+='<p>Provisional report. Offline edits await coordinator review.</p>';
   if(inc("timer")){
     h+='<h4>⏱ Timer’s Report</h4>';
     var totalDone=0,totalOk=0,script=[];

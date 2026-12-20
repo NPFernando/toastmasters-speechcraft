@@ -2,6 +2,7 @@ core/config.js
 core/helpers.js
 core/state.js
 core/merge.js
+core/recovery.js
 core/field-sync.js
 core/timer-logic.js
 features/club.js

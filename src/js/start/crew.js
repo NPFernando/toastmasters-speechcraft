@@ -8,9 +8,11 @@ function crewJoin(name){
   var match=crewByName(name),current=match.find(x=>x.id===crewId());
   var link=document.getElementById("crewLink");
   if(!current&&link?.checked&&match.length===1&&W.linkPerson===match[0].id)current=match[0];
-  var id=current?.id||"person|"+uid();
+  var remembered=L.identityName===nkey(name)?L.identityId:"";
+  var id=current?.id||(!match.length&&(remembered||memberRec(name)?.person))||"person|"+uid();
+  L.identityId=id;
   if(!current&&match.length)name+=" #"+id.slice(-5).toUpperCase();
-  L.crewId=id;L.crewMid=S.mid;
+  L.identityName=nkey(name);L.crewId=id;L.crewMid=S.mid;
   if(!current)upsert(["crew"],id,{kind:"person",name:name});
   return name;
 }
@@ -35,6 +37,8 @@ function dutyRoles(){
 }
 function crewNotes(){
   var people=crewPeople(),notes=[];
+  if(pendingEdits(S).length)notes.push("Offline edits awaiting review: "+pendingEdits(S).length);
+  if(runningList().some(x=>Math.abs(timerClockOffsets.get(x.r.clockOwner)||0)>2000))notes.push("Timer clock differs by over 2 seconds. Live elapsed time is adjusted.");
   for(var role of ["timer","tmod","ge","ah","gram"]){
     var members=people.filter(x=>crewRoles(x.id).includes(role));
     if(!members.some(x=>crewOnline(x.id))&&!myRoles().includes(role)&&!NET.peers.some(p=>p.roles?.includes(role)))notes.push(roleName(role)+" needs cover");
@@ -91,5 +95,5 @@ function crewRefresh(){
 }
 function crewCloseWarnings(){
   if(!S.crew?.length)return [];
-  return crewNotes().filter(x=>/^(Disconnected|Timing still|Stop times|Role confirmations)/.test(x));
+  return crewNotes().filter(x=>/^(Offline edits|Disconnected|Timing still|Stop times|Role confirmations)/.test(x));
 }
