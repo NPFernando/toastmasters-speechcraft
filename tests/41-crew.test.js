@@ -1,0 +1,33 @@
+const T=require("./lib");
+module.exports=async b=>{
+  const host=await T.device(b), timer=await T.device(b), second=await T.device(b,{phone:true});
+  const code=await T.host(host,"Host",["coord"]);
+  await T.setCoordPin(host);
+  await T.join(timer,code,"Alex",["timer"]);
+  await T.join(second,code,"Alex",["speaker"]);
+  const state=async()=>JSON.parse(await T.stored(host));
+  await T.eventually(async()=>/3 online/.test(await host.innerText("#connTxt")),"duplicate names separated");
+  // Peer presence is immediate, but the synced state is sent after a debounce.
+  await T.eventually(async()=>(await state()).crew.filter(x=>x.kind==="person").length===3,"three participant records synced");
+  const people=(await state()).crew.filter(x=>x.kind==="person");
+  T.assert.equal(new Set(people.map(x=>x.id)).size,3);
+  const other=people.find(x=>x.name.startsWith("Alex #"));
+  T.assert.ok(other);
+  T.assert.equal(await second.locator("[data-rtab=timer]").count(),0);
+  await timer.click("[data-tab=tt]");
+  await timer.fill('#view input[placeholder^="Speaker name"]',"Alex");
+  await timer.click("#qstart");
+  await second.waitForSelector("#nowStrip .nowitem");
+  T.assert.equal(await second.locator("[data-recovery=stop]").count(),0);
+  await timer.click("[data-act=livestop]");
+  await second.click("[data-radd]");
+  await second.click("[data-wrole=timer]");
+  await second.click("#wNext");
+  await T.eventually(async()=>(await state()).roleChoices.filter(c=>c.on&&c.role==="timer").length===2,"shared timer");
+  await T.coTab(host,"after");await host.click("#finStart");
+  await timer.click("[data-findone=timer]");
+  await T.eventually(async()=>(await state()).fin.filter(x=>x.role==="timer"&&x.state==="done").length===1,"one done");
+  await second.click("[data-findone=timer]");
+  await T.eventually(async()=>(await state()).fin.filter(x=>x.role==="timer"&&x.state==="done").length===2,"both done");
+  T.noErrors(host,timer,second);
+};

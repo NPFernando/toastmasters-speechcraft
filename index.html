@@ -877,7 +877,7 @@ var KEY="speechcraftMeeting.v2"+NS, LKEY="speechcraftMeeting.local"+NS, OLDKEY="
 var SESSIONS=[{id:"tt",name:"Table Topics",type:"std"},{id:"ps",name:"Prepared Speech",type:"std"},{id:"rr",name:"Round Robin",type:"rr"},{id:"ev",name:"Evaluations",type:"std"},{id:"rep",name:"Role reports",type:"rep"}];
 var ROLES=[{id:"keynote",name:"Educational Presenter / Keynote",icon:"🌟"},{id:"coord",name:"Speechcraft Coordinator",icon:"🗂"},{id:"president",name:"President",icon:"🔔"},{id:"tmod",name:"Toastmaster of the Day",icon:"🎩"},{id:"ge",name:"General Evaluator",icon:"🧭"},{id:"timer",name:"Timer",icon:"⏱"},{id:"ttm",name:"Table Topics Master",icon:"🎤"},{id:"rrm",name:"Round Robin Master",icon:"🔁"},{id:"ah",name:"Ah-Counter",icon:"🔢"},{id:"gram",name:"Grammarian",icon:"📝"},{id:"saa",name:"Sergeant at Arms",icon:"🛎"},{id:"speaker",name:"Speaker",icon:"🎙"},{id:"seval",name:"Speech Evaluator",icon:"🗣"},{id:"tteval",name:"Table Topics Evaluator",icon:"💬"},{id:"member",name:"Participant",icon:"🙋"}];
 var FILLERS=["Um","Ah","Er","So","Like","And","You know","Repeat"];
-var COLLS=[["roleChoices"],["roleFields"],["presentations"],["geobs"],["liveReports"],["handovers"],["rows","tt"],["rows","ps"],["rows","rr"],["rows","ev"],["rows","rep"],["topics"],["ahRows"],["gramRows"],["evals"],["notes"],["votes"],["rrq"],["speeches"],["assigns"],["rsvp"],["fin"],["guests"],["ttassign"]];
+var COLLS=[["crew"],["roleChoices"],["roleFields"],["presentations"],["geobs"],["liveReports"],["handovers"],["rows","tt"],["rows","ps"],["rows","rr"],["rows","ev"],["rows","rep"],["topics"],["ahRows"],["gramRows"],["evals"],["notes"],["votes"],["rrq"],["speeches"],["assigns"],["rsvp"],["fin"],["guests"],["ttassign"]];
 var MEETING_LWW=["timerTurn","timerDemo","meta","cur","gram","agenda","run","vote","genotes","rrcur","wrap","pres","saa"], KEEP_LWW=["limits","fill","members","pin"];
 
 /* ---------- helpers ---------- */
@@ -917,7 +917,7 @@ function blank(){
     people:{coord:"",president:"",saa:"",tmod:"",ge:"",rrm:"",timer:"",ttm:"",ah:"",gram:"",keynote:""}, peopleU:{coord:0,president:0,saa:0,tmod:0,ge:0,rrm:0,timer:0,ttm:0,ah:0,gram:0,keynote:0},
     limits:{tt:{g:60,a:90,r:120},ps:{g:240,a:300,r:360},rr:{b:20},ev:{g:90,a:105,r:120},rep:{g:30,a:45,r:60},u:0},
     members:{list:[],u:0,fu:{}}, coorg:[], ideas:[], tpls:[], pin:{hash:"",rhash:"",salt:"",u:0}, agenda:defaultAgenda(), run:{cur:null,started:{},u:0},
-    roleChoices:[], roleFields:[], voterPeople:[], presentations:[], actions:[], geobs:[], liveReports:[], handovers:[], evals:[], notes:[], votes:[], rrq:[], speeches:[], assigns:[], rsvp:[], attend:[], keys:[], fin:[], guests:[], ttassign:[], wrap:{on:false,at:0,u:0}, pres:{chk:{},notes:"",u:0}, saa:{chk:{},u:0}, vote:{state:"closed",u:0}, genotes:{good:"",improve:"",u:0}, rrcur:{id:null,u:0},
+    crew:[], roleChoices:[], roleFields:[], voterPeople:[], presentations:[], actions:[], geobs:[], liveReports:[], handovers:[], evals:[], notes:[], votes:[], rrq:[], speeches:[], assigns:[], rsvp:[], attend:[], keys:[], fin:[], guests:[], ttassign:[], wrap:{on:false,at:0,u:0}, pres:{chk:{},notes:"",u:0}, saa:{chk:{},u:0}, vote:{state:"closed",u:0}, genotes:{good:"",improve:"",u:0}, rrcur:{id:null,u:0},
     rows:{tt:[],ps:[],rr:[],ev:[],rep:[]}, topics:[], cur:{id:null,u:0},
     fill:{words:FILLERS.slice(),u:0}, ahRows:[],
     gram:{wotd:"",meaning:"",example:"",u:0}, gramRows:[],
@@ -935,7 +935,7 @@ function normalize(st){
   if(!Array.isArray(o.fill.words)) o.fill.words=FILLERS.slice();
   SESSIONS.forEach(function(s){ var k=s.id; o.rows[k]=Array.isArray(st.rows&&st.rows[k])?st.rows[k]:[]; });
   ["ev","rep"].forEach(function(k){ if(!o.limits[k]) o.limits[k]=blank().limits[k]; });
-  ["roleChoices","roleFields","voterPeople","presentations","actions","geobs","liveReports","handovers","evals","notes","votes","rrq","speeches","assigns","rsvp","fin","guests","ttassign"].forEach(function(k){ o[k]=Array.isArray(st[k])?st[k]:[]; });
+  ["crew","roleChoices","roleFields","voterPeople","presentations","actions","geobs","liveReports","handovers","evals","notes","votes","rrq","speeches","assigns","rsvp","fin","guests","ttassign"].forEach(function(k){ o[k]=Array.isArray(st[k])?st[k]:[]; });
   ["actions","voterPeople"].forEach(function(k){o[k]=o[k].filter(function(x){return x&&typeof x==="object"&&x.id;}).map(function(x){x.u=+x.u||1;x.ord=+x.ord||1;return x;});});
   o.keys=Array.isArray(st.keys)?st.keys.filter(function(k){return k&&k.id;}).map(function(k){ k.u=+k.u||1; k.ord=+k.ord||1; return k; }):[];
   o.evals.forEach(function(e){ if(e&&(e.c1!=null||e.r!=null||e.c2!=null||e.rate)){ if(e.done==null) e.done=!!(e.c1||e.r||e.c2); delete e.c1; delete e.r; delete e.c2; delete e.rate; } });
@@ -1011,7 +1011,7 @@ function renderMemberList(){ var el=document.getElementById("memberlist"); if(el
 function mergeColl(a,b,dead,mergeRecord){
   var m={};
   a.forEach(function(x){ m[x.id]=x; });
-  b.forEach(function(x){ var y=m[x.id]; if(y&&mergeRecord){ m[x.id]=mergeRecord(y,x); return; } if(!y||x.u>y.u||(x.u===y.u&&/^(v|role|field|note|live|report)\|/.test(x.id)&&stable(x)>stable(y))) m[x.id]=clone(x); });
+  b.forEach(function(x){ var y=m[x.id]; if(y&&mergeRecord){ m[x.id]=mergeRecord(y,x); return; } if(!y||x.u>y.u||(x.u===y.u&&/^(v|person|duty|role|field|note|live|report)\|/.test(x.id)&&stable(x)>stable(y))) m[x.id]=clone(x); });
   var out=Object.keys(m).map(function(k){return m[k];}).filter(function(x){ return !(dead[x.id]>=x.u); });
   out.sort(function(p,q){ return (p.ord-q.ord)||(p.id<q.id?-1:p.id>q.id?1:0); });
   return out;
@@ -1052,7 +1052,7 @@ function mergeTimingRow(a,b){
   }
   return row;
 }
-function meetingEmpty(st){ return !COLLS.some(function(p){return getColl(st,p).length;}) && !st.gram.wotd; }
+function meetingEmpty(st){ return !COLLS.some(function(p){return p[0]!=="crew"&&getColl(st,p).length;}) && !st.gram.wotd; }
 /* ---------- field-level sync for the agenda and member list ----------
    Each agenda field, role player, agenda item and member carries its own change time
    (agenda.fu / members.fu), so two organisers editing different things never overwrite each other. */
@@ -1275,6 +1275,8 @@ function startRow(sid,id){
   if(!r||rowState(r)!=="idle"||timerAgendaSkipped(sid,r)||(sid==="rr"&&!timerRows(sid).includes(r))) return;
   if(S.timerDemo.until){ S.timerDemo.until=0; tick(S.timerDemo); }
   r.timedLim=clone(limOf(sid,r));
+  var matches=crewByName(baseName(r.name));
+  if(matches.length===1)r.speakerId=matches[0].id;else delete r.speakerId;
   delete r.stopHistory; delete r.stopChoice;
   r.start=now(); r.clockOwner=timerClockOwner(); r.end=null; r.manual=null; r.pz=0; r.paused=null;
   S.timerTurn.sid=sid; S.timerTurn.id=id; tick(S.timerTurn);
@@ -1530,6 +1532,7 @@ function renderAll(){
   renderMeta(); renderRoles(); renderRoster();
   renderLive(); renderNow();
   var v=document.getElementById("view");
+  var crewOpen=v.querySelector("#crewPanel[open]");
   var clubOpen=v.querySelector(".clubSetup[open]");
   var draftPanel=v.querySelector("#draftPin")?.closest("details");
   document.body.classList.toggle("focus",inFocus());
@@ -1549,6 +1552,7 @@ function renderAll(){
   else if(L.role==="ttm") v.innerHTML=ttmHTML();
   else if(L.role==="ah") v.innerHTML=ahHTML();
   else v.innerHTML=gramHTML();
+  if(crewOpen&&v.querySelector("#crewPanel"))v.querySelector("#crewPanel").open=true;
   if(clubOpen && v.querySelector(".clubSetup")) v.querySelector(".clubSetup").open=true;
   if(curView()==="now" || (curView()==="role" && L.role==="speaker")) v.insertAdjacentHTML("beforeend",preparedRunHTML(false));
   if(curView()==="role"){
@@ -1624,6 +1628,7 @@ function timerOverride(){
   return myRoles().includes("coord")&&coordUnlocked();
 }
 function ownSpeech(row){
+  if(row.speakerId)return row.speakerId===crewId();
   var name=nkey(baseName(row.name));
   return !!name && name===nkey(L.me||myName());
 }
@@ -2171,7 +2176,7 @@ function runSummaryText(){
 function runFinish(){ S.run.by=runBy(); S.run.cur=null; S.run.endAt=now(); tick(S.run); commit(); }
 function runBy(){ return L.me||roleName(L.role)||""; }
 /* who may move the live agenda: the Toastmaster, plus the President and an unlocked organiser as back-up */
-function canRun(){ var rs=(L.roles&&L.roles.length?L.roles:[L.role]); return rs.indexOf("tmod")>=0||rs.indexOf("president")>=0||(rs.indexOf("coord")>=0&&coordUnlocked()); }
+function canRun(){ var rs=myRoles(); return rs.indexOf("tmod")>=0||rs.indexOf("president")>=0||(rs.indexOf("coord")>=0&&coordUnlocked()); }
 function overMin(){ var c=curItem(); if(!c.cur||!c.next) return 0; var m=hm2min(rt(c.next)); return m==null?0:Math.floor(minutesNow()-m); }
 /* the same timing controls on the Toastmaster's run-sheet and on the Now tab (Toastmaster, President, organiser) */
 function adjCtlHTML(){
@@ -2269,7 +2274,7 @@ function sha(s){
   if(!(window.crypto&&crypto.subtle)) return Promise.reject(new Error("This browser can't check PINs here. Open the page from the website link."));
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){ return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0");}).join(""); });
 }
-function coordUnlocked(){ return !!(S.pin.hash && L.coordOK===S.pin.hash) || !!myCo(); }
+function coordUnlocked(){ return dutyActive("coord")|| !!(S.pin.hash && L.coordOK===S.pin.hash) || !!myCo(); }
 function setPin(pin){
   var salt=uid(), rec=(makeCode()+makeCode()).slice(0,8);
   return Promise.all([sha("pin|"+salt+"|"+pin),sha("rec|"+salt+"|"+rec)]).then(function(h){
@@ -2517,6 +2522,7 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
     if(t.closest("#remCopy")){ copyText(remindersText()); setSaved("Reminders copied — paste them in the group chat"); return; }
     if(t.closest("#dryStart")){ if(!confirm("Start a dry run?\n\nThis meeting is marked as a test on every connected device. When you finish, one tap clears it.")) return; S.meta.test=true; tick(S.meta); commit(); return; }
     if(t.closest("#dryEnd")){
+      if(!confirmCrewClose())return;
       var tm=S.members.list.filter(function(m){return m.test;});
       if(!confirm("Finish the dry run and clean up?\n\n• Clears this meeting’s speakers, times, topics, counts, feedback and votes on every connected device\n• Removes today’s test attendance"+(tm.length?"\n• Removes "+tm.length+" test member"+(tm.length===1?"":"s")+" ("+tm.map(function(m){return m.name;}).join(", ")+")":"")+"\n\nMembers, PIN, agenda, role players and settings are kept.")) return;
       var mid=S.mid;
@@ -2526,7 +2532,7 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
       agendaNames().forEach(function(name){ if(!memberRec(name)) excludeAgendaMember(name); });
       tick(S.members);
       var keepAssign=clone(S.agenda.assign), keepAssigns=clone(S.assigns||[]), keepMeta={date:S.meta.date,week:S.meta.week}, keepNo=S.agenda.no, keepNext=S.agenda.next;
-      newMeetingCore(false);
+      newMeetingCore(false,true);
       S.agenda.assign=keepAssign; S.agenda.no=keepNo; S.agenda.next=keepNext; S.assigns=keepAssigns; S.meta.date=keepMeta.date; S.meta.week=keepMeta.week; delete S.meta.test; tick(S.meta); tick(S.agenda); applyAgenda(); commit();
       setSaved("Dry run cleared — ready for the real meeting"); return;
     }
@@ -2588,7 +2594,7 @@ function coordHTML(){
   h+='<div class="row" style="justify-content:space-between"><h2 class="sec" style="margin:0">🗂 Meeting set-up</h2><div class="row"><button class="btn" id="agPrint">📄 Print agenda</button>'+(isMainCoord()?'<button class="btn" id="pinChange">Change PIN</button>':'<span class="badge on" style="align-self:center">Co-organiser</span>')+'<button class="btn" id="coordLock">🔒 Lock</button></div></div>';
   if(!NET.room) h+='<div class="note" style="margin-bottom:8px">Tip: start a meeting (top of the page) and share its code or QR in your group chat before the meeting. Everyone who joins gets this agenda and their names automatically.</div>';
   var CT=coTab();
-  h+=coTabsHTML(CT)+stopReviewHTML();
+  h+=coTabsHTML(CT)+crewPanels()+stopReviewHTML();
   if(CT==="setup") h+=clubSetup();
   if(CT==="setup"&&!memberNames().length) h+='<div class="note">Add recurring members on <button class="linkbtn" data-cotab="people">👥 People</button>. Names entered for agenda roles are saved to Members automatically.</div>';
   if(CT==="setup") h+='<div class="meta" style="margin-top:10px">'+
@@ -2778,7 +2784,7 @@ setInterval(function(){
 
 /* ---------- Stage 2: evaluators, General Evaluator, voting, Round Robin, members ---------- */
 var MULTI_ROLES={seval:1,tteval:1,member:1,speaker:1};
-function myName(){ if(L.role==="timer"&&L.me) return L.me; if(L.role==="keynote") return S.people.keynote||assigned("keynote")||L.me||""; if(L.role==="coord"){ var mc=myCo(); if(mc) return mc.name; } return MULTI_ROLES[L.role] ? ((L.myNames||{})[L.role]||L.me||"") : (S.people[L.role]||""); }
+function myName(){ if(L.me&&(L.role==="timer"||dutyActive(L.role)||(crewId()&&crewRoles(crewId()).includes(L.role)&&crewPeople().some(p=>p.id!==crewId()&&crewRoles(p.id).includes(L.role))))) return L.me; if(L.role==="keynote") return S.people.keynote||assigned("keynote")||L.me||""; if(L.role==="coord"){ var mc=myCo(); if(mc) return mc.name; } return MULTI_ROLES[L.role] ? ((L.myNames||{})[L.role]||L.me||"") : (S.people[L.role]||""); }
 function setMyName(v){ if(L.role==="coord"&&myCo()){ var mc=myCo(); mc.name=String(v||"").trim()||mc.name; tick(mc); commitQuiet(); return; } return setMyName0(v); }
 function setMyName0(v){
   if(v) L.me=v;
@@ -3860,7 +3866,7 @@ document.addEventListener("fullscreenchange",function(){ if(!document.fullscreen
     if(t.closest("#pinUnlock")){ tryUnlock(document.getElementById("pinIn").value,false); return; }
     if(t.closest("#recUnlock")){ tryUnlock(document.getElementById("recIn").value,true); return; }
     if(t.closest("#recDone")){ coordRecovery=null; renderAll(); return; }
-    if(t.closest("#coordLock")){ L.coordOK=null; saveL(); renderAll(); return; }
+    if(t.closest("#coordLock")){ if(dutyActive("coord"))L.dutyLocked={[duty("coord").u]:true}; L.coordOK=null; saveL(); renderAll(); return; }
     if(t.closest("#pinChange")){ if(!isMainCoord()) return; L.coordForcePin=true; saveL(); renderAll(); var p=document.getElementById("pin1"); if(p) p.focus(); return; }
     if(!coordUnlocked()) return;
     if(t.closest("#markAbsent")){
@@ -3942,7 +3948,13 @@ document.addEventListener("fullscreenchange",function(){ if(!document.fullscreen
 function addDaysISO(iso,d){ var m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return ""; var x=new Date(+m[1],+m[2]-1,+m[3]+d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
 function nextWeek(w){ var m=String(w).match(/^Week (\d+) of (\d+)$/); if(!m) return ""; return +m[1]<+m[2]?"Week "+(+m[1]+1)+" of "+m[2]:"Graduation"; }
 function bumpNum(t){ var m=String(t).match(/^(.*?)(\d+)(\D*)$/); if(!m) return t; var n=String(+m[2]+1); while(n.length<m[2].length) n="0"+n; return m[1]+n+m[3]; }
-function newMeetingCore(carry){
+function confirmCrewClose(){
+  var outstanding=crewCloseWarnings();
+  if(outstanding.length&&!confirm(outstanding.join("\n")+"\nStart another meeting anyway? Offline changes may be missing."))return false;
+  return true;
+}
+function newMeetingCore(carry,checked){
+  if(!checked&&!confirmCrewClose())return;
   if(!PRACTICE&&!autoSaveRecord("Before new meeting",true)){ alert("Could not back up this meeting. Start cancelled."); return; }
   var keep={people:S.people,peopleU:S.peopleU,limits:S.limits,fill:S.fill,members:S.members,pin:S.pin,agenda:S.agenda};
   var n=blank(); n.people=keep.people; n.peopleU=keep.peopleU; n.limits=keep.limits; n.fill=keep.fill; n.members=keep.members; n.pin=keep.pin; n.attend=S.attend; n.keys=S.keys; n.coorg=S.coorg; n.ideas=S.ideas; n.tpls=S.tpls; n.actions=clone(S.actions); n.voterPeople=clone(S.voterPeople);
@@ -3952,7 +3964,13 @@ function newMeetingCore(carry){
     var nd=S.agenda.next||(S.meta.date?addDaysISO(S.meta.date,7):""); if(nd) n.meta.date=nd;
     n.meta.week=nextWeek(S.meta.week||""); n.agenda.no=bumpNum(S.agenda.no||""); n.agenda.next=nd?addDaysISO(nd,7):""; n.meta.u=now();
   } else { n.agenda.assign={}; n.agenda.no=""; n.agenda.next=""; }
-  S=n; L.workflowDraft={mid:n.mid,fields:{}}; L.ahSel=null; L.gramSel=null; saveL(); lastSig={}; commit(); wake();
+  S=n;
+  if(L.me&&L.setup){
+    crewJoin(L.me);
+    L.rolesMid=n.mid;
+    saveRoleChoices((L.roles||[L.role]).filter(r=>r!==L.coverView),true);
+  }
+  L.workflowDraft={mid:n.mid,fields:{}}; L.ahSel=null; L.gramSel=null; saveL(); lastSig={}; commit(); wake();
 }
 document.getElementById("newMeeting").addEventListener("click",function(){
   if(!confirm("Start a new meeting?\n\nThis clears speakers, times, topics, counts and this week's role players"+(NET.mode?" on all connected devices":"")+". The member list, agenda layout, time limits and word lists are kept.")) return;
@@ -4124,7 +4142,7 @@ document.getElementById("printReport").addEventListener("click",function(){ var 
 var APP_ID="dijitalteam-speechcraft-v2";
 var NET={room:null,act:null,mode:null,code:"",status:"off",msg:"",info:{},peers:[],synced:false,decided:false,pushT:null,relayT:null,
   push:function(){ if(!NET.room||!NET.synced) return; clearTimeout(NET.pushT); NET.pushT=setTimeout(function(){ sendAll({t:"state",state:S}); },120); },
-  hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
+  hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
 };
 function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; if(PRACTICE) m.pr=1; return m; }
 function sendAll(m){ try{ if(NET.act) NET.act.send(flags(m)); }catch(e){} }
@@ -4146,7 +4164,7 @@ function onlinePeople(){
   var out=[], by={};
   (NET.peers||[]).forEach(function(p){
     var rl=Array.isArray(p.roles)&&p.roles.length?p.roles.slice():[p.role];
-    var k=String(p.name||"").trim()?"n|"+nkey(p.name):"r|"+rl.slice().sort().join(",");
+    var k=p.person|| (String(p.name||"").trim()?"n|"+nkey(p.name):"r|"+rl.slice().sort().join(","));
     var g=by[k]; if(!g){ g=by[k]={name:p.name||"",roles:[],host:false,me:false,devices:0}; out.push(g); }
     rl.forEach(function(r){ if(g.roles.indexOf(r)<0) g.roles.push(r); });
     g.host=g.host||!!p.host; g.me=g.me||!!p.me; g.devices++;
@@ -4156,9 +4174,9 @@ function onlinePeople(){
 function devTag(g){ return g.devices>1?' <span class="saved">· '+g.devices+' devices</span>':''; }
 function peopleRoleNames(g){ return g.roles.map(roleName).join(" + "); }
 function refreshPeers(){
-  var t=now(), list=[{role:L.role,roles:myRoles(),name:L.me||myName(),host:NET.mode==="host",me:true}];
+  var t=now(), list=[{role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),host:NET.mode==="host",me:true}];
   Object.keys(NET.info).forEach(function(id){ var p=NET.info[id]; if(t-p.last<20000) list.push(p); });
-  NET.peers=list; refreshHealth();
+  NET.peers=list; refreshHealth(); crewRefresh();
   var offline=runningList().some(x=>timerMissing(x.r));
   if(offline!==!!NET.timerMissing){ NET.timerMissing=offline; renderNow(); }
   /* who's connected changed: refresh the Coordinator's role-player dots */
@@ -4213,7 +4231,7 @@ function stopNet(keep){
   if(!keep){ NET.mode=null; NET.code=""; L.conn=null; saveL(); setStatus("off"); renderAll(); }
 }
 function sendHello(pid){
-  var message={t:"hello",role:L.role,roles:myRoles(),name:L.me||myName(),v:APP_VERSION};
+  var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
   if(NET.synced) message.state=S;
   sendTo(pid,message);
 }
@@ -4231,7 +4249,7 @@ function onMsg(pid,m){
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
   if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
-    NET.info[pid]={roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
+    NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello") sendHello(pid);
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
@@ -4274,7 +4292,7 @@ function onMsg(pid,m){
 /* Retry the initial snapshot separately from transport liveness. */
 setInterval(function(){
   if(!NET.room) return;
-  sendAll({t:"ping",role:L.role,roles:myRoles(),name:L.me||myName()});
+  sendAll({t:"ping",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName()});
   if(NET.awaitingSnapshot) sendAll({t:"state-request"});
   probeTimerClock();
   refreshPeers();
@@ -4895,6 +4913,7 @@ function wNamesHTML(){
     var scs=ms.filter(function(n){return memberKind(n)==="sc";}), others=ms.filter(function(n){return memberKind(n)!=="sc";});
     h+='<div class="chips wnames">'+scs.map(nb).join("")+'</div>'+(others.length?'<div class="wlbl" style="margin-top:2px">⭐ Toastmasters · 👋 Guests</div><div class="chips wnames">'+others.map(nb).join("")+'</div>':''); }
   h+='<input class="t" id="wName" list="roster" autocomplete="off" placeholder="'+(ms.length?'Not on the list? Type your name':'Type your name')+'" value="'+esc(ms.some(function(n){return nkey(n)===nkey(nm);})?"":nm)+'">';
+  h+='<label id="crewHint" hidden><input type="checkbox" id="crewLink"> This is my second device. Link my existing roles. Leave unchecked for another person with this name.</label>';
   return h;
 }
 function connStatusHTML(){
@@ -4956,7 +4975,7 @@ function filterRoles(){
   var empty=document.getElementById("roleEmpty");
   if(empty) empty.hidden=count>0;
 }
-function wRefreshWho(){ var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
+function wRefreshWho(){ crewHint(); var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
   var focused=document.activeElement?.dataset.wrole;
   g.innerHTML=roleGridHTML(t); filterRoles();
   if(focused) g.querySelector('[data-wrole="'+focused+'"]')?.focus({preventScroll:true});
@@ -4965,8 +4984,9 @@ function wFinish(){
   var sel=(W.sel||[]).slice(); if(!sel.length) return;
   var nmEl=document.getElementById("wName"), nm=W.name!=null?String(W.name).trim():(nmEl?nmEl.value.trim():"");
   if(W.add&&L.me) nm=L.me;
+  if(nm)nm=crewJoin(nm);
   sel=uniq(sel.concat(selectedRoles(nm)));
-  if(W.add){ L.roles=myRoles(); sel.forEach(function(r){ if(L.roles.indexOf(r)<0) L.roles.push(r); }); L.role=sel[0]; W.add=false; }
+  if(W.add){ L.roles=baseRoles().filter(r=>r!==L.coverView); sel.forEach(function(r){ if(L.roles.indexOf(r)<0) L.roles.push(r); }); L.role=sel[0]; W.add=false; }
   else { L.roles=sel; L.role=sel[0]; }
   if(nm){ var keep=L.role; sel.forEach(function(r){ L.role=r; if(nm!==myName()&&!(r==="timer"&&S.people.timer)) setMyName(nm); }); L.role=keep; L.me=nm; }
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();
@@ -5000,14 +5020,108 @@ wbox.addEventListener("keydown",function(e){
   if(e.target.id==="wName"){ e.preventDefault(); var b=document.getElementById("wNext"); if(b&&!b.disabled) b.click(); }
 });
 
+/* Meeting identities survive reconnects. A linked device shares a person,
+   never the coordinator delegation granted to a specific installation. */
+function crewId(){return L.crewMid===S.mid?L.crewId||"":"";}
+function crewPeople(){return (S.crew||[]).filter(x=>x.kind==="person");}
+function crewByName(name){return crewPeople().filter(x=>nkey(name)&&nkey(x.name)===nkey(name));}
+function crewJoin(name){
+  if(!name)return name;
+  var match=crewByName(name),current=match.find(x=>x.id===crewId());
+  var link=document.getElementById("crewLink");
+  if(!current&&link?.checked&&match.length===1)current=match[0];
+  var id=current?.id||"person|"+uid();
+  if(!current&&match.length)name+=" #"+id.slice(-5).toUpperCase();
+  L.crewId=id;L.crewMid=S.mid;
+  if(!current)upsert(["crew"],id,{kind:"person",name:name});
+  return name;
+}
+function crewHint(){
+  var box=document.getElementById("crewHint");if(!box)return;
+  var match=crewByName(wName().trim());
+  box.hidden=W.add||match.length!==1||match[0].id===crewId();
+  if(box.hidden||box.dataset.id!==match[0]?.id)box.querySelector("input").checked=false;
+  box.dataset.id=match[0]?.id||"";
+}
+function crewRoles(id){return S.roleChoices.filter(x=>x.person===id&&x.on).map(x=>x.role);}
+function duty(role){return S.crew?.find(x=>x.id==="duty|"+role);}
+function crewOnline(id){return !!id&&(NET.peers||[]).some(p=>p.person===id);}
+function dutyActive(role){
+  var d=duty(role);
+  return !!(NET.room&&NET.synced&&d?.backup&&d.device===L.devId&&d.backup===crewId()&&
+    d.primary&&!(role==='coord'?NET.peers.some(p=>p.device===d.owner):crewOnline(d.primary))&&!L.dutyLocked?.[d.u]);
+}
+function dutyRoles(){
+  return ["coord","timer","tmod","ge","ah","gram"].filter(dutyActive);
+}
+function crewNotes(){
+  var people=crewPeople(),notes=[];
+  for(var role of ["timer","tmod","ge","ah","gram"]){
+    var members=people.filter(x=>crewRoles(x.id).includes(role));
+    if(!members.some(x=>crewOnline(x.id))&&!myRoles().includes(role)&&!NET.peers.some(p=>p.roles?.includes(role)))notes.push(roleName(role)+" needs cover");
+  }
+  for(var key of ["coord","timer"]){
+    var d=duty(key);
+    if(!d?.backup)notes.push(key==="coord"?"Choose a deputy":"Choose a backup Timer");
+    else if(!NET.peers.some(p=>p.device===d.device))notes.push(d.name+" unavailable for "+roleName(key));
+  }
+  var absent=people.filter(x=>x.id!==crewId()&&!crewOnline(x.id)&&crewRoles(x.id).length);
+  if(absent.length)notes.push("Disconnected or left: "+absent.map(x=>x.name).join(", ")+". Check for unsynced work.");
+  if(runningList().length)notes.push("Timing still in progress");
+  var conflicts=SESSIONS.flatMap(s=>S.rows[s.id]).filter(r=>r.stopHistory?.length>1&&!validStopChoice(r,r.stopChoice)&&r.manual==null);
+  if(conflicts.length)notes.push("Stop times awaiting review: "+conflicts.length);
+  if(S.wrap.on){
+    var pending=finExpected().filter(e=>!S.fin.some(f=>f.id===e.id&&f.state==="done"));
+    if(pending.length)notes.push("Role confirmations pending: "+pending.length);
+  }
+  return notes;
+}
+function crewPanels(){
+  var notes=crewNotes(), h='<details class="selcard" id="crewPanel"><summary>Meeting readiness · '+(notes.length?notes.length+' checks':'Ready')+'</summary>';
+  h+='<ul>'+notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>';
+  if(isMainCoord()&&NET.room){
+    h+='<p class="saved">Choose a connected device to cover a missing role. Cover ends when the primary returns. A deputy can manage this meeting while you are away.</p>';
+    for(var role of ["coord","timer","tmod","ge","ah","gram"]){
+      var d=duty(role), primary=role==="coord"?crewId():crewPeople().find(x=>crewRoles(x.id).includes(role)&&nkey(x.name)===nkey(S.people[role]))?.id||
+        crewPeople().find(x=>crewRoles(x.id).includes(role))?.id;
+      var label=role==="coord"?"Deputy coordinator":role==="timer"?"Backup Timer":"Cover for "+roleName(role);
+      h+='<label class="f">'+esc(label)+'<select class="t" data-cover="'+role+'" data-primary="'+esc(primary||"vacant")+'"><option value="">No cover</option>';
+      var options=(NET.peers||[]).filter(p=>p.device&&p.person&&p.person!==primary&&p.name);
+      if(d?.backup&&!options.some(p=>p.device===d.device))options.push({device:d.device,name:d.name+" (offline)"});
+      h+=options.map(p=>'<option value="'+esc(p.device)+'"'+(d?.device===p.device?' selected':'')+'>'+esc(p.name)+' · '+esc(p.device.slice(-4))+'</option>').join("")+'</select></label>';
+    }
+  }
+  return h+'</details>';
+}
+document.addEventListener("change",function(e){
+  var el=e.target.closest("[data-cover]");
+  if(!el||L.role!=="coord"||!isMainCoord())return;
+  var role=el.dataset.cover, peer=el.value?NET.peers.find(x=>x.device===el.value):null;
+  if(el.value&&!peer?.person)return;
+  var d=upsert(["crew"],"duty|"+role,{kind:"duty"});
+  Object.assign(d,{owner:devId(),primary:el.dataset.primary,backup:peer?.person||"",device:peer?.device||"",name:peer?.name||""});
+  tick(d);commit();document.getElementById("crewPanel").open=true;
+});
+
+function crewRefresh(){
+  var sig=dutyRoles().join(",")+"|"+NET.peers.map(p=>p.person+":"+p.device).sort().join(",");
+  if(sig!==NET.crewSig){
+    NET.crewSig=sig;
+    if(S.crew?.length)laterRender();
+  }
+}
+function crewCloseWarnings(){
+  if(!S.crew?.length)return [];
+  return crewNotes().filter(x=>/^(Disconnected|Timing still|Stop times|Role confirmations)/.test(x));
+}
 /* ---------- one person, several roles on the same device ---------- */
 function roleObj(id){ return ROLES.find(function(x){return x.id===id;}); }
 function selectedRoles(name){
-  var key=nkey(name);
+  var key=crewByName(name)[0]?.id||nkey(name);
   return key?S.roleChoices.filter(function(c){return c.person===key&&c.on&&roleObj(c.role);}).map(function(c){return c.role;}):[];
 }
 function saveRoleChoices(roles,on){
-  var person=nkey(L.me);
+  var person=crewId()||nkey(L.me);
   if(!person) return;
   roles.forEach(function(role){
     var c=upsert(["roleChoices"],"role|"+JSON.stringify([person,role]),{person:person,role:role});
@@ -5016,7 +5130,15 @@ function saveRoleChoices(roles,on){
   commitQuiet();
 }
 function myRoles(){
-  var person=nkey(L.me), roles=Array.isArray(L.roles)?L.roles:[L.role];
+  var cover=dutyRoles();
+  if(L.coverView&&!cover.includes(L.coverView)){
+    if(L.role===L.coverView)L.role=L.coverPrev||"member";
+    delete L.coverView;delete L.coverPrev;saveL();
+  }
+  return uniq(baseRoles().concat(cover));
+}
+function baseRoles(){
+  var person=crewId()||nkey(L.me), roles=Array.isArray(L.roles)?L.roles:[L.role];
   if(L.rolesMid && L.rolesMid!==S.mid) roles=[L.role];
   var removed=S.roleChoices.filter(function(c){return person&&c.person===person&&!c.on;}).map(function(c){return c.role;});
   var result=uniq(roles.concat(selectedRoles(L.me))).filter(function(r){return roleObj(r)&&!removed.includes(r);});
@@ -5024,8 +5146,14 @@ function myRoles(){
   if(removed.includes(L.role)){ L.role=result[0]; saveL(); }
   return result.includes(L.role)?result:result.concat(L.role);
 }
-function switchRole(id){ L.view="role"; L.roles=myRoles(); if(!L.roles.includes(id)) L.roles.push(id); L.rolesMid=S.mid; L.role=id; saveL(); NET.hello(); renderAll(); window.scrollTo(0,0); }
-function dropRole(id){ L.roles=myRoles(); if(L.roles.length<2) return; saveRoleChoices([id],false); L.roles=L.roles.filter(function(r){return r!==id;}); if(L.role===id) L.role=L.roles[0]; saveL(); NET.hello(); renderAll(); }
+function switchRole(id){
+  if(dutyActive(id)&&!L.roles?.includes(id)){
+    L.coverPrev=L.coverPrev||L.role; L.coverView=id; L.role=id; L.view="role";
+    saveL();NET.hello();renderAll();return;
+  }
+  delete L.coverView;delete L.coverPrev;
+  L.view="role"; L.roles=L.roles||[L.role]; if(!L.roles.includes(id)) L.roles.push(id); L.rolesMid=S.mid; L.role=id; saveL(); NET.hello(); renderAll(); window.scrollTo(0,0); }
+function dropRole(id){ if(dutyActive(id))return; L.roles=baseRoles(); if(L.roles.length<2) return; saveRoleChoices([id],false); L.roles=L.roles.filter(function(r){return r!==id;}); if(L.role===id) L.role=L.roles[0]; saveL(); NET.hello(); renderAll(); }
 /* Stored evaluator pairs can outlive the speaker's place on the agenda. */
 function agendaPreparedSpeakers(){
   return Object.hasOwn(S.agenda.assign,"speakers")?asList("speakers"):preparedSpeakers();
@@ -5061,7 +5189,9 @@ function agendaRolesFor(name){
 /* Reconcile the local role tabs once when a different meeting is adopted. */
 function selectRolesForNewMeeting(){
   if(!L.setup||!L.me||W.step==="guest") return;
-  var person=nkey(L.me);
+  var person=crewByName(L.me)[0]?.id||nkey(L.me);
+  if(!crewId()&&crewByName(L.me).length===1){ L.crewId=person;L.crewMid=S.mid; }
+  if(!crewId()&&(NET.synced||W.inviteRole))crewJoin(L.me);
   var removed=S.roleChoices.filter(function(choice){return choice.person===person&&!choice.on;}).map(function(choice){return choice.role;});
   var roles=uniq(agendaRolesFor(L.me).concat(selectedRoles(L.me))).filter(function(role){return !removed.includes(role);});
   var inviteRole=W.inviteRole;
@@ -5074,12 +5204,15 @@ function selectRolesForNewMeeting(){
   L.gramSel=null;
   L.evSel={};
   L.view="role";
+  if(crewId()&&NET.synced)saveRoleChoices(roles,true);
   saveL();
 }
 function roleTabsHTML(){
   var rs=myRoles(), h='<div class="rtabs">';
-  rs.forEach(function(id){ var r=roleObj(id), status=liveRoleStatus(id); h+='<button class="rtab'+(id===L.role?' on':'')+'" data-rtab="'+id+'">'+r.icon+' '+esc(r.name)+(status?' <span class="role-turn-status">'+status+'</span>':'')+(rs.length>1&&id!==L.role?'<span class="rx" data-rdrop="'+id+'" title="Remove this role from your devices">✕</span>':'')+'</button>'; });
+  rs.forEach(function(id){ var r=roleObj(id), status=liveRoleStatus(id); h+='<button class="rtab'+(id===L.role?' on':'')+'" data-rtab="'+id+'">'+r.icon+' '+esc(r.name)+(status?' <span class="role-turn-status">'+status+'</span>':'')+(rs.length>1&&id!==L.role&&!dutyActive(id)?'<span class="rx" data-rdrop="'+id+'" title="Remove this role from your devices">✕</span>':'')+'</button>'; });
   h+='<button class="rtab add" data-radd title="Add another role">＋ Role</button></div>';
+  var cover=dutyRoles();
+  if(cover.length)h+='<div role="status" class="note">Cover active: '+cover.map(r=>esc(roleName(r))).join(", ")+'. Choose the role above to open it.</div>';
   var miss=agendaRolesFor(L.me||myName()).filter(function(r){ return rs.indexOf(r)<0; });
   if(miss.length) h+='<div class="rsuggest">📋 The agenda also has you as '+miss.map(function(r){var o=roleObj(r);return o.icon+' '+esc(o.name);}).join(", ")+' <button class="btn sm" data-raddall="'+miss.join(",")+'">Add '+(miss.length>1?'them':'it')+'</button></div>';
   return h;
@@ -5533,8 +5666,8 @@ function saaHTML(){
 /* ---------- finish the meeting: every role confirms it is done ---------- */
 var FIN_ROLES=["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram","seval","tteval"];
 function finRoleName(r){ var o=roleObj(r); return o?o.name:r; }
-function finNameFor(r){ return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
-function finId(r,name){ return "f|"+r+"|"+(MULTI_ROLES[r]?nkey(name||devId()):""); }
+function finNameFor(r){ if(crewId()&&L.me)return L.me; return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
+function finId(r,name){ var who=crewByName(name)[0]; if(who)return "f|"+r+"|"+who.id; return "f|"+r+"|"+(MULTI_ROLES[r]?nkey(name||devId()):""); }
 function finRec(r,name){ var id=finId(r,name); return S.fin.find(function(f){return f.id===id;}); }
 /* simple checks: things that are easy to forget before the meeting closes */
 function finChecks(r){
@@ -5576,12 +5709,13 @@ function finExpected(){
   ["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram"].forEach(function(r){ var n=assigned(r)||S.people[r]; if(n) add(r,n); });
   asList("sevals").forEach(function(n){ add("seval",n); }); S.assigns.forEach(function(a){ if(a.evaluator) add("seval",a.evaluator); });
   asList("ttevals").forEach(function(n){ add("tteval",n); });
-  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ if(FIN_ROLES.indexOf(r)>=0) add(r,MULTI_ROLES[r]?p.name:(assigned(r)||S.people[r]||p.name)); }); });
+  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ if(FIN_ROLES.indexOf(r)>=0) add(r,p.name||assigned(r)||S.people[r]); }); });
+  crewPeople().forEach(p=>crewRoles(p.id).filter(r=>FIN_ROLES.includes(r)).forEach(r=>add(r,p.name)));
   S.fin.forEach(function(f){ add(f.role,f.name); });
   return out;
 }
 function finOnline(r,name){
-  return (NET.peers||[]).some(function(p){ var rl=Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]; return rl.indexOf(r)>=0 && (!MULTI_ROLES[r] || nkey(p.name)===nkey(name)); });
+  return (NET.peers||[]).some(function(p){ var rl=Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]; return rl.indexOf(r)>=0 && (!name || nkey(p.name)===nkey(name)); });
 }
 function finStatusHTML(){
   var ex=finExpected(), done=0;
@@ -5594,14 +5728,14 @@ function finStatusHTML(){
     var o=roleObj(e.r);
     return '<tr><td>'+(o?o.icon+' ':'')+esc(finRoleName(e.r))+'</td><td>'+esc(e.name||(f&&f.name)||"—")+'</td><td>'+st+'</td></tr>';
   }).join("");
-  var all=ex.length&&done===ex.length;
+  var all=ex.length&&done===ex.length&&!crewCloseWarnings().length;
   return '<div class="row" style="justify-content:space-between;margin-top:6px"><b>'+(all?'✅ All roles complete':done+' of '+ex.length+' roles complete')+'</b><button class="btn ghost" id="finStop">Stop asking</button></div>'+
     (ex.length?'<table class="sumtable" style="margin-top:6px"><tbody>'+rows+'</tbody></table>':'<div class="note">No role players yet. Roles appear here as devices connect.</div>')+
     (all?'<div class="note" style="margin-top:6px">Everyone is done. Save the meeting record now.</div>':'');
 }
 function endMeetingHTML(){
-  var on=S.wrap&&S.wrap.on;
-  return '<section class="card" id="endCard" style="margin-'+(on?'bottom':'top')+':12px'+(on?';border-color:var(--a)':'')+'"><h2 class="sec" style="margin-top:0">🏁 End of meeting <span class="cnt">confirm every role is done, then keep a copy</span></h2>'+
+  var on=S.wrap&&S.wrap.on, warnings=crewCloseWarnings();
+  return (warnings.length?'<div class="note" role="status"><b>Before closing</b><ul>'+warnings.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>Save a backup and reconnect missing devices before starting another meeting.</div>':'')+'<section class="card" id="endCard" style="margin-'+(on?'bottom':'top')+':12px'+(on?';border-color:var(--a)':'')+'"><h2 class="sec" style="margin-top:0">🏁 End of meeting <span class="cnt">confirm every role is done, then keep a copy</span></h2>'+
     (on?finStatusHTML():'<div class="note" style="margin-top:0"><b>1.</b> Tap <b>Finish meeting</b>. Every role player gets a prompt to check their work, submit anything left and tap <b>Yes, done</b>. You see each role go from waiting to in progress to complete.</div><div class="row" style="margin-top:8px"><button class="btn primary" id="finStart">🏁 Finish meeting</button></div>')+
     '<div class="note" style="margin-top:10px"><b>2.</b> Save the meeting record. It holds the member list, role players, agenda, times, reports and votes (feedback stays encrypted). If a browser loses its data, import the file to bring everything back, on this device and every connected device.</div>'+
     '<div class="row" style="margin-top:8px"><button class="btn go" id="endSave">⤓ Save meeting record</button><button class="btn ghost" id="endImport">⤒ Import meeting record</button></div></section>'+runSummaryHTML();
@@ -6780,7 +6914,7 @@ document.getElementById("wbox").addEventListener("click",function(e){
   if(W.step!=="guest") return; var t=e.target;
   if(t.closest("#gCheck")){ var n=(document.getElementById("gName").value||"").trim(); if(!n){ document.getElementById("gName").focus(); return; }
     var from=(document.getElementById("gFrom2").value||"").trim(), role=guestSpeakerRole(n);
-    L.me=n; L.roles=role?[role,"member"]:["member"]; L.role=L.roles[0]; L.myNames={member:n,speaker:n}; L.setup=true; saveL();
+    n=crewJoin(n); L.me=n; L.roles=role?[role,"member"]:["member"]; L.role=L.roles[0]; L.myNames={member:n,speaker:n}; L.setup=true; saveL(); saveRoleChoices(L.roles,true);
     applyGuestCheckIn({name:n,from:from}); NET.hello(); W.guestDone={name:n,role:role}; renderGuestWelcome(); return; }
   if(t.closest("#gDone")){ W.step="role"; closeWelcome(); return; }
   if(t.closest("#gNotGuest")){ W.step="role"; W.fresh=true; renderWelcome(); return; }
@@ -6948,7 +7082,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.16.0 · Wi-Fi preview";
+var APP_VERSION="3.17.0 · Wi-Fi preview";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

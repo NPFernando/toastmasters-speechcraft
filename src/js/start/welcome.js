@@ -73,6 +73,7 @@ function wNamesHTML(){
     var scs=ms.filter(function(n){return memberKind(n)==="sc";}), others=ms.filter(function(n){return memberKind(n)!=="sc";});
     h+='<div class="chips wnames">'+scs.map(nb).join("")+'</div>'+(others.length?'<div class="wlbl" style="margin-top:2px">⭐ Toastmasters · 👋 Guests</div><div class="chips wnames">'+others.map(nb).join("")+'</div>':''); }
   h+='<input class="t" id="wName" list="roster" autocomplete="off" placeholder="'+(ms.length?'Not on the list? Type your name':'Type your name')+'" value="'+esc(ms.some(function(n){return nkey(n)===nkey(nm);})?"":nm)+'">';
+  h+='<label id="crewHint" hidden><input type="checkbox" id="crewLink"> This is my second device. Link my existing roles. Leave unchecked for another person with this name.</label>';
   return h;
 }
 function connStatusHTML(){
@@ -134,7 +135,7 @@ function filterRoles(){
   var empty=document.getElementById("roleEmpty");
   if(empty) empty.hidden=count>0;
 }
-function wRefreshWho(){ var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
+function wRefreshWho(){ crewHint(); var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
   var focused=document.activeElement?.dataset.wrole;
   g.innerHTML=roleGridHTML(t); filterRoles();
   if(focused) g.querySelector('[data-wrole="'+focused+'"]')?.focus({preventScroll:true});
@@ -143,8 +144,9 @@ function wFinish(){
   var sel=(W.sel||[]).slice(); if(!sel.length) return;
   var nmEl=document.getElementById("wName"), nm=W.name!=null?String(W.name).trim():(nmEl?nmEl.value.trim():"");
   if(W.add&&L.me) nm=L.me;
+  if(nm)nm=crewJoin(nm);
   sel=uniq(sel.concat(selectedRoles(nm)));
-  if(W.add){ L.roles=myRoles(); sel.forEach(function(r){ if(L.roles.indexOf(r)<0) L.roles.push(r); }); L.role=sel[0]; W.add=false; }
+  if(W.add){ L.roles=baseRoles().filter(r=>r!==L.coverView); sel.forEach(function(r){ if(L.roles.indexOf(r)<0) L.roles.push(r); }); L.role=sel[0]; W.add=false; }
   else { L.roles=sel; L.role=sel[0]; }
   if(nm){ var keep=L.role; sel.forEach(function(r){ L.role=r; if(nm!==myName()&&!(r==="timer"&&S.people.timer)) setMyName(nm); }); L.role=keep; L.me=nm; }
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();

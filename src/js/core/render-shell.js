@@ -38,6 +38,7 @@ function renderAll(){
   renderMeta(); renderRoles(); renderRoster();
   renderLive(); renderNow();
   var v=document.getElementById("view");
+  var crewOpen=v.querySelector("#crewPanel[open]");
   var clubOpen=v.querySelector(".clubSetup[open]");
   var draftPanel=v.querySelector("#draftPin")?.closest("details");
   document.body.classList.toggle("focus",inFocus());
@@ -57,6 +58,7 @@ function renderAll(){
   else if(L.role==="ttm") v.innerHTML=ttmHTML();
   else if(L.role==="ah") v.innerHTML=ahHTML();
   else v.innerHTML=gramHTML();
+  if(crewOpen&&v.querySelector("#crewPanel"))v.querySelector("#crewPanel").open=true;
   if(clubOpen && v.querySelector(".clubSetup")) v.querySelector(".clubSetup").open=true;
   if(curView()==="now" || (curView()==="role" && L.role==="speaker")) v.insertAdjacentHTML("beforeend",preparedRunHTML(false));
   if(curView()==="role"){
@@ -132,6 +134,7 @@ function timerOverride(){
   return myRoles().includes("coord")&&coordUnlocked();
 }
 function ownSpeech(row){
+  if(row.speakerId)return row.speakerId===crewId();
   var name=nkey(baseName(row.name));
   return !!name && name===nkey(L.me||myName());
 }

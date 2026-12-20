@@ -1,8 +1,8 @@
 /* ---------- finish the meeting: every role confirms it is done ---------- */
 var FIN_ROLES=["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram","seval","tteval"];
 function finRoleName(r){ var o=roleObj(r); return o?o.name:r; }
-function finNameFor(r){ return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
-function finId(r,name){ return "f|"+r+"|"+(MULTI_ROLES[r]?nkey(name||devId()):""); }
+function finNameFor(r){ if(crewId()&&L.me)return L.me; return MULTI_ROLES[r] ? ((L.myNames||{})[r]||L.me||"") : (S.people[r]||assigned(r)||""); }
+function finId(r,name){ var who=crewByName(name)[0]; if(who)return "f|"+r+"|"+who.id; return "f|"+r+"|"+(MULTI_ROLES[r]?nkey(name||devId()):""); }
 function finRec(r,name){ var id=finId(r,name); return S.fin.find(function(f){return f.id===id;}); }
 /* simple checks: things that are easy to forget before the meeting closes */
 function finChecks(r){
@@ -44,12 +44,13 @@ function finExpected(){
   ["keynote","president","saa","tmod","ge","timer","ttm","rrm","ah","gram"].forEach(function(r){ var n=assigned(r)||S.people[r]; if(n) add(r,n); });
   asList("sevals").forEach(function(n){ add("seval",n); }); S.assigns.forEach(function(a){ if(a.evaluator) add("seval",a.evaluator); });
   asList("ttevals").forEach(function(n){ add("tteval",n); });
-  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ if(FIN_ROLES.indexOf(r)>=0) add(r,MULTI_ROLES[r]?p.name:(assigned(r)||S.people[r]||p.name)); }); });
+  (NET.peers||[]).forEach(function(p){ (Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]).forEach(function(r){ if(FIN_ROLES.indexOf(r)>=0) add(r,p.name||assigned(r)||S.people[r]); }); });
+  crewPeople().forEach(p=>crewRoles(p.id).filter(r=>FIN_ROLES.includes(r)).forEach(r=>add(r,p.name)));
   S.fin.forEach(function(f){ add(f.role,f.name); });
   return out;
 }
 function finOnline(r,name){
-  return (NET.peers||[]).some(function(p){ var rl=Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]; return rl.indexOf(r)>=0 && (!MULTI_ROLES[r] || nkey(p.name)===nkey(name)); });
+  return (NET.peers||[]).some(function(p){ var rl=Array.isArray(p.roles)&&p.roles.length?p.roles:[p.role]; return rl.indexOf(r)>=0 && (!name || nkey(p.name)===nkey(name)); });
 }
 function finStatusHTML(){
   var ex=finExpected(), done=0;
@@ -62,14 +63,14 @@ function finStatusHTML(){
     var o=roleObj(e.r);
     return '<tr><td>'+(o?o.icon+' ':'')+esc(finRoleName(e.r))+'</td><td>'+esc(e.name||(f&&f.name)||"—")+'</td><td>'+st+'</td></tr>';
   }).join("");
-  var all=ex.length&&done===ex.length;
+  var all=ex.length&&done===ex.length&&!crewCloseWarnings().length;
   return '<div class="row" style="justify-content:space-between;margin-top:6px"><b>'+(all?'✅ All roles complete':done+' of '+ex.length+' roles complete')+'</b><button class="btn ghost" id="finStop">Stop asking</button></div>'+
     (ex.length?'<table class="sumtable" style="margin-top:6px"><tbody>'+rows+'</tbody></table>':'<div class="note">No role players yet. Roles appear here as devices connect.</div>')+
     (all?'<div class="note" style="margin-top:6px">Everyone is done. Save the meeting record now.</div>':'');
 }
 function endMeetingHTML(){
-  var on=S.wrap&&S.wrap.on;
-  return '<section class="card" id="endCard" style="margin-'+(on?'bottom':'top')+':12px'+(on?';border-color:var(--a)':'')+'"><h2 class="sec" style="margin-top:0">🏁 End of meeting <span class="cnt">confirm every role is done, then keep a copy</span></h2>'+
+  var on=S.wrap&&S.wrap.on, warnings=crewCloseWarnings();
+  return (warnings.length?'<div class="note" role="status"><b>Before closing</b><ul>'+warnings.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>Save a backup and reconnect missing devices before starting another meeting.</div>':'')+'<section class="card" id="endCard" style="margin-'+(on?'bottom':'top')+':12px'+(on?';border-color:var(--a)':'')+'"><h2 class="sec" style="margin-top:0">🏁 End of meeting <span class="cnt">confirm every role is done, then keep a copy</span></h2>'+
     (on?finStatusHTML():'<div class="note" style="margin-top:0"><b>1.</b> Tap <b>Finish meeting</b>. Every role player gets a prompt to check their work, submit anything left and tap <b>Yes, done</b>. You see each role go from waiting to in progress to complete.</div><div class="row" style="margin-top:8px"><button class="btn primary" id="finStart">🏁 Finish meeting</button></div>')+
     '<div class="note" style="margin-top:10px"><b>2.</b> Save the meeting record. It holds the member list, role players, agenda, times, reports and votes (feedback stays encrypted). If a browser loses its data, import the file to bring everything back, on this device and every connected device.</div>'+
     '<div class="row" style="margin-top:8px"><button class="btn go" id="endSave">⤓ Save meeting record</button><button class="btn ghost" id="endImport">⤒ Import meeting record</button></div></section>'+runSummaryHTML();

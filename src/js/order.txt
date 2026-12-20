@@ -39,6 +39,7 @@ core/nearby.js
 core/wifi-links.js
 core/wifi.js
 start/welcome.js
+start/crew.js
 start/multi-role.js
 roles/toastmaster-order.js
 features/rsvp.js

@@ -41,7 +41,7 @@ function runSummaryText(){
 function runFinish(){ S.run.by=runBy(); S.run.cur=null; S.run.endAt=now(); tick(S.run); commit(); }
 function runBy(){ return L.me||roleName(L.role)||""; }
 /* who may move the live agenda: the Toastmaster, plus the President and an unlocked organiser as back-up */
-function canRun(){ var rs=(L.roles&&L.roles.length?L.roles:[L.role]); return rs.indexOf("tmod")>=0||rs.indexOf("president")>=0||(rs.indexOf("coord")>=0&&coordUnlocked()); }
+function canRun(){ var rs=myRoles(); return rs.indexOf("tmod")>=0||rs.indexOf("president")>=0||(rs.indexOf("coord")>=0&&coordUnlocked()); }
 function overMin(){ var c=curItem(); if(!c.cur||!c.next) return 0; var m=hm2min(rt(c.next)); return m==null?0:Math.floor(minutesNow()-m); }
 /* the same timing controls on the Toastmaster's run-sheet and on the Now tab (Toastmaster, President, organiser) */
 function adjCtlHTML(){

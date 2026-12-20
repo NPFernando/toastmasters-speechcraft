@@ -1,11 +1,11 @@
 /* ---------- one person, several roles on the same device ---------- */
 function roleObj(id){ return ROLES.find(function(x){return x.id===id;}); }
 function selectedRoles(name){
-  var key=nkey(name);
+  var key=crewByName(name)[0]?.id||nkey(name);
   return key?S.roleChoices.filter(function(c){return c.person===key&&c.on&&roleObj(c.role);}).map(function(c){return c.role;}):[];
 }
 function saveRoleChoices(roles,on){
-  var person=nkey(L.me);
+  var person=crewId()||nkey(L.me);
   if(!person) return;
   roles.forEach(function(role){
     var c=upsert(["roleChoices"],"role|"+JSON.stringify([person,role]),{person:person,role:role});
@@ -14,7 +14,15 @@ function saveRoleChoices(roles,on){
   commitQuiet();
 }
 function myRoles(){
-  var person=nkey(L.me), roles=Array.isArray(L.roles)?L.roles:[L.role];
+  var cover=dutyRoles();
+  if(L.coverView&&!cover.includes(L.coverView)){
+    if(L.role===L.coverView)L.role=L.coverPrev||"member";
+    delete L.coverView;delete L.coverPrev;saveL();
+  }
+  return uniq(baseRoles().concat(cover));
+}
+function baseRoles(){
+  var person=crewId()||nkey(L.me), roles=Array.isArray(L.roles)?L.roles:[L.role];
   if(L.rolesMid && L.rolesMid!==S.mid) roles=[L.role];
   var removed=S.roleChoices.filter(function(c){return person&&c.person===person&&!c.on;}).map(function(c){return c.role;});
   var result=uniq(roles.concat(selectedRoles(L.me))).filter(function(r){return roleObj(r)&&!removed.includes(r);});
@@ -22,8 +30,14 @@ function myRoles(){
   if(removed.includes(L.role)){ L.role=result[0]; saveL(); }
   return result.includes(L.role)?result:result.concat(L.role);
 }
-function switchRole(id){ L.view="role"; L.roles=myRoles(); if(!L.roles.includes(id)) L.roles.push(id); L.rolesMid=S.mid; L.role=id; saveL(); NET.hello(); renderAll(); window.scrollTo(0,0); }
-function dropRole(id){ L.roles=myRoles(); if(L.roles.length<2) return; saveRoleChoices([id],false); L.roles=L.roles.filter(function(r){return r!==id;}); if(L.role===id) L.role=L.roles[0]; saveL(); NET.hello(); renderAll(); }
+function switchRole(id){
+  if(dutyActive(id)&&!L.roles?.includes(id)){
+    L.coverPrev=L.coverPrev||L.role; L.coverView=id; L.role=id; L.view="role";
+    saveL();NET.hello();renderAll();return;
+  }
+  delete L.coverView;delete L.coverPrev;
+  L.view="role"; L.roles=L.roles||[L.role]; if(!L.roles.includes(id)) L.roles.push(id); L.rolesMid=S.mid; L.role=id; saveL(); NET.hello(); renderAll(); window.scrollTo(0,0); }
+function dropRole(id){ if(dutyActive(id))return; L.roles=baseRoles(); if(L.roles.length<2) return; saveRoleChoices([id],false); L.roles=L.roles.filter(function(r){return r!==id;}); if(L.role===id) L.role=L.roles[0]; saveL(); NET.hello(); renderAll(); }
 /* Stored evaluator pairs can outlive the speaker's place on the agenda. */
 function agendaPreparedSpeakers(){
   return Object.hasOwn(S.agenda.assign,"speakers")?asList("speakers"):preparedSpeakers();
@@ -59,7 +73,9 @@ function agendaRolesFor(name){
 /* Reconcile the local role tabs once when a different meeting is adopted. */
 function selectRolesForNewMeeting(){
   if(!L.setup||!L.me||W.step==="guest") return;
-  var person=nkey(L.me);
+  var person=crewByName(L.me)[0]?.id||nkey(L.me);
+  if(!crewId()&&crewByName(L.me).length===1){ L.crewId=person;L.crewMid=S.mid; }
+  if(!crewId()&&(NET.synced||W.inviteRole))crewJoin(L.me);
   var removed=S.roleChoices.filter(function(choice){return choice.person===person&&!choice.on;}).map(function(choice){return choice.role;});
   var roles=uniq(agendaRolesFor(L.me).concat(selectedRoles(L.me))).filter(function(role){return !removed.includes(role);});
   var inviteRole=W.inviteRole;
@@ -72,12 +88,15 @@ function selectRolesForNewMeeting(){
   L.gramSel=null;
   L.evSel={};
   L.view="role";
+  if(crewId()&&NET.synced)saveRoleChoices(roles,true);
   saveL();
 }
 function roleTabsHTML(){
   var rs=myRoles(), h='<div class="rtabs">';
-  rs.forEach(function(id){ var r=roleObj(id), status=liveRoleStatus(id); h+='<button class="rtab'+(id===L.role?' on':'')+'" data-rtab="'+id+'">'+r.icon+' '+esc(r.name)+(status?' <span class="role-turn-status">'+status+'</span>':'')+(rs.length>1&&id!==L.role?'<span class="rx" data-rdrop="'+id+'" title="Remove this role from your devices">✕</span>':'')+'</button>'; });
+  rs.forEach(function(id){ var r=roleObj(id), status=liveRoleStatus(id); h+='<button class="rtab'+(id===L.role?' on':'')+'" data-rtab="'+id+'">'+r.icon+' '+esc(r.name)+(status?' <span class="role-turn-status">'+status+'</span>':'')+(rs.length>1&&id!==L.role&&!dutyActive(id)?'<span class="rx" data-rdrop="'+id+'" title="Remove this role from your devices">✕</span>':'')+'</button>'; });
   h+='<button class="rtab add" data-radd title="Add another role">＋ Role</button></div>';
+  var cover=dutyRoles();
+  if(cover.length)h+='<div role="status" class="note">Cover active: '+cover.map(r=>esc(roleName(r))).join(", ")+'. Choose the role above to open it.</div>';
   var miss=agendaRolesFor(L.me||myName()).filter(function(r){ return rs.indexOf(r)<0; });
   if(miss.length) h+='<div class="rsuggest">📋 The agenda also has you as '+miss.map(function(r){var o=roleObj(r);return o.icon+' '+esc(o.name);}).join(", ")+' <button class="btn sm" data-raddall="'+miss.join(",")+'">Add '+(miss.length>1?'them':'it')+'</button></div>';
   return h;

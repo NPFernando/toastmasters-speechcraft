@@ -62,6 +62,13 @@ module.exports = async browser => {
     await host.click("#wifiAccept");await T.pickWho(p,name,[role]);
   }
   await T.eventually(()=>edges[2].has(1),"second link ready");
+  await host.click("#crewPanel summary");
+  const deputy=host.locator('[data-cover="coord"]');
+  await T.eventually(async()=>/Taylor/.test(await deputy.textContent()),"backup available");
+  const value=await deputy.evaluate(el=>Array.from(el.options).find(x=>x.text.includes("Taylor")).value);
+  await deputy.selectOption(value);
+  await T.eventually(async()=>JSON.parse(await T.stored(speaker)).crew.some(x=>x.id==="duty|coord"&&x.device===value),"delegation saved");
+  T.assert.equal(await speaker.locator("[data-rtab=coord]").count(),0);
   await timer.click("[data-tab=tt]");
   await timer.fill('#view input[placeholder^="Speaker name"]',"Taylor");
   await timer.click("#qstart");
@@ -71,6 +78,7 @@ module.exports = async browser => {
   await speaker.press("[data-sp=title]","Tab");
   await T.eventually(async()=> (await T.stored(timer)).includes("During election"),"continued sharing");
   await T.eventually(()=>ads.get(1)===label,"backup promoted",12000);
+  await speaker.waitForSelector("[data-rtab=coord]",{timeout:12000});
   T.assert.ok(await timer.isVisible("[data-act=livestop]"));
   await timer.click("[data-act=livestop]");
   await T.eventually(async()=>JSON.parse(await T.stored(speaker)).rows.tt[0]?.end,"stop");
@@ -81,5 +89,6 @@ module.exports = async browser => {
       const s=JSON.parse(text);
       return s.mid===mid&&s.agenda.venue==="Offline venue"&&text.includes("During election")&&s.rows.tt.length===1&&s.rows.tt[0].end;
     }),"reconciled without duplicate timer rows",25000);
+  await T.eventually(async()=>!(await speaker.isVisible("[data-rtab=coord]")),"deputy access ends");
   T.noErrors(...pages);
 };

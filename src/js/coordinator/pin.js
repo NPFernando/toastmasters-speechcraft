@@ -4,7 +4,7 @@ function sha(s){
   if(!(window.crypto&&crypto.subtle)) return Promise.reject(new Error("This browser can't check PINs here. Open the page from the website link."));
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){ return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0");}).join(""); });
 }
-function coordUnlocked(){ return !!(S.pin.hash && L.coordOK===S.pin.hash) || !!myCo(); }
+function coordUnlocked(){ return dutyActive("coord")|| !!(S.pin.hash && L.coordOK===S.pin.hash) || !!myCo(); }
 function setPin(pin){
   var salt=uid(), rec=(makeCode()+makeCode()).slice(0,8);
   return Promise.all([sha("pin|"+salt+"|"+pin),sha("rec|"+salt+"|"+rec)]).then(function(h){

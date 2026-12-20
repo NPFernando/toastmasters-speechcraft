@@ -5,7 +5,7 @@
 var APP_ID="dijitalteam-speechcraft-v2";
 var NET={room:null,act:null,mode:null,code:"",status:"off",msg:"",info:{},peers:[],synced:false,decided:false,pushT:null,relayT:null,
   push:function(){ if(!NET.room||!NET.synced) return; clearTimeout(NET.pushT); NET.pushT=setTimeout(function(){ sendAll({t:"state",state:S}); },120); },
-  hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
+  hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
 };
 function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; if(PRACTICE) m.pr=1; return m; }
 function sendAll(m){ try{ if(NET.act) NET.act.send(flags(m)); }catch(e){} }
@@ -27,7 +27,7 @@ function onlinePeople(){
   var out=[], by={};
   (NET.peers||[]).forEach(function(p){
     var rl=Array.isArray(p.roles)&&p.roles.length?p.roles.slice():[p.role];
-    var k=String(p.name||"").trim()?"n|"+nkey(p.name):"r|"+rl.slice().sort().join(",");
+    var k=p.person|| (String(p.name||"").trim()?"n|"+nkey(p.name):"r|"+rl.slice().sort().join(","));
     var g=by[k]; if(!g){ g=by[k]={name:p.name||"",roles:[],host:false,me:false,devices:0}; out.push(g); }
     rl.forEach(function(r){ if(g.roles.indexOf(r)<0) g.roles.push(r); });
     g.host=g.host||!!p.host; g.me=g.me||!!p.me; g.devices++;
@@ -37,9 +37,9 @@ function onlinePeople(){
 function devTag(g){ return g.devices>1?' <span class="saved">· '+g.devices+' devices</span>':''; }
 function peopleRoleNames(g){ return g.roles.map(roleName).join(" + "); }
 function refreshPeers(){
-  var t=now(), list=[{role:L.role,roles:myRoles(),name:L.me||myName(),host:NET.mode==="host",me:true}];
+  var t=now(), list=[{role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),host:NET.mode==="host",me:true}];
   Object.keys(NET.info).forEach(function(id){ var p=NET.info[id]; if(t-p.last<20000) list.push(p); });
-  NET.peers=list; refreshHealth();
+  NET.peers=list; refreshHealth(); crewRefresh();
   var offline=runningList().some(x=>timerMissing(x.r));
   if(offline!==!!NET.timerMissing){ NET.timerMissing=offline; renderNow(); }
   /* who's connected changed: refresh the Coordinator's role-player dots */
@@ -94,7 +94,7 @@ function stopNet(keep){
   if(!keep){ NET.mode=null; NET.code=""; L.conn=null; saveL(); setStatus("off"); renderAll(); }
 }
 function sendHello(pid){
-  var message={t:"hello",role:L.role,roles:myRoles(),name:L.me||myName(),v:APP_VERSION};
+  var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
   if(NET.synced) message.state=S;
   sendTo(pid,message);
 }
@@ -112,7 +112,7 @@ function onMsg(pid,m){
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
   if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
-    NET.info[pid]={roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
+    NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello") sendHello(pid);
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
@@ -155,7 +155,7 @@ function onMsg(pid,m){
 /* Retry the initial snapshot separately from transport liveness. */
 setInterval(function(){
   if(!NET.room) return;
-  sendAll({t:"ping",role:L.role,roles:myRoles(),name:L.me||myName()});
+  sendAll({t:"ping",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName()});
   if(NET.awaitingSnapshot) sendAll({t:"state-request"});
   probeTimerClock();
   refreshPeers();

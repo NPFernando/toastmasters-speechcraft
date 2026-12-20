@@ -26,7 +26,7 @@ document.getElementById("wbox").addEventListener("click",function(e){
   if(W.step!=="guest") return; var t=e.target;
   if(t.closest("#gCheck")){ var n=(document.getElementById("gName").value||"").trim(); if(!n){ document.getElementById("gName").focus(); return; }
     var from=(document.getElementById("gFrom2").value||"").trim(), role=guestSpeakerRole(n);
-    L.me=n; L.roles=role?[role,"member"]:["member"]; L.role=L.roles[0]; L.myNames={member:n,speaker:n}; L.setup=true; saveL();
+    n=crewJoin(n); L.me=n; L.roles=role?[role,"member"]:["member"]; L.role=L.roles[0]; L.myNames={member:n,speaker:n}; L.setup=true; saveL(); saveRoleChoices(L.roles,true);
     applyGuestCheckIn({name:n,from:from}); NET.hello(); W.guestDone={name:n,role:role}; renderGuestWelcome(); return; }
   if(t.closest("#gDone")){ W.step="role"; closeWelcome(); return; }
   if(t.closest("#gNotGuest")){ W.step="role"; W.fresh=true; renderWelcome(); return; }

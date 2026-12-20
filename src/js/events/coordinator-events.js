@@ -24,7 +24,7 @@
     if(t.closest("#pinUnlock")){ tryUnlock(document.getElementById("pinIn").value,false); return; }
     if(t.closest("#recUnlock")){ tryUnlock(document.getElementById("recIn").value,true); return; }
     if(t.closest("#recDone")){ coordRecovery=null; renderAll(); return; }
-    if(t.closest("#coordLock")){ L.coordOK=null; saveL(); renderAll(); return; }
+    if(t.closest("#coordLock")){ if(dutyActive("coord"))L.dutyLocked={[duty("coord").u]:true}; L.coordOK=null; saveL(); renderAll(); return; }
     if(t.closest("#pinChange")){ if(!isMainCoord()) return; L.coordForcePin=true; saveL(); renderAll(); var p=document.getElementById("pin1"); if(p) p.focus(); return; }
     if(!coordUnlocked()) return;
     if(t.closest("#markAbsent")){
