@@ -53,7 +53,9 @@ module.exports = async (b) => {
   await T.eventually(async () => /Change saved/.test(await C.innerText("#toast")), "undo offered");
   await C.click("#toastUndo");
   await T.eventually(async () => JSON.stringify((await rows(C)).map((r) => r.id + r.time)) === before, "undo restores the item and times");
-  await C.dragAndDrop(`[data-iid="${r1[0].id}"] .agmv`, `[data-iid="${r1[2].id}"] .agtext`, { sourcePosition: { x: 15, y: 20 }, targetPosition: { x: 20, y: 60 } });
+  const targetRow=C.locator(`.agrow[data-iid="${r1[2].id}"]`);
+  const dropY=await targetRow.evaluate(row=>Math.floor(row.clientHeight*0.8));
+  await C.locator(`[data-iid="${r1[0].id}"] .agmv`).dragTo(targetRow,{sourcePosition:{x:15,y:20},targetPosition:{x:100,y:dropY}});
   await T.eventually(async () => (await rows(C))[2].id === r1[0].id, "dragged item lands below the third row");
   T.assert.strictEqual((await rows(C))[0].time, r1[0].time, "first slot keeps the start time");
   await C.click("#toastUndo");

@@ -1682,7 +1682,8 @@ if(packagedPortal){
 var pendingRender=false,pressedAction=null;
 // A peer update must not remove a button between pointerdown and click.
 document.addEventListener("pointerdown",function(e){
-  if(e.target.closest("#view button"))pressedAction=e.pointerId;
+  // Native drag-and-drop can consume pointerup (especially in WebKit).
+  if(e.target.closest("#view button")&&!e.target.closest('[draggable="true"]'))pressedAction=e.pointerId;
 },true);
 function releaseViewAction(e){
   if(pressedAction==null||e.pointerId!=null&&pressedAction!==e.pointerId)return;
@@ -1692,6 +1693,7 @@ function releaseViewAction(e){
 window.addEventListener("pointerup",releaseViewAction,true);
 window.addEventListener("pointercancel",releaseViewAction,true);
 window.addEventListener("blur",releaseViewAction);
+window.addEventListener("dragstart",()=>releaseViewAction({}),true);
 function editingInApp(){ var a=document.activeElement; return a && a.matches && a.matches("input,textarea,select") && a.type!=="file" && (document.getElementById("app").contains(a)); }
 /* refresh without losing the person's place: re-focus the same field afterwards */
 var lastTyped=0;
