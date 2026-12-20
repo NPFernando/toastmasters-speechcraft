@@ -9,6 +9,11 @@ function mergeColl(a,b,dead,mergeRecord){
 }
 // A partition can produce two valid stops for the same clock. Keep one
 // report row and retain the original clock readings for later review.
+function validStopChoice(row,c){
+  return c&&c.start===row.start&&Number.isSafeInteger(c.rev)&&c.rev>0&&
+    Number.isFinite(c.end)&&Number.isFinite(c.pz)&&Array.isArray(row.stopHistory)&&
+    row.stopHistory.some(x=>x?.end===c.end&&x.pz===c.pz);
+}
 function mergeTimingRow(a,b){
   var winner=a.u===b.u?(stable(a)>stable(b)?a:b):(a.u>b.u?a:b);
   if(!Number.isFinite(a.start)||a.start!==b.start||a.clockOwner!==b.clockOwner)
@@ -27,8 +32,14 @@ function mergeTimingRow(a,b){
   }
   if(stops.size>1){
     row.stopHistory=Array.from(stops.values()).sort((x,y)=>x.end-y.end||x.pz-y.pz);
-    row.end=row.stopHistory[0].end;
-    row.pz=row.stopHistory[0].pz;
+    // Independent revisions protect a review from stale peers and clock skew.
+    var choice=[a.stopChoice,b.stopChoice].filter(c=>validStopChoice(row,c))
+      .sort((x,y)=>y.rev-x.rev||x.end-y.end||x.pz-y.pz)[0];
+    if(choice)row.stopChoice=clone(choice);
+    else delete row.stopChoice;
+    var selected=choice||row.stopHistory[0];
+    row.end=selected.end;
+    row.pz=selected.pz;
   }
   return row;
 }

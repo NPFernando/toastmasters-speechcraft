@@ -28,6 +28,24 @@ module.exports = async () => {
     assert.equal(conflict[0][0].end,41000);
     assert.deepEqual(conflict[0][0].stopHistory.map(x=>x.end),[41000,45000]);
   }
+  const review=JSON.parse(vm.runInContext(`JSON.stringify((()=>{
+    const stops=[{end:7000,pz:0},{end:21000,pz:1000}];
+    const row={id:"review",start:1000,clockOwner:"timer",end:7000,u:30000,stopHistory:stops};
+    const choose=(i,rev)=>({...row,...stops[i],stopChoice:{start:1000,...stops[i],rev}});
+    const corrected=choose(1,1), stale={...row,u:90000};
+    const left=mergeTimingRow(corrected,stale),right=mergeTimingRow(stale,corrected);
+    const repeated=mergeTimingRow(left,corrected);
+    const revised=mergeTimingRow(left,choose(0,2));
+    const invalid={...row,stopChoice:{start:1000,end:8000,pz:0,rev:99}};
+    return [left,right,repeated,revised,mergeTimingRow(left,invalid),timerElapsed("tt",left,30000)];
+  })())`,model));
+  assert.deepEqual(review[0],review[1]);
+  assert.deepEqual(review[0],review[2]);
+  assert.equal(review[0].end,21000);
+  assert.equal(review[0].stopHistory.length,2);
+  assert.equal(review[3].end,7000);
+  assert.equal(review[4].end,21000);
+  assert.equal(review[5],19);
   const result = JSON.parse(vm.runInContext(`JSON.stringify((() => {
     const initial = blank();
     const left = clone(initial), right = clone(initial);

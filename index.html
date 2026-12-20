@@ -1018,6 +1018,11 @@ function mergeColl(a,b,dead,mergeRecord){
 }
 // A partition can produce two valid stops for the same clock. Keep one
 // report row and retain the original clock readings for later review.
+function validStopChoice(row,c){
+  return c&&c.start===row.start&&Number.isSafeInteger(c.rev)&&c.rev>0&&
+    Number.isFinite(c.end)&&Number.isFinite(c.pz)&&Array.isArray(row.stopHistory)&&
+    row.stopHistory.some(x=>x?.end===c.end&&x.pz===c.pz);
+}
 function mergeTimingRow(a,b){
   var winner=a.u===b.u?(stable(a)>stable(b)?a:b):(a.u>b.u?a:b);
   if(!Number.isFinite(a.start)||a.start!==b.start||a.clockOwner!==b.clockOwner)
@@ -1036,8 +1041,14 @@ function mergeTimingRow(a,b){
   }
   if(stops.size>1){
     row.stopHistory=Array.from(stops.values()).sort((x,y)=>x.end-y.end||x.pz-y.pz);
-    row.end=row.stopHistory[0].end;
-    row.pz=row.stopHistory[0].pz;
+    // Independent revisions protect a review from stale peers and clock skew.
+    var choice=[a.stopChoice,b.stopChoice].filter(c=>validStopChoice(row,c))
+      .sort((x,y)=>y.rev-x.rev||x.end-y.end||x.pz-y.pz)[0];
+    if(choice)row.stopChoice=clone(choice);
+    else delete row.stopChoice;
+    var selected=choice||row.stopHistory[0];
+    row.end=selected.end;
+    row.pz=selected.pz;
   }
   return row;
 }
@@ -1264,7 +1275,7 @@ function startRow(sid,id){
   if(!r||rowState(r)!=="idle"||timerAgendaSkipped(sid,r)||(sid==="rr"&&!timerRows(sid).includes(r))) return;
   if(S.timerDemo.until){ S.timerDemo.until=0; tick(S.timerDemo); }
   r.timedLim=clone(limOf(sid,r));
-  delete r.stopHistory;
+  delete r.stopHistory; delete r.stopChoice;
   r.start=now(); r.clockOwner=timerClockOwner(); r.end=null; r.manual=null; r.pz=0; r.paused=null;
   S.timerTurn.sid=sid; S.timerTurn.id=id; tick(S.timerTurn);
   timerConflictMessage="";
@@ -1738,7 +1749,7 @@ function timerHTML(){
     h+='<tr data-id="'+r.id+'" class="'+(st==="idle"?"queued":"")+(isNext?" nextup":"")+'"><td class="n">'+(i+1)+'</td>'+
       '<td><input class="name" data-edit="name" list="roster" autocomplete="off" value="'+esc(r.name)+'" placeholder="Speaker '+(i+1)+' (add name)">'+(s.id==="ps"&&speechTitle(baseName(r.name))?'<div class="spt">“'+esc(speechTitle(baseName(r.name)))+'”'+(r.lim?' · '+fmt(r.lim.g)+'–'+fmt(r.lim.r):'')+'</div>':'')+'</td>'+
       '<td class="ctl">'+ctl+'</td><td class="tm">'+timeCell+'</td>'+
-      '<td><span class="status '+stx.cls+'" data-live="status">'+esc(stx.text)+'</span>'+(Array.isArray(r.stopHistory)&&r.stopHistory.length>1?'<span class="edited">Offline stops: '+r.stopHistory.map(x=>fmt(Math.max(0,Math.round((x?.end-r.start-(x?.pz||0))/1000)))).join(", ")+'. Earliest used.</span>':'')+(r.manual!=null?'<span class="edited">'+(r.start==null?'✎ entered manually':'✎ edited')+'</span>':'')+'</td>'+
+      '<td><span class="status '+stx.cls+'" data-live="status">'+esc(stx.text)+'</span>'+(Array.isArray(r.stopHistory)&&r.stopHistory.length>1?'<span class="edited">Offline stops: '+r.stopHistory.map(x=>fmt(timerElapsed(s.id,{start:r.start,end:x?.end,pz:x?.pz},t))).join(", ")+(r.manual!=null?'. Manual time used.':validStopChoice(r,r.stopChoice)?'. Coordinator selected '+fmt(timerElapsed(s.id,r,t))+'.':'. Earliest used.')+'</span>':'')+(r.manual!=null?'<span class="edited">'+(r.start==null?'✎ entered manually':'✎ edited')+'</span>':'')+'</td>'+
       '<td class="act">'+(st==="idle"&&!(["ps","ev","rep"].includes(s.id)&&S.run.order?.length)?'<button class="iconbtn" data-act="up" title="Move up">↑</button><button class="iconbtn" data-act="down" title="Move down">↓</button>':'')+
       (st==="running"||st==="idle"&&s.id==="ps"&&!String(r.ak||"").startsWith("keynote:")&&asList("speakers").some(function(name){return nkey(name)===nkey(baseName(r.name))||r.ak==="ps:"+nkey(name);})?'':'<button class="iconbtn" data-act="del" title="Remove this speaker">✕</button>')+'</td></tr>';
   });
@@ -2491,6 +2502,18 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
     if((b=t.closest("[data-arec-dl]"))){ var r=recLoad()[+b.dataset.arecDl]; if(!r) return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([r.data],{type:"application/json"})); a.download="Speechcraft-meeting-record-auto-"+new Date(r.at).toISOString().slice(0,16).replace(/[:T]/g,"-")+".json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
     if((b=t.closest("[data-arec-rs]"))){ var r2=recLoad()[+b.dataset.arecRs]; if(!r2) return; try{ restoreData(JSON.parse(r2.data)); }catch(x){ alert("That copy couldn't be read."); } return; }
     if(L.role!=="coord"||!coordUnlocked()) return;
+    if((b=t.closest("[data-stop-choice]"))){
+      var d=b.dataset, row=findRow(d.sid,d.row);
+      if(!row||row.start!==Number(d.start)||row.manual!=null||!Number.isFinite(row.end))return;
+      var choice={start:row.start,end:Number(d.stopChoice),pz:Number(d.pz),
+        rev:validStopChoice(row,row.stopChoice)?row.stopChoice.rev+1:1};
+      if(!validStopChoice(row,choice))return;
+      row.stopChoice=choice; row.end=choice.end; row.pz=choice.pz;
+      tick(row); commit();
+      Array.from(V.querySelectorAll("[data-stop-choice]")).find(x=>x.dataset.row===d.row&&
+        x.dataset.sid===d.sid&&x.dataset.stopChoice===d.stopChoice&&x.dataset.pz===d.pz)?.focus();
+      return;
+    }
     if(t.closest("#remCopy")){ copyText(remindersText()); setSaved("Reminders copied — paste them in the group chat"); return; }
     if(t.closest("#dryStart")){ if(!confirm("Start a dry run?\n\nThis meeting is marked as a test on every connected device. When you finish, one tap clears it.")) return; S.meta.test=true; tick(S.meta); commit(); return; }
     if(t.closest("#dryEnd")){
@@ -2514,6 +2537,28 @@ var CO_TABS=[["setup","⚙️","Set-up"],["agenda","📋","Agenda"],["people","�
 function coTab(){ return CO_TABS.some(function(t){return t[0]===L.coTab;})?L.coTab:"setup"; }
 function coTabsHTML(ct){ return '<div class="cotabs" role="tablist" aria-label="Coordinator sections">'+CO_TABS.map(function(t){ return '<button role="tab" aria-selected="'+(ct===t[0])+'" class="'+(ct===t[0]?'on':'')+'" data-cotab="'+t[0]+'"><span aria-hidden="true">'+t[1]+'</span> '+t[2]+'</button>'; }).join("")+'</div>'; }
 (function(){ document.getElementById("view").addEventListener("click",function(e){ var mode=e.target.closest("[data-co-agenda]"); if(mode){ L.coAgendaLive=mode.dataset.coAgenda==="live"; saveL(); renderAll(); return; } var b=e.target.closest("[data-cotab]"); if(!b) return; L.coTab=b.dataset.cotab; saveL(); renderAll(); }); })();
+function stopReviewHTML(){
+  var html="";
+  for(var s of SESSIONS)S.rows[s.id].forEach(function(r,i){
+    if(!Number.isFinite(r.start)||!Number.isFinite(r.end)||!Array.isArray(r.stopHistory))return;
+    var stops=r.stopHistory.filter(x=>Number.isFinite(x?.end)&&Number.isFinite(x.pz));
+    if(stops.length<2)return;
+    var reviewed=validStopChoice(r,r.stopChoice);
+    html+='<div class="selcard"><b>'+esc(displayName(r,i))+' &middot; '+esc(s.name)+'</b>'+
+      '<p class="saved" role="status">'+(r.manual!=null?'Manual time in use. Clear it in Timer to choose a stop.':
+      (reviewed?'Coordinator selected ':'Earliest stop used by default &middot; ')+fmt(timerElapsed(s.id,r,now())))+'</p>'+
+      '<div class="row" style="flex-wrap:wrap">';
+    stops.forEach(function(x,j){
+      var active=reviewed&&r.end===x.end&&r.pz===x.pz;
+      var seconds=timerElapsed(s.id,{start:r.start,end:x.end,pz:x.pz},now());
+      html+='<button class="btn'+(active?' go':'')+'" data-stop-choice="'+x.end+'" data-pz="'+x.pz+
+        '" data-sid="'+s.id+'" data-start="'+r.start+'" data-row="'+esc(r.id)+'" aria-pressed="'+!!active+'"'+
+        (r.manual!=null?' disabled':'')+'>'+(active?'Selected':'Use')+' '+fmt(seconds)+' &middot; Stop '+(j+1)+'</button>';
+    });
+    html+='</div></div>';
+  });
+  return html?'<h3 class="sec">Review stop times</h3><p class="saved">Choose the time for the report. All recorded stops are kept. You can change your choice.</p>'+html:"";
+}
 function coordHTML(){
   var h='<section class="card">';
   if(!S.pin.hash && (L.pendingCo || (NET.mode && !NET.synced))){
@@ -2543,7 +2588,7 @@ function coordHTML(){
   h+='<div class="row" style="justify-content:space-between"><h2 class="sec" style="margin:0">🗂 Meeting set-up</h2><div class="row"><button class="btn" id="agPrint">📄 Print agenda</button>'+(isMainCoord()?'<button class="btn" id="pinChange">Change PIN</button>':'<span class="badge on" style="align-self:center">Co-organiser</span>')+'<button class="btn" id="coordLock">🔒 Lock</button></div></div>';
   if(!NET.room) h+='<div class="note" style="margin-bottom:8px">Tip: start a meeting (top of the page) and share its code or QR in your group chat before the meeting. Everyone who joins gets this agenda and their names automatically.</div>';
   var CT=coTab();
-  h+=coTabsHTML(CT);
+  h+=coTabsHTML(CT)+stopReviewHTML();
   if(CT==="setup") h+=clubSetup();
   if(CT==="setup"&&!memberNames().length) h+='<div class="note">Add recurring members on <button class="linkbtn" data-cotab="people">👥 People</button>. Names entered for agenda roles are saved to Members automatically.</div>';
   if(CT==="setup") h+='<div class="meta" style="margin-top:10px">'+
@@ -6903,7 +6948,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.15.1 · Wi-Fi preview";
+var APP_VERSION="3.16.0 · Wi-Fi preview";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

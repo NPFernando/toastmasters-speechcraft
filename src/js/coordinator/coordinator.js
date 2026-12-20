@@ -83,6 +83,18 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
     if((b=t.closest("[data-arec-dl]"))){ var r=recLoad()[+b.dataset.arecDl]; if(!r) return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([r.data],{type:"application/json"})); a.download="Speechcraft-meeting-record-auto-"+new Date(r.at).toISOString().slice(0,16).replace(/[:T]/g,"-")+".json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
     if((b=t.closest("[data-arec-rs]"))){ var r2=recLoad()[+b.dataset.arecRs]; if(!r2) return; try{ restoreData(JSON.parse(r2.data)); }catch(x){ alert("That copy couldn't be read."); } return; }
     if(L.role!=="coord"||!coordUnlocked()) return;
+    if((b=t.closest("[data-stop-choice]"))){
+      var d=b.dataset, row=findRow(d.sid,d.row);
+      if(!row||row.start!==Number(d.start)||row.manual!=null||!Number.isFinite(row.end))return;
+      var choice={start:row.start,end:Number(d.stopChoice),pz:Number(d.pz),
+        rev:validStopChoice(row,row.stopChoice)?row.stopChoice.rev+1:1};
+      if(!validStopChoice(row,choice))return;
+      row.stopChoice=choice; row.end=choice.end; row.pz=choice.pz;
+      tick(row); commit();
+      Array.from(V.querySelectorAll("[data-stop-choice]")).find(x=>x.dataset.row===d.row&&
+        x.dataset.sid===d.sid&&x.dataset.stopChoice===d.stopChoice&&x.dataset.pz===d.pz)?.focus();
+      return;
+    }
     if(t.closest("#remCopy")){ copyText(remindersText()); setSaved("Reminders copied — paste them in the group chat"); return; }
     if(t.closest("#dryStart")){ if(!confirm("Start a dry run?\n\nThis meeting is marked as a test on every connected device. When you finish, one tap clears it.")) return; S.meta.test=true; tick(S.meta); commit(); return; }
     if(t.closest("#dryEnd")){
@@ -106,6 +118,28 @@ var CO_TABS=[["setup","⚙️","Set-up"],["agenda","📋","Agenda"],["people","�
 function coTab(){ return CO_TABS.some(function(t){return t[0]===L.coTab;})?L.coTab:"setup"; }
 function coTabsHTML(ct){ return '<div class="cotabs" role="tablist" aria-label="Coordinator sections">'+CO_TABS.map(function(t){ return '<button role="tab" aria-selected="'+(ct===t[0])+'" class="'+(ct===t[0]?'on':'')+'" data-cotab="'+t[0]+'"><span aria-hidden="true">'+t[1]+'</span> '+t[2]+'</button>'; }).join("")+'</div>'; }
 (function(){ document.getElementById("view").addEventListener("click",function(e){ var mode=e.target.closest("[data-co-agenda]"); if(mode){ L.coAgendaLive=mode.dataset.coAgenda==="live"; saveL(); renderAll(); return; } var b=e.target.closest("[data-cotab]"); if(!b) return; L.coTab=b.dataset.cotab; saveL(); renderAll(); }); })();
+function stopReviewHTML(){
+  var html="";
+  for(var s of SESSIONS)S.rows[s.id].forEach(function(r,i){
+    if(!Number.isFinite(r.start)||!Number.isFinite(r.end)||!Array.isArray(r.stopHistory))return;
+    var stops=r.stopHistory.filter(x=>Number.isFinite(x?.end)&&Number.isFinite(x.pz));
+    if(stops.length<2)return;
+    var reviewed=validStopChoice(r,r.stopChoice);
+    html+='<div class="selcard"><b>'+esc(displayName(r,i))+' &middot; '+esc(s.name)+'</b>'+
+      '<p class="saved" role="status">'+(r.manual!=null?'Manual time in use. Clear it in Timer to choose a stop.':
+      (reviewed?'Coordinator selected ':'Earliest stop used by default &middot; ')+fmt(timerElapsed(s.id,r,now())))+'</p>'+
+      '<div class="row" style="flex-wrap:wrap">';
+    stops.forEach(function(x,j){
+      var active=reviewed&&r.end===x.end&&r.pz===x.pz;
+      var seconds=timerElapsed(s.id,{start:r.start,end:x.end,pz:x.pz},now());
+      html+='<button class="btn'+(active?' go':'')+'" data-stop-choice="'+x.end+'" data-pz="'+x.pz+
+        '" data-sid="'+s.id+'" data-start="'+r.start+'" data-row="'+esc(r.id)+'" aria-pressed="'+!!active+'"'+
+        (r.manual!=null?' disabled':'')+'>'+(active?'Selected':'Use')+' '+fmt(seconds)+' &middot; Stop '+(j+1)+'</button>';
+    });
+    html+='</div></div>';
+  });
+  return html?'<h3 class="sec">Review stop times</h3><p class="saved">Choose the time for the report. All recorded stops are kept. You can change your choice.</p>'+html:"";
+}
 function coordHTML(){
   var h='<section class="card">';
   if(!S.pin.hash && (L.pendingCo || (NET.mode && !NET.synced))){
@@ -135,7 +169,7 @@ function coordHTML(){
   h+='<div class="row" style="justify-content:space-between"><h2 class="sec" style="margin:0">🗂 Meeting set-up</h2><div class="row"><button class="btn" id="agPrint">📄 Print agenda</button>'+(isMainCoord()?'<button class="btn" id="pinChange">Change PIN</button>':'<span class="badge on" style="align-self:center">Co-organiser</span>')+'<button class="btn" id="coordLock">🔒 Lock</button></div></div>';
   if(!NET.room) h+='<div class="note" style="margin-bottom:8px">Tip: start a meeting (top of the page) and share its code or QR in your group chat before the meeting. Everyone who joins gets this agenda and their names automatically.</div>';
   var CT=coTab();
-  h+=coTabsHTML(CT);
+  h+=coTabsHTML(CT)+stopReviewHTML();
   if(CT==="setup") h+=clubSetup();
   if(CT==="setup"&&!memberNames().length) h+='<div class="note">Add recurring members on <button class="linkbtn" data-cotab="people">👥 People</button>. Names entered for agenda roles are saved to Members automatically.</div>';
   if(CT==="setup") h+='<div class="meta" style="margin-top:10px">'+
