@@ -82,7 +82,7 @@ function renderAll(){
   renderIncomingFloor(); renderAgendaLine(); renderMemberList(); renderVoteBar(); renderFin(); maybeShowWinners(false); flushPending(); syncPrivateDrafts(); checkNewFeedback(); renderCompanion();
   if(document.getElementById("voteModal").classList.contains("on")) renderVoteModal();
   renderConnBtn();
-  if(document.getElementById("welcome").classList.contains("on")&&W.step==="role"){ var ae=document.activeElement; if(ae&&ae.id==="wName") wRefreshWho(); else renderWelcome(); }
+  if(document.getElementById("welcome").classList.contains("on")&&W.step==="role"){ var ae=document.activeElement; if(W.pressing!=null) W.deferredRoles=true; else if(ae&&ae.id==="wName") wRefreshWho(); else renderWelcome(); }
   if(controlKey&&!focused.isConnected&&document.activeElement===document.body){
     var candidates=focusArea.querySelectorAll(controlKey);
     if(candidates.length===1) candidates[0].focus({preventScroll:true});

@@ -152,6 +152,23 @@ function wFinish(){
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();
 }
 var wbox=document.getElementById("wbox");
+// Keep the original click target until a pointer gesture has completed.
+wbox.addEventListener("pointerdown",function(e){
+  if(e.target.closest("[data-wrole]"))W.pressing=e.pointerId;
+});
+function releaseRolePress(e){
+  if(W.pressing==null||e.pointerId!=null&&W.pressing!==e.pointerId)return;
+  W.pressing=null;
+  if(W.deferredRoles){
+    W.deferredRoles=false;
+    setTimeout(function(){
+      if(W.pressing==null&&W.step==="role"&&document.getElementById("welcome").classList.contains("on"))wRefreshWho();
+    },300);
+  }
+}
+window.addEventListener("pointerup",releaseRolePress,true);
+window.addEventListener("pointercancel",releaseRolePress,true);
+window.addEventListener("blur",releaseRolePress);
 wbox.addEventListener("change",function(e){
   if(e.target.id==="crewLink")W.linkPerson=e.target.checked?e.target.parentElement.dataset.id:"";
 });

@@ -18,7 +18,16 @@ module.exports=async b=>{
  // Two phones claiming the same voting name share one ballot per category.
  const C=await T.device(b);const code=await T.host(C,'Coordinator',['coord']);await T.setCoordPin(C);await T.addMembers(C,['Voter','Candidate']);
  await C.fill('[data-rpadd-in=speakers]','Candidate');await C.click('[data-rpadd=speakers]');
- const G=await T.device(b),G2=await T.device(b);await T.join(G,code,'Evaluator',['ge']);await T.join(G2,code,'Evaluator',['ge']);
+ const G=await T.device(b),G2=await T.device(b);await T.join(G,code,'Evaluator',['ge']);await G2.fill('#wCode',code);await G2.click('#wJoin');await G2.waitForSelector('#wGrid');
+ await G2.fill('#wName','Evaluator');
+ // A background update between press and release must not detach the role button.
+ const ge=G2.locator('[data-wrole=ge]');
+ await ge.hover();await G2.mouse.down();
+ await C.fill('[data-ag=venue]','Picker check');await C.press('[data-ag=venue]','Tab');
+ await T.eventually(async()=>(await read(G2)).agenda.venue==='Picker check','snapshot during role selection');
+ await T.sleep(450);await G2.mouse.up();
+ await T.eventually(async()=>await ge.getAttribute('aria-pressed')==='true','selection survived redraw',2500);
+ await G2.click('#wNext');await G2.click('[data-tipsdone]',{timeout:1500}).catch(()=>{});
  await Promise.all([G.fill('[data-ge="good"]','Warm welcome'),G2.fill('[data-ge="improve"]','Clearer handovers')]);
  await T.eventually(async()=>{const a=await read(G),b=await read(G2);return a.genotes.good==='Warm welcome'&&a.genotes.improve==='Clearer handovers'&&b.genotes.good==='Warm welcome'&&b.genotes.improve==='Clearer handovers';},'independent GE fields merge');
  await G.click('[data-vote-set="open"]');
