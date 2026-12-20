@@ -1,0 +1,85 @@
+const T = require("./lib");
+const fs = require("node:fs"), path = require("node:path");
+const bundle = fs.readFileSync(path.join(T.ROOT,"index.html"));
+
+// Only the native sockets are simulated. All meeting, approval and election logic
+// runs in the same built portal as the APK.
+module.exports = async browser => {
+  const ips=["192.168.1.22","192.168.1.70","192.168.1.152"];
+  const pages=[], listeners=new Set(), edges=ips.map(()=>new Set()), ads=new Map();
+  let partition=false;
+  async function emit(i,event){
+    await pages[i].evaluate(e=>window.postMessage("wifi:"+e,"*"),event);
+  }
+  async function device(i){
+    const context=await browser.newContext();
+    const page=pages[i]=await context.newPage();
+    page._errors=[];
+    page.on("pageerror",e=>page._errors.push(e.message));
+    await page.exposeFunction("adapter",async(op,data)=>{
+      if(op==="host") {listeners.add(i);await emit(i,"ready");}
+      if(op==="advertise"){if(data)ads.set(i,data);else ads.delete(i);}
+      if(op==="search") {
+        for(const [j,label] of ads)await emit(i,"found:"+ips[j]+" "+label);
+        await emit(i,"found:done");
+      }
+      if(op==="dial"){
+        const j=ips.indexOf(data), ok=listeners.has(j)&&!(partition&&(!i||!j));
+        if(ok)edges[i].add(j);
+        await emit(i,"peer:"+data+":"+(ok?"ready":"lost"));
+      }
+      if(op==="leave"){listeners.delete(i);ads.delete(i);edges[i].clear();}
+      if(op==="cast"||op==="send") {
+        // Force the outbound copy to reach the host before the inbound
+        // copy, even once the two Android devices have reciprocal links.
+        if(i===1&&op==="cast"&&edges[0].has(1))await T.sleep(60);
+        for(let j=0;j<pages.length;j++){
+          if(i===j||(partition&&(!i||!j))) continue;
+          if(op==="cast"&&edges[i].has(j))await emit(j,"data:"+data);
+          if(op==="send"&&edges[j].has(i))await emit(j,"peer:"+ips[i]+":data:"+data);
+        }
+      }
+    });
+    await page.addInitScript(address=>{
+      window.prompt=(msg,data)=>{
+        if(msg==="portal:wifi-address")return address;
+        if(msg==="portal:wifi-mesh")return "yes";
+        window.adapter(msg.slice("portal:wifi-".length),data);return "";
+      };
+    },i===2?"":ips[i]);
+    await page.route("**/*",r=>r.request().isNavigationRequest()?
+      r.fulfill({body:bundle,contentType:"text/html"}):r.abort());
+    await page.goto("https://appassets.androidplatform.net/");
+    return page;
+  }
+  const host=await device(0), timer=await device(1), speaker=await device(2);
+  await host.click("#wifiHost");await host.click("#wNextWho");
+  await T.pickWho(host,"Original",["coord"]);await T.setCoordPin(host);
+  const label=ads.get(0), mid=JSON.parse(await T.stored(host)).mid;
+  for(const [p,name,role] of [[timer,"Backup","timer"],[speaker,"Taylor","speaker"]]){
+    if(p===speaker)await T.eventually(()=>edges[0].has(1),"reciprocal host link");
+    await p.click("#wifiFind");await p.click("[data-nearby]");
+    await host.click("#wifiAccept");await T.pickWho(p,name,[role]);
+  }
+  await T.eventually(()=>edges[2].has(1),"second link ready");
+  await timer.click("[data-tab=tt]");
+  await timer.fill('#view input[placeholder^="Speaker name"]',"Taylor");
+  await timer.click("#qstart");
+  await T.eventually(async()=>/You are speaking/.test(await speaker.innerText("#nowStrip")),"live");
+  partition=true;
+  await speaker.fill("[data-sp=title]","During election");
+  await speaker.press("[data-sp=title]","Tab");
+  await T.eventually(async()=> (await T.stored(timer)).includes("During election"),"continued sharing");
+  await T.eventually(()=>ads.get(1)===label,"backup promoted",12000);
+  T.assert.ok(await timer.isVisible("[data-act=livestop]"));
+  await timer.click("[data-act=livestop]");
+  await T.eventually(async()=>JSON.parse(await T.stored(speaker)).rows.tt[0]?.end,"stop");
+  await host.fill("[data-ag=venue]","Offline venue");await host.press("[data-ag=venue]","Tab");
+  partition=false;
+  await T.eventually(async()=>ads.size===1&&ads.get(1)===label&&
+    (await Promise.all(pages.map(T.stored))).every(text=>{
+      const s=JSON.parse(text);
+      return s.mid===mid&&s.agenda.venue==="Offline venue"&&text.includes("During election")&&s.rows.tt.length===1&&s.rows.tt[0].end;
+    }),"reconciled without duplicate timer rows",25000);
+  T.noErrors(...pages);
+};

@@ -1,0 +1,193 @@
+/* Local rooms run only inside the APK or the laptop's downloaded HTML.
+   Synced Android and laptop listeners forward encrypted changes and elect one advertiser. */
+function wifiAvailable(){
+  return (packagedPortal||wifiDesktop()||location.protocol==="file:") && !!window.crypto?.subtle && typeof Trystero!=="undefined";
+}
+function wifiAddress(ip){
+  if(!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip)) return false;
+  var n=ip.split(".").map(Number);
+  return n.join(".")===ip && n.every(x=>x<=255) &&
+    (n[0]===10 || (n[0]===192&&n[1]===168) || (n[0]===172&&n[1]>=16&&n[1]<=31));
+}
+function wifiInvite(){
+  var c=NET.room;
+  return '<div class="wcard"><b>Local Wi-Fi · '+(PRACTICE?"Practice":"Meeting")+'</b>'+
+    (NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><p>Choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
+    c.tag?'<p>Show this number to the host</p><div class="code">'+esc(c.tag)+'</div>':'')+
+    '<div role="status">'+esc(NET.msg||syncStatusLabel())+' · '+onlinePeople().length+' online</div></div>';
+}
+function wifiNative(op,data){return window.prompt("portal:wifi-"+op,data||"");}
+function wifiStart(host,ip,key,label){
+  if(!wifiAvailable() || (host&&!packagedPortal&&!wifiDesktop()) || !wifiAddress(ip)||((host||key)&&!/^[0-9A-F]{32}$/.test(key))){
+    alert("Check your Wi-Fi connection and host address."); return;
+  }
+  stopNet(true);
+  label=label||((PRACTICE?"P":"M")+(host?makeCode():""));
+  var request=null;
+  var room={wifi:true,label:label,ip:ip}, id=Trystero.selfId, watchdog, last=0;
+  var prior=key&&L.conn?.wifi&&L.conn.key===key&&L.conn.label===label?L.conn:null;
+  var resumed=!!prior&&prior.mid===S.mid;
+  var election=wifiElection(ip,prior?.term);
+  var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
+  var heard=new Map(),lastRecord="",lastPulse=0;
+  var sent=0, seen=new Map(), forwarded=new Map(), incoming=Promise.resolve(), outgoing=Promise.resolve();
+  var raw=key?Uint8Array.from(key.match(/../g),x=>parseInt(x,16)):null;
+  var secret=raw?crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]):null;
+  var context=new TextEncoder().encode("Speechcraft LAN v1 "+(PRACTICE?"practice":"meeting"));
+  var instance=uid();
+  function active(){return NET.room===room;}
+  function wire(frame){if(active()&&room.connected)links.broadcast(frame);}
+  function record(){
+    if(!key||!active())return;
+    var state={wifi:true,mode:NET.mode,ip:room.ip,key:key,label:label,term:election.current().term,
+      mid:NET.synced?S.mid:"",peers:links.addresses()};
+    var signature=JSON.stringify(state);
+    if(signature===lastRecord)return;
+    lastRecord=signature;L.conn=state;saveL();
+  }
+  function elect(){
+    var addr=NET.synced?links.address():"";
+    var result=election.poll(addr,Date.now());
+    var was=host,old=room.ip;
+    room.ip=result.ip;
+    if(addr)host=addr===result.ip;
+    NET.mode=host?"host":"join";
+    room.standby=election.standby();
+    links.advertise(host);
+    record();
+    if(was!==host||old!==room.ip){
+      for(var p of Object.keys(NET.info))NET.info[p].host=false;
+      NET.hello();
+      if(NET.synced)sendAll({t:"state",state:S});
+      refreshPeers();
+    }
+  }
+  function send(m,opts){
+    if(!room.connected||!secret)return;
+    var packet=JSON.stringify({node:NET.synced?links.address():"",term:election.current().term,from:id,session:instance,seq:++sent,to:opts?.target||"",m:m});
+    outgoing=outgoing.then(async function(){
+      var iv=crypto.getRandomValues(new Uint8Array(12));
+      var data=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv,additionalData:context},await secret,new TextEncoder().encode(packet)));
+      var encoded=String.fromCharCode(...iv);
+      for(var i=0;i<data.length;i+=8192)encoded+=String.fromCharCode(...data.subarray(i,i+8192));
+      if(encoded.length>3*1024*1024){setStatus("err","Meeting too large for local Wi-Fi. Export a backup.");return;}
+      wire(btoa(encoded));
+    }).catch(function(){if(active())setStatus("err","Could not send the local update.");});
+  }
+  function receive(frame,inbound){
+    if(!room.connected||frame.length>4194304)return;
+    if(host&&inbound&&frame.startsWith("ask:")){
+      wifiAskHost(frame,room,wire,raw,label).catch(()=>{});return;
+    }
+    if(!secret){
+      if(!request||frame.length>600)return;
+      var parts=frame.split(":");
+      if(parts[1]!==request.tag)return;
+      if(parts[0]==="deny"){stopNet(false);alert("The host declined this request.");return;}
+      if(parts[0]!=="accept"||!(/^[MP][A-Z0-9]{6}$/).test(parts[2])||!parts[2].startsWith(label))return;
+      crypto.subtle.decrypt({name:"RSA-OAEP"},request.privateKey,wifiBytes(parts[3])).then(function(bytes){
+        if(!active()||secret||bytes.byteLength!==16)return;
+        var k=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+        wifiStart(false,ip,k,parts[2]);
+      }).catch(()=>{});
+      return;
+    }
+    incoming=incoming.then(async function(){
+      var buf=Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0));
+      var clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12),additionalData:context},await secret,buf.slice(12));
+      var p=JSON.parse(new TextDecoder().decode(clear));
+      if(!active()||!room.connected||p.from===id||typeof p.from!=="string"||!p.m||!Number.isSafeInteger(p.seq))return;
+      var sender=p.from+"|"+p.session;
+      // An outbound copy may arrive first. Still fan out the first inbound
+      // copy to clients that have not yet discovered the other listener.
+      if(inbound&&p.seq>(forwarded.get(sender)||0)){
+        if(forwarded.size>256)forwarded.delete(forwarded.keys().next().value);
+        forwarded.set(sender,p.seq);
+        links.forward(frame);
+      }
+      if(p.seq<=(seen.get(sender)||0))return;
+      if(seen.size>256)seen.delete(seen.keys().next().value);
+      seen.set(sender,p.seq);
+      var nowMs=Date.now();
+      heard.set(p.from,nowMs);
+      if(wifiAddress(p.node)&&p.m.synced){
+        election.observe(p.node,p.m.host,p.term,nowMs);
+        if(p.node!==links.address()&&p.node!==room.ip)links.dial(p.node);
+        elect();
+        if(p.m.host&&p.node!==room.ip)p.m.host=false;
+      }
+      if(p.to&&p.to!==id)return;
+      if(p.m.t==="wifi-pulse"){
+        if(NET.info[p.from])NET.info[p.from].last=nowMs;
+        else sendHello(p.from);
+        return;
+      }
+      if(p.m.state&&p.m.state.mid!==S.mid&&!p.m.host)return;
+      onMsg(p.from,p.m);
+      record();
+    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ });
+  }
+  function linkChanged(){
+    if(!active())return;
+    if(!room.connected){
+      NET.reconnecting=NET.synced; NET.awaitingSnapshot=!host;
+      setStatus("wait","Reconnecting on local Wi-Fi…");
+    }
+  }
+  function ready(){
+    if(!active())return;
+    last=Date.now();
+    elect();refreshPeers();
+    if(!secret){
+      wifiRequest().then(function(req){
+        if(!active()||!room.connected)return;
+        request=req;room.tag=req.tag;
+        setStatus("wait","Waiting for host approval...");
+        wire("ask:"+label+":"+req.pub);
+      }).catch(function(){setStatus("err","Could not request access. Try again.");});
+      return;
+    }
+    NET.hello();
+    sendAll({t:"state-request"});
+    if(NET.synced)sendAll({t:"state",state:S});
+  }
+  room.leave=function(){
+    clearInterval(watchdog);
+    if(room.dialog?.open)room.dialog.close("no");
+    links.close();
+  };
+  NET.mode=host?"host":"join"; NET.code="WIFI00"; NET.room=room;NET.act={send:send};
+  NET.synced=host||resumed;NET.awaitingSnapshot=!host;NET.lastSync=0;NET.reconnecting=false;
+  setStatus("wait","Connecting on local Wi-Fi…");
+  links.tick(NET.synced);
+  if(!host)links.dial(ip);
+  if(resumed)for(var peer of prior.peers||[])links.dial(peer);
+  record();
+  watchdog=setInterval(function(){
+    if(!active())return;
+    links.tick(NET.synced);
+    if(!secret){if(last&&Date.now()-last>50000){stopNet(false);alert("Request expired. Please try again.");}return;}
+    if(!NET.synced)return;
+    var changed=false;
+    for(var [pid,t] of heard)if(Date.now()-t>5000){
+      heard.delete(pid);delete NET.info[pid];changed=true;
+    }
+    if(changed)refreshPeers();
+    elect();
+    if(Date.now()-lastPulse>=1000){
+      lastPulse=Date.now();
+      sendAll({t:"wifi-pulse"});
+      if(NET.awaitingSnapshot)sendAll({t:"state-request"});
+    }
+  },550);
+}
+document.getElementById("wbox").addEventListener("click",function(e){
+  var host=e.target.id==="wifiHost";
+  if(!host&&e.target.id!=="wifiJoin")return;
+  if(NET.room||!wifiAvailable()||(host&&!packagedPortal&&!wifiDesktop()))return;
+  var ip=host?(packagedPortal?wifiNative("address"):laptopAddress()):document.getElementById("wifiIP").value.trim();
+  if(host&&!ip){alert("Connect to private Wi-Fi and reopen the launcher.");return;}
+  if(!host){askNearby(ip);return;}
+  var key=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+  W.advance=false; W.auto=false; wifiStart(true,ip,key); renderWelcome();
+});

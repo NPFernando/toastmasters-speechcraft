@@ -123,10 +123,44 @@ function limitsLine(sid,row){ var L2=limOf(sid,row); return sid==="rr"?"Bell at 
 function meStatus(sid,sec,row){ var L2=limOf(sid,row);
   if(sid==="rr") return sec<=L2.b?"Keep going":"Time's up — finish now";
   if(sec<L2.g) return "Keep going"; if(sec<L2.a) return "✓ You've qualified"; if(sec<L2.r) return "Start wrapping up"; return "Finish now — over time"; }
+function timerMissing(row){
+  var id=row.clockOwner;
+  if(!NET.room||!id||id===timerClockOwner()) return false;
+  return !NET.info[id]||now()-NET.info[id].last>20000;
+}
+function timerOverride(){
+  return myRoles().includes("coord")&&coordUnlocked();
+}
+function ownSpeech(row){
+  var name=nkey(baseName(row.name));
+  return !!name && name===nkey(L.me||myName());
+}
+function recoveryButtons(x){
+  var mine=ownSpeech(x.r), coordinator=timerOverride();
+  if(!mine&&!coordinator)return "";
+  var attrs=' data-start="'+Number(x.r.start)+'"';
+  var offline=timerMissing(x.r);
+  return '<div class="row" style="flex-wrap:wrap;gap:8px">'+
+    (offline?'<span role="status">Timer disconnected. '+(x.r.paused?'Clock paused.':'Clock still running.')+'</span>':'')+
+    (coordinator?'<button class="btn sm" data-recovery="'+(x.r.paused?'resume':'pause')+'"'+attrs+'>'+(x.r.paused?'Resume':'Pause')+' timing</button>':'')+
+    '<button class="btn stop" data-recovery="stop"'+attrs+'>'+(mine?'Finish my speech':'Stop timing')+'</button></div>';
+}
+document.getElementById("nowStrip").addEventListener("click",function(e){
+  var b=e.target.closest("[data-recovery]");
+  if(!b)return;
+  var card=b.closest(".nowitem"), sid=card.dataset.sid, id=card.dataset.id;
+  var row=findRow(sid,id), action=b.dataset.recovery;
+  if(!row||rowState(row)!=="running"||row.start!==Number(b.dataset.start))return;
+  if(action==="stop"&&(ownSpeech(row)||timerOverride()))stopRow(sid,id);
+  else if(timerOverride()){
+    if(action==="pause"&&!row.paused)pauseRow(sid,id);
+    if(action==="resume"&&row.paused)resumeRow(sid,id);
+  }
+});
 function meCardHTML(x,sec,sg){
   return '<div class="mecard nowitem '+(sg||"sn")+'" data-sid="'+x.sid+'" data-id="'+x.r.id+'" data-me="1"><div class="mehead"><span>🎙 You are speaking · '+esc(x.s.name)+'</span><span class="row" style="gap:4px">'+(x.sid==="rr"?meBellBtn():'')+'<button class="btn sm" data-mefull title="Fill the screen, e.g. phone on the lectern">⛶ Full screen</button></span></div>'+
     '<div class="meclock" data-live="clock">'+fmt(sec)+'</div><div class="mesig" data-live="pill">'+sigLabel(sg,x.r)+'</div>'+
-    '<div class="mestat" data-live="mestat">'+esc(meStatus(x.sid,sec,x.r))+' · '+esc(nextSignalText(x.sid,sec,x.r))+'</div><div class="melim">'+esc(limitsLine(x.sid,x.r))+'</div></div>';
+    '<div class="mestat" data-live="mestat">'+esc(meStatus(x.sid,sec,x.r))+' · '+esc(nextSignalText(x.sid,sec,x.r))+'</div><div class="melim">'+esc(limitsLine(x.sid,x.r))+'</div>'+recoveryButtons(x)+'</div>';
 }
 document.getElementById("nowStrip").addEventListener("click",function(e){ var b=e.target.closest("[data-mefull]"); if(!b) return; var c=b.closest(".mecard"); try{ if(document.fullscreenElement) document.exitFullscreen(); else if(c.requestFullscreen) c.requestFullscreen(); }catch(err){} });
 /* who is speaking now (from the Timer) — shown on the other roles */
@@ -167,13 +201,12 @@ function renderNow(){
   if(myRoles().indexOf("timer")>=0){ el.classList.remove("on"); el.innerHTML=""; return; }
   var run=runningList(), t=now(), h="";
   var fs=document.fullscreenElement; if(fs && el.contains(fs) && run.some(function(x){return x.r.id===fs.dataset.id;})) return;
-  var mine=myNameKeys();
   run.forEach(function(x){
     var sec=timerElapsed(x.sid,x.r,t), sg=signal(x.sid,sec,x.r);
-    if(mine.indexOf(nkey(baseName(x.r.name)))>=0){ h+=meCardHTML(x,sec,sg); return; }
+    if(ownSpeech(x.r)){ h+=meCardHTML(x,sec,sg); return; }
     var add = (L.role==="ah"||L.role==="gram"||L.role==="seval"||L.role==="tteval") ? '<button class="btn sm" data-now-add="'+esc(displayName(x.r,x.i))+'">+ Add / select</button>' : '';
     h+='<div class="nowitem '+sg+'" data-sid="'+x.sid+'" data-id="'+x.r.id+'"><div class="clock" data-live="clock">'+fmt(sec)+'</div>'+
-       '<div class="nm">🎙 '+esc(displayName(x.r,x.i))+'<span>Speaking now · '+x.s.name+'</span></div><span class="pill '+(sg||"sn")+'" data-live="pill">'+sigLabel(sg,x.r)+'</span>'+add+'</div>';
+       '<div class="nm">🎙 '+esc(displayName(x.r,x.i))+'<span>Speaking now · '+x.s.name+'</span></div><span class="pill '+(sg||"sn")+'" data-live="pill">'+sigLabel(sg,x.r)+'</span>'+add+recoveryButtons(x)+'</div>';
   });
   el.innerHTML=h; el.classList.toggle("on",!!h);
 }

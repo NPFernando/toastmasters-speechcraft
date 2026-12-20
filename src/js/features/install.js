@@ -3,7 +3,7 @@ var installEvt=null;
 function isStandalone(){ try{ return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
-if(!packagedPortal && "serviceWorker" in navigator && window.isSecureContext && location.protocol!=="file:"){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+if(!packagedPortal && !wifiDesktop() && "serviceWorker" in navigator && window.isSecureContext && location.protocol!=="file:"){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
 window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); installEvt=e; updateInstallBtn(); });
 window.addEventListener("appinstalled",function(){ installEvt=null; updateInstallBtn(); showToastMsg("📲 Installed — open Speechcraft from your home screen"); });
 document.getElementById("installBtn").addEventListener("click",function(){
@@ -14,7 +14,7 @@ updateInstallBtn();
 /* a newer version on the website: offer a one-tap update (never reload by itself, e.g. while someone is being timed) */
 var updShown=false;
 function checkForUpdate(){
-  if(packagedPortal||updShown||location.protocol==="file:"||!window.fetch) return;
+  if(packagedPortal||wifiDesktop()||updShown||location.protocol==="file:"||!window.fetch) return;
   fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.text():""; }).then(function(t){
     var m=t&&t.match(new RegExp("var APP"+"_VERSION=\"(\\d[^\"]*)\"")); if(!m||m[1]===APP_VERSION) return;
     updShown=true; var el=document.createElement("div"); el.className="updbar"; el.setAttribute("role","status");

@@ -35,6 +35,9 @@ events/coordinator-events.js
 features/meeting-record.js
 features/report.js
 core/sync.js
+core/nearby.js
+core/wifi-links.js
+core/wifi.js
 start/welcome.js
 start/multi-role.js
 roles/toastmaster-order.js

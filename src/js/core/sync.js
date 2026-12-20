@@ -5,7 +5,7 @@
 var APP_ID="dijitalteam-speechcraft-v2";
 var NET={room:null,act:null,mode:null,code:"",status:"off",msg:"",info:{},peers:[],synced:false,decided:false,pushT:null,relayT:null,
   push:function(){ if(!NET.room||!NET.synced) return; clearTimeout(NET.pushT); NET.pushT=setTimeout(function(){ sendAll({t:"state",state:S}); },120); },
-  hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),name:myName(),v:APP_VERSION}); refreshPeers(); }
+  hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
 };
 function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; if(PRACTICE) m.pr=1; return m; }
 function sendAll(m){ try{ if(NET.act) NET.act.send(flags(m)); }catch(e){} }
@@ -37,14 +37,17 @@ function onlinePeople(){
 function devTag(g){ return g.devices>1?' <span class="saved">· '+g.devices+' devices</span>':''; }
 function peopleRoleNames(g){ return g.roles.map(roleName).join(" + "); }
 function refreshPeers(){
-  var t=now(), list=[{role:L.role,roles:myRoles(),name:myName(),host:NET.mode==="host",me:true}];
+  var t=now(), list=[{role:L.role,roles:myRoles(),name:L.me||myName(),host:NET.mode==="host",me:true}];
   Object.keys(NET.info).forEach(function(id){ var p=NET.info[id]; if(t-p.last<20000) list.push(p); });
   NET.peers=list; refreshHealth();
+  var offline=runningList().some(x=>timerMissing(x.r));
+  if(offline!==!!NET.timerMissing){ NET.timerMissing=offline; renderNow(); }
   /* who's connected changed: refresh the Coordinator's role-player dots */
   var osig=list.map(function(p){return nkey(p.name||"");}).sort().join("|");
   if(osig!==NET.onSig){ NET.onSig=osig; if((curView()==="role"&&(L.role==="rrm"||(L.role==="coord"&&coTab()==="setup")))||(curView()==="now"&&canEditLiveAgenda())) laterRender(); }
   if(NET.room){
     if(NET.mode==="join"&&NET.synced&&list.length===1) NET.awaitingSnapshot=true;
+    if(NET.room.wifi&&!NET.room.connected){ setStatus("wait","Reconnecting on local Wi-Fi…"); return; }
     if(NET.mode==="host" || (list.length>1 && NET.synced&&!NET.awaitingSnapshot)) setStatus("on");
     else if(list.length>1) setStatus("wait","Connected to a device. Waiting for the shared meeting data…");
     else if(NET.status!=="wait") setStatus("wait", NET.synced?"Waiting for the others to reconnect…":"Looking for meeting "+fmtCode(NET.code)+"…");
@@ -91,7 +94,7 @@ function stopNet(keep){
   if(!keep){ NET.mode=null; NET.code=""; L.conn=null; saveL(); setStatus("off"); renderAll(); }
 }
 function sendHello(pid){
-  var message={t:"hello",role:L.role,roles:myRoles(),name:myName(),v:APP_VERSION};
+  var message={t:"hello",role:L.role,roles:myRoles(),name:L.me||myName(),v:APP_VERSION};
   if(NET.synced) message.state=S;
   sendTo(pid,message);
 }
@@ -152,13 +155,13 @@ function onMsg(pid,m){
 /* Retry the initial snapshot separately from transport liveness. */
 setInterval(function(){
   if(!NET.room) return;
-  sendAll({t:"ping",role:L.role,roles:myRoles(),name:myName()});
+  sendAll({t:"ping",role:L.role,roles:myRoles(),name:L.me||myName()});
   if(NET.awaitingSnapshot) sendAll({t:"state-request"});
   probeTimerClock();
   refreshPeers();
 },5000);
 window.addEventListener("offline",function(){
-  if(NET.mode!=="join"||!NET.room) return;
+  if(NET.mode!=="join"||!NET.room||NET.room.wifi) return;
   NET.reconnecting=NET.synced;
   stopNet(true);
   setStatus("wait","Network disconnected. Reconnecting when you’re back online…");
@@ -184,11 +187,15 @@ function syncStatusLabel(){
 function renderConnBtn(){
   var b=document.getElementById("connBtn"), tx=document.getElementById("connTxt");
   b.className="conn"+(NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
-  tx.textContent=syncStatusLabel()+(NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
+  tx.textContent=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
   b.title=NET.lastSync?"Last meeting data received at "+new Date(NET.lastSync).toLocaleTimeString():syncStatusLabel();
 }
 function renderConnBox(){
   var h="", box=document.getElementById("connBox"), title=NET.mode+":"+NET.code+":"+NET.synced;
+  if(NET.room?.wifi){
+    box.innerHTML=wifiInvite()+'<div class="row"><button class="btn danger" id="leaveBtn">Leave meeting</button><button class="btn" id="connClose">Close</button></div>';
+    return;
+  }
   if(!NET.mode){
     h+='<h3>Connect devices</h3><p class="muted" style="margin-top:0">Link the Timer, Table Topics Master, Ah-Counter and Grammarian so everyone sees the same speakers, topics and results live.</p>'+
        '<div class="card" style="margin-bottom:10px"><b>Host this meeting</b><div class="saved" style="margin:4px 0 8px">Usually the Coordinator or Timer. You get a code and QR for the others.</div><button class="btn primary" id="hostBtn">Host meeting &amp; get code</button></div>'+
@@ -224,7 +231,7 @@ document.getElementById("connBox").addEventListener("click",function(e){
   var t=e.target;
   if(t.closest("#hostBtn")){ startHost(makeCode()); renderConnBox(); }
   else if(t.closest("#joinBtn")){ var c=cleanCode(document.getElementById("joinCode").value); if(c.length!==6){ alert("The code has 6 letters/numbers, e.g. K7Q-M4P."); return; } document.getElementById("connModal").classList.remove("on"); W.code=c; W.advance=!L.setup; W.auto=!!L.setup; startJoin(c); openWelcome("connect"); }
-  else if(t.closest("#leaveBtn")){ if(confirm("Leave this meeting on this device? The others stay connected, and you keep your data.")){ stopNet(false); renderConnBox(); } }
+  else if(t.closest("#leaveBtn")){ if(confirm(NET.room?.wifi?"Leave this local meeting? Your data stays on this device. A synced backup device can take over.":"Leave this meeting on this device? The others stay connected, and you keep your data.")){ stopNet(false); renderConnBox(); } }
   else if(t.closest("#copyCode,#copyLink")){
     var copyingCode=!!t.closest("#copyCode"), status=document.getElementById("connCopyStatus");
     Promise.resolve().then(function(){ return navigator.clipboard.writeText(copyingCode?fmtCode(NET.code):inviteLink(NET.code)); }).then(function(){

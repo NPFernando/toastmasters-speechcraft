@@ -8,6 +8,7 @@ function roleLink(code,role){ return inviteLink(code)+"&role="+role; }
 function qrSvg(text){ try{ var q=qrcode(0,"M"); q.addData(text); q.make(); return '<div class="qr">'+q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:"QR code"})+'</div>'; }catch(e){ return ""; } }
 /* 📱 open my role on another device: same meeting, same role, data comes across through the sync */
 function renderPhoneQR(){
+  if(NET.room?.wifi){ document.getElementById('qrBox').innerHTML=wifiInvite()+'<button class="btn" id="qrClose">Close</button>'; return; }
   var r=ROLES.find(function(x){return x.id===L.role;}), h='<h3>📱 Open '+r.name+' on another device</h3>';
   if(!NET.room){
     h+='<p class="muted">Your phone gets this role\'s data through a meeting connection. Start one now (it also lets the other roles join), then scan the code.</p><button class="btn primary big1" id="qrStart">Start meeting &amp; show QR</button>';
@@ -75,6 +76,7 @@ function wNamesHTML(){
   return h;
 }
 function connStatusHTML(){
+  if(NET.room?.wifi)return wifiInvite();
   var on=NET.status==="on", n=Math.max(onlinePeople().length,1), h='<div class="wcard" style="text-align:center"><div class="saved">'+(NET.mode==="host"?"Your meeting code — share it with the other roles":"Meeting code")+'</div><div class="code">'+fmtCode(NET.code)+'</div>';
   h+= on ? '<div class="ok">✓ '+(NET.mode==="host"?"Meeting open":"Connected")+' · '+n+' '+(n===1?'person':'people')+' online</div>' : '<div class="'+(NET.status==="err"?"connerr":"saved")+'">'+esc(NET.msg||"Connecting…")+'</div>';
   if(NET.peers.length>1) h+='<ul class="devlist" style="text-align:left">'+onlinePeople().map(function(p){ return '<li>'+peopleRoleNames(p)+(p.name?' — '+esc(p.name):'')+devTag(p)+(p.host?' <span class="saved">(host)</span>':'')+'</li>'; }).join("")+'</ul>';
@@ -101,10 +103,10 @@ function renderWelcome(){
       h+=connStatusHTML();
       h+='<div class="wfoot sticky"><button class="linkbtn" id="wLeave">'+(NET.mode==="host"?"Cancel this meeting":"Use a different code")+'</button><button class="btn primary big1" id="wNextWho"'+(NET.mode==="host"||NET.status==="on"&&NET.synced?'':' disabled')+'>Next →</button></div>';
     } else {
-      h+='<div class="wcard"><b class="t">Join a meeting</b><div class="saved" style="margin:4px 0 10px">Scan the host’s QR code with your phone camera, or type the code.</div>'+
+      h+='<div class="wcard"><b class="t">Join a meeting</b>'+wifiMenu()+'<div class="saved" style="margin:4px 0 10px">Enter a meeting code or scan the host’s QR with your camera.</div>'+
          '<div class="row"><input class="t" id="wCode" placeholder="e.g. K7Q-M4P" maxlength="9" autocomplete="off" aria-label="Meeting code" value="'+esc(W.code?fmtCode(W.code):"")+'" style="text-transform:uppercase;letter-spacing:3px;font-weight:800;font-size:20px"><button class="btn primary big1" id="wJoin">Join</button></div></div>'+
-         '<div class="wcard"><b class="t">Host a meeting</b><div class="saved" style="margin:4px 0 10px">Share a code or QR with participants.</div><button class="btn big1" id="wHost">Start meeting</button></div>'+
-         clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Encrypted direct connection · needs internet</span></div>';
+         '<div class="wcard"><b class="t">Host a meeting</b><div class="saved" style="margin:4px 0 10px">Share a code or QR with participants.</div><button class="btn big1" id="wHost">Start meeting</button>'+(packagedPortal||wifiDesktop()?'<button class="btn" id="wifiHost" style="margin:8px 0">Host on local Wi-Fi</button>':'')+'</div>'+
+         clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Standard codes need internet</span></div>';
     }
   } else {
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
@@ -140,10 +142,11 @@ function wRefreshWho(){ var t=uniq(agendaRolesFor(wName().trim()).concat(selecte
 function wFinish(){
   var sel=(W.sel||[]).slice(); if(!sel.length) return;
   var nmEl=document.getElementById("wName"), nm=W.name!=null?String(W.name).trim():(nmEl?nmEl.value.trim():"");
+  if(W.add&&L.me) nm=L.me;
   sel=uniq(sel.concat(selectedRoles(nm)));
   if(W.add){ L.roles=myRoles(); sel.forEach(function(r){ if(L.roles.indexOf(r)<0) L.roles.push(r); }); L.role=sel[0]; W.add=false; }
   else { L.roles=sel; L.role=sel[0]; }
-  if(nm){ var keep=L.role; sel.forEach(function(r){ L.role=r; if(nm!==myName()) setMyName(nm); }); L.role=keep; L.me=nm; }
+  if(nm){ var keep=L.role; sel.forEach(function(r){ L.role=r; if(nm!==myName()&&!(r==="timer"&&S.people.timer)) setMyName(nm); }); L.role=keep; L.me=nm; }
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();
 }
 var wbox=document.getElementById("wbox");
@@ -159,7 +162,7 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wNextWho")||t.closest("#wChange")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; W.step="role"; renderWelcome(); return; }
   if(t.closest("#wToJoin")||t.closest("#wToJoin2")){ if(W.add) return; W.step="connect"; renderWelcome(); return; }
   if(t.closest("#wCancel")){ W.add=false; closeWelcome(); return; }
-  if(t.closest("#wJoin")){ var code=cleanCode(document.getElementById("wCode").value); if(code.length!==6){ alert("The meeting code has 6 letters/numbers, e.g. K7Q-M4P."); return; } W.code=code; W.advance=true; startJoin(code); renderWelcome(); return; }
+  if(t.closest("#wJoin")){ var code=cleanCode(document.getElementById("wCode").value); if(nearbyCode(code))return; if(code.length!==6){ alert("The meeting code has 6 letters/numbers, e.g. K7Q-M4P."); return; } W.code=code; W.advance=true; startJoin(code); renderWelcome(); return; }
   if(t.closest("#wHost")){ startHost(makeCode()); renderWelcome(); return; }
   if(t.closest("#wRejoin")){ var lc=L.lastCode; W.code=lc; if(L.lastHost) startHost(lc); else startJoin(lc); W.auto=true; renderWelcome(); return; }
   if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }

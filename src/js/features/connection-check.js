@@ -3,9 +3,9 @@ var CC={rtt:{},sent:0,storage:null};
 function relayStatus(){ try{ var m=Trystero.getRelaySockets(), k=Object.keys(m); return {open:k.filter(function(x){return m[x]&&m[x].readyState===1;}).length,total:k.length}; }catch(e){ return {open:0,total:0}; } }
 function ccRows(){
   var rows=[], ok=function(b){return b?"ok":"no";};
-  var online=navigator.onLine!==false; rows.push([ok(online),"Internet",online?"Online":"Offline — connecting to the meeting won’t work until it’s back"]);
+  var online=navigator.onLine!==false; if(!NET.room?.wifi) rows.push([ok(online),"Internet",online?"Online":"Offline — connecting to the meeting won’t work until it’s back"]);
   if(NET.mode){
-    var rs=relayStatus(); rows.push([rs.open?"ok":"no","Connection relays",rs.open+" of "+rs.total+" reachable"+(rs.open?"":" — this network may block them; try mobile data")]);
+    var rs=relayStatus(); if(NET.room?.wifi) rows.push([NET.room.connected?"ok":"warn","Local Wi-Fi","No internet relay used"]); else rows.push([rs.open?"ok":"no","Connection relays",rs.open+" of "+rs.total+" reachable"+(rs.open?"":" — this network may block them; try mobile data")]);
     var pp=(NET.peers||[]).filter(function(p){return !p.me;});
     rows.push([pp.length?"ok":"warn","Meeting "+fmtCode(NET.code),pp.length?pp.length+" other device"+(pp.length===1?"":"s")+" connected":"No other devices yet — check the code, or that the host’s page is open"]);
     Object.keys(NET.info).forEach(function(pid){ var p=NET.info[pid], rt=CC.rtt[pid]; if(now()-p.last>20000) return;

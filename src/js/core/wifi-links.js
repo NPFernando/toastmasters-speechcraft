@@ -1,0 +1,150 @@
+/* A local Android or laptop participant keeps its own listener after receiving a snapshot.
+   Browsers dial these addresses in advance. Only the elected listener advertises. */
+function wifiLinks(initial,server,room,handlers){
+  var native=packagedPortal&&wifiNative("mesh")==="yes";
+  var local="",listening=false,advertised=false,closed=false;
+  var links=new Map(), lastBind=0, bridge=null;
+  function localSend(message){
+    if(bridge?.readyState===1)bridge.send(message);
+  }
+  function fanOut(frame){
+    if(!listening)return;
+    if(packagedPortal)wifiNative("send",frame);
+    else localSend("data:"+frame);
+  }
+  function listenLaptop(){
+    var ws=bridge=new WebSocket("ws://127.0.0.1:47603/local-room");
+    ws.onmessage=function(e){
+      if(bridge===ws&&typeof e.data==="string")event("",e.data);
+    };
+    ws.onclose=function(){
+      if(bridge!==ws||closed)return;
+      bridge=null;event("","lost");
+      if(!room.connected)setStatus("wait","Laptop hosting unavailable. Check Wi-Fi and keep just one local meeting tab open.");
+    };
+  }
+  function update(){
+    room.connected=listening||Array.from(links.values()).some(x=>x.up);
+    handlers.changed();
+  }
+  function event(ip,kind){
+    if(closed)return;
+    var link=links.get(ip);
+    if(ip&&!link)return;
+    if(kind.startsWith("data:")){
+      handlers.receive(kind.slice(5),!ip);return;
+    }
+    if(kind!=="ready"&&kind!=="lost")return;
+    var ok=kind==="ready";
+    if(link){
+      if(!ok&&!link.pending&&!link.up)return;
+      link.up=ok; link.pending=false;
+      link.next=Date.now()+Math.min(8000,800*(1+link.errors));
+      link.errors=ok?0:link.errors+1;
+    }else{
+      listening=ok;
+      advertised=false;
+    }
+    update();
+    if(ok)handlers.ready();
+  }
+  function onNative(e){
+    if(typeof e.data!=="string"||!e.data.startsWith("wifi:"))return;
+    var s=e.data.slice(5);
+    if(s.startsWith("peer:")){
+      var split=s.indexOf(":",5);
+      event(s.slice(5,split),s.slice(split+1));
+    }else event(!native&&!server?initial:"",s);
+  }
+  function dial(addr){
+    if(closed||!wifiAddress(addr)||addr===local)return;
+    var link=links.get(addr);
+    if(!link){
+      if(links.size>=6)return;
+      link={up:false,pending:false,errors:0,next:0};links.set(addr,link);
+    }
+    if(link.up||link.pending||Date.now()<link.next)return;
+    link.pending=true;link.started=Date.now();
+    if(packagedPortal){
+      wifiNative(native?"dial":"join",addr);
+    }else{
+      try{
+        var ws=link.ws=new WebSocket("ws://"+addr+":47601/room");
+        ws.onopen=()=>{if(link.ws===ws)event(addr,"ready");};
+        ws.onmessage=e=>{if(link.ws===ws&&typeof e.data==="string")event(addr,"data:"+e.data);};
+        ws.onclose=()=>{if(link.ws===ws)event(addr,"lost");};
+      }catch(e){event(addr,"lost");}
+    }
+  }
+  function advertise(on){
+    if((native||bridge)&&listening&&on!==advertised){
+      advertised=on;
+      if(native)wifiNative("advertise",on?room.label:"");
+      else localSend("advertise:"+(on?room.label:""));
+    }
+  }
+  function maintainLinks(eligible){
+    if(closed)return;
+    if(wifiDesktop()&&eligible&&!bridge&&Date.now()-lastBind>3000){
+      local=laptopAddress();
+      if(wifiAddress(local)){lastBind=Date.now();listenLaptop();}
+    }
+    if(packagedPortal&&eligible&&(native||server)){
+      var addr=wifiNative("address");
+      if(addr!==local){listening=false;advertised=false;local=addr;lastBind=0;}
+      if(!listening&&wifiAddress(local)&&Date.now()-lastBind>3000){
+        lastBind=Date.now();wifiNative("host",native?local:local+" "+room.label);
+      }
+    }
+    for(var [ip,link] of links){
+      if(link.pending&&Date.now()-link.started>8500){
+        if(link.ws)link.ws.close();
+        event(ip,"lost");
+      }
+      if(!link.up&&!link.pending)dial(ip);
+    }
+    if(room.connected&&!listening&&!Array.from(links.values()).some(x=>x.up))update();
+  }
+  function broadcast(frame){
+    fanOut(frame);
+    if(native)wifiNative("cast",frame);
+    else if(packagedPortal&&!server)wifiNative("send",frame);
+    else if(!packagedPortal)for(var link of links.values()){
+      if(link.ws?.readyState===1)link.ws.send(frame);
+    }
+  }
+  function close(){
+    closed=true;
+    window.removeEventListener("message",onNative);
+    if(packagedPortal)wifiNative("leave");
+    if(bridge)bridge.close();
+    for(var link of links.values())if(link.ws)link.ws.close();
+  }
+  if(packagedPortal)window.addEventListener("message",onNative);
+  return {tick:maintainLinks,dial:dial,advertise:advertise,broadcast:broadcast,close:close,
+    address:()=>listening?local:"",addresses:()=>Array.from(links.keys()),
+    forward:fanOut};
+}
+
+/* Epochs choose one advertiser after a partition. The IP tie-break only applies
+   to equally recent claims. Losing the network role never resets the agenda. */
+function wifiElection(initial,epoch){
+  var leader=initial,term=epoch||1,last=Date.now(),peers=new Map();
+  function observe(ip,claim,number,at){
+    if(!wifiAddress(ip)||!Number.isSafeInteger(number)||number<1)return;
+    peers.set(ip,at);
+    if(claim&&(number>term||(number===term&&ip<leader))){
+      leader=ip;term=number;
+    }
+    if(claim&&ip===leader&&number===term)last=at;
+  }
+  function poll(local,at){
+    for(var [ip,t] of peers)if(at-t>4500)peers.delete(ip);
+    if(local&&leader===local)last=at;
+    else if(local&&at-last>4500&&[local,...peers.keys()].sort()[0]===local){
+      leader=local;term++;last=at;
+    }
+    return {ip:leader,term:term};
+  }
+  return {observe:observe,poll:poll,current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
+}

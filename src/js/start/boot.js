@@ -26,7 +26,12 @@ function openMeetingInvite(){
 }
 if(!openMeetingInvite()){
   var resumeCode=L.conn&&L.conn.code;
-  if(resumeCode){
+  if(L.conn?.wifi){
+    var localHost=L.conn.mode==="host";
+    W.auto=!localHost&&!!L.setup; W.advance=!localHost&&!L.setup;
+    wifiStart(localHost,L.conn.ip,L.conn.key,L.conn.label);
+    if(!L.setup||!localHost) openWelcome("connect");
+  } else if(resumeCode){
     if(L.conn.mode==="host") startHost(resumeCode);
     else { W.auto=!!L.setup; W.advance=!L.setup; startJoin(resumeCode); }
     if(!L.setup||L.conn.mode==="join") openWelcome("connect");
