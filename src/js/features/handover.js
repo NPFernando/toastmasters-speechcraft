@@ -15,9 +15,11 @@ function closeDevices(){
   for(var p of NET.peers)if(p.device&&(!p.me||p.person))list.set(p.device,p.name||"Participant");
   return list;
 }
-function closePayload(){
-  // Names are suggestions, and simultaneous additions can arrive in either order.
-  return stable({...S,names:S.names.slice().sort()});
+function closePayload(state=S){
+  // Independent additions can arrive in either order. Compare by ID without
+  // rewriting the roster order on either device.
+  var list=state.members.list.slice().sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  return stable({...state,names:state.names.slice().sort(),members:{...state.members,list}});
 }
 function checkDevices(){
   if(!S.wrap.on)return [];

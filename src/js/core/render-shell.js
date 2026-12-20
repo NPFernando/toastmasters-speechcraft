@@ -1,5 +1,17 @@
 /* ---------- rendering: shell ---------- */
-var pendingRender=false;
+var pendingRender=false,pressedAction=null;
+// A peer update must not remove a button between pointerdown and click.
+document.addEventListener("pointerdown",function(e){
+  if(e.target.closest("#view button"))pressedAction=e.pointerId;
+},true);
+function releaseViewAction(e){
+  if(pressedAction==null||e.pointerId!=null&&pressedAction!==e.pointerId)return;
+  pressedAction=null;
+  if(pendingRender)laterRender();
+}
+window.addEventListener("pointerup",releaseViewAction,true);
+window.addEventListener("pointercancel",releaseViewAction,true);
+window.addEventListener("blur",releaseViewAction);
 function editingInApp(){ var a=document.activeElement; return a && a.matches && a.matches("input,textarea,select") && a.type!=="file" && (document.getElementById("app").contains(a)); }
 /* refresh without losing the person's place: re-focus the same field afterwards */
 var lastTyped=0;
@@ -28,6 +40,7 @@ function softRender(){ refreshOpenMeetingReport(); if(editingInApp()){ pendingRe
 document.addEventListener("focusout",function(){ if(!pendingRender) return; setTimeout(function(){ if(pendingRender && !editingInApp()){ pendingRender=false; renderAll(); } },250); });
 
 function renderAll(){
+  if(pressedAction!=null){pendingRender=true;return;}
   refreshClub();
   var focused=document.activeElement;
   var focusArea=focused?.closest("#view,#roles,#live,#nowStrip,#companion");

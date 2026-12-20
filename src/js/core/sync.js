@@ -168,7 +168,7 @@ function onMsg(pid,m){
   if(changed){ save(); softRender(); crewHint(); wake(); }
   if(first||newMeeting){ refreshPeers(); NET.hello(); }
   W.inviteRole=null;
-  if(stable(S)!==stable(remote)) sendTo(pid,{t:"state",state:S});
+  if(closePayload()!==closePayload(remote)) sendTo(pid,{t:"state",state:S});
 }
 /* Retry the initial snapshot separately from transport liveness. */
 setInterval(function(){
