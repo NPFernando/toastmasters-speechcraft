@@ -28,6 +28,7 @@ function softRender(){ refreshOpenMeetingReport(); if(editingInApp()){ pendingRe
 document.addEventListener("focusout",function(){ if(!pendingRender) return; setTimeout(function(){ if(pendingRender && !editingInApp()){ pendingRender=false; renderAll(); } },250); });
 
 function renderAll(){
+  refreshClub();
   var focused=document.activeElement;
   var focusArea=focused?.closest("#view,#roles,#live,#nowStrip,#companion");
   var controlKey=focusArea&&focused.matches("button,a[href]")?focusKey(focused):null;
@@ -37,6 +38,7 @@ function renderAll(){
   renderMeta(); renderRoles(); renderRoster();
   renderLive(); renderNow();
   var v=document.getElementById("view");
+  var clubOpen=v.querySelector(".clubSetup[open]");
   var draftPanel=v.querySelector("#draftPin")?.closest("details");
   document.body.classList.toggle("focus",inFocus());
   if(curView()!=="role") v.innerHTML=curView()==="now"?dashHTML():agendaViewHTML();
@@ -55,6 +57,7 @@ function renderAll(){
   else if(L.role==="ttm") v.innerHTML=ttmHTML();
   else if(L.role==="ah") v.innerHTML=ahHTML();
   else v.innerHTML=gramHTML();
+  if(clubOpen && v.querySelector(".clubSetup")) v.querySelector(".clubSetup").open=true;
   if(curView()==="now" || (curView()==="role" && L.role==="speaker")) v.insertAdjacentHTML("beforeend",preparedRunHTML(false));
   if(curView()==="role"){
     if(!["gram","seval","tteval"].includes(L.role)) v.insertAdjacentHTML("beforeend",draftAccessHTML());

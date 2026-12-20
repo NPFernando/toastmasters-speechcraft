@@ -1,9 +1,9 @@
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.11.7 · November 2026";
+var APP_VERSION="3.12.0 · Test build";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+
-  '<p style="margin:8px 0 4px"><b>Speechcraft Portal</b> for <b>Dijital Team Colombo</b> · Toastmasters Speechcraft</p>'+
+  '<p style="margin:8px 0 4px"><b>Speechcraft Portal</b> · '+esc(GROUP)+' · Toastmasters Speechcraft</p>'+
   '<div class="saved">Version '+APP_VERSION+'</div>'+
   '<p class="note">One page for every meeting role: Coordinator, Toastmaster, General Evaluator, Timer, Table Topics Master, Round Robin Master, Ah-Counter, Grammarian, evaluators, speakers and members. Devices connect with a 6-letter meeting code.</p>'+
   '<ul class="note" style="padding-left:18px;margin:4px 0">'+

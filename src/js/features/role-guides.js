@@ -104,7 +104,7 @@ function roleDocsHTML(id){
 function guidePageHTML(id){
   var r=roleObj(id), g=ROLE_GUIDE[id]; if(!r||!g) return "";
   var li=function(a){ return '<ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>'; };
-  return '<div class="gpage"><div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Toastmasters International"><img src="'+document.querySelector(".logo.co img").src+'" alt="Dijital Team"></div>'+
+  return '<div class="gpage"><div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speechcraft"><img src="'+clubLogo()+'" alt="Club logo"></div>'+
     '<h2>'+r.icon+' '+esc(r.name)+'</h2><div class="sub">'+esc(GROUP)+' · Speechcraft role guide</div><p class="gwhat">'+esc(g.what)+'</p>'+
     '<div class="ggrid"><div><h4>Before the meeting</h4>'+li(g.before)+'</div><div><h4>During</h4>'+li(g.during)+'</div><div><h4>After</h4>'+li(g.after)+'</div><div><h4>In the app</h4>'+li(g.app)+'</div></div>'+
     roleDocsHTML(id)+'<div class="gfoot">Open the app: '+esc(SITE_URL)+' · choose '+r.icon+' '+esc(r.name)+'</div></div>';

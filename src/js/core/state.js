@@ -51,8 +51,18 @@ function normalize(st){
 }
 function load(){
   var raw=lsGet(KEY);
-  if(raw){ try{ return normalize(JSON.parse(raw)); }catch(e){} }
-  var st=blank(), old=NS===".practice"?null:lsGet(OLDKEY);
+  if(raw){
+    try{ return normalize(JSON.parse(raw)); }
+    catch(e){
+      // Never overwrite unreadable records with a new meeting at startup.
+      if(!lsSet(KEY+".recovery."+Date.now(),raw)){
+        alert("Unable to open or copy this meeting. The original has been left in place.");
+        throw e;
+      }
+      alert("The meeting could not be opened. An unchanged recovery copy was saved on this device.");
+    }
+  }
+  var st=blank(), old=NS?null:lsGet(OLDKEY);
   if(old){ try{
     var d=JSON.parse(old);
     st.meta.week=(d.meta&&d.meta.session)||""; st.meta.date=(d.meta&&d.meta.date)||todayISO();
@@ -60,7 +70,7 @@ function load(){
     if(d.limits) st.limits=Object.assign(st.limits,d.limits);
     if(d.rows) ["tt","ps","rr"].forEach(function(k){ st.rows[k]=(d.rows[k]||[]).map(function(r,i){ return {id:String(r.id||uid()),name:r.name||"",start:r.start==null?null:r.start,end:r.end==null?null:r.end,manual:r.manual==null?null:r.manual,ord:i+1,u:1}; }); });
   }catch(e){} }
-  try{ (JSON.parse(lsGet(OLDNAMES)||"[]")||[]).forEach(function(n){ addName(st,n); }); }catch(e){}
+  try{ (JSON.parse((!NS&&lsGet(OLDNAMES))||"[]")||[]).forEach(function(n){ addName(st,n); }); }catch(e){}
   return normalize(st);
 }
 var S=load();

@@ -1,6 +1,6 @@
 /* ---------- practice meeting: a sample meeting in its own storage on this device ---------- */
 var PRACTICE=(NS===".practice");
-function practiceUrl(on){ var u=new URL(location.href); if(on) u.searchParams.set("as","practice"); else u.searchParams.delete("as"); u.hash=""; return u.toString(); }
+function practiceUrl(on){ var u=new URL(location.href); if(on){ if(/^\.club[a-z0-9]+$/.test(NS)) sessionStorage.setItem("speechcraft.return",NS.slice(1)); else if(!PRACTICE) sessionStorage.removeItem("speechcraft.return"); u.searchParams.set("as","practice"); } else { var back=sessionStorage.getItem("speechcraft.return"); if(/^club[a-z0-9]+$/.test(back||"")) u.searchParams.set("as",back); else u.searchParams.delete("as"); } u.hash=""; return u.toString(); }
 var SAMPLE_NAMES=["Amal Perera","Bhagya Silva","Chathura Fernando","Dilini Jayasinghe","Eshan Rodrigo","Fathima Rizvi","Gihan de Mel","Hiruni Wickrama","Isuru Bandara","Janani Kumar"];
 /* one-time repair: older versions could copy the practice meeting's sample data into a device's real meeting
    (typing a practice code into the normal app). Only acts when at least 8 of the 10 sample names are present together. */

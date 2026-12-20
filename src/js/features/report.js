@@ -29,7 +29,7 @@ function refreshOpenMeetingReport(){
 function buildReport(){
   var t=now(), m=S.meta, h="";
   var inc=function(k){ return L.rep[k]!==false && hasData(k); };
-  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Toastmasters International"><img src="'+document.querySelector(".logo.co img").src+'" alt="Dijital Team"></div>';
+  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speechcraft"><img src="'+clubLogo()+'" alt="Club logo"></div>';
   h+='<h2>Speechcraft Meeting Report</h2><div class="sub">'+esc(GROUP)+(m.week?' · '+esc(m.week):'')+'</div>';
   h+='<div class="mgrid"><div><span>Group</span>'+esc(GROUP)+'</div><div><span>Date</span>'+esc(fmtDate(m.date)||"—")+'</div><div><span>Week</span>'+esc(m.week||"—")+'</div><div></div>'+
      AROLES.map(function(a){ var v=asList(a.k).join(", ")||S.people[a.k]||""; return v?'<div><span>'+a.n+'</span>'+esc(v)+'</div>':''; }).join("")+'</div>';

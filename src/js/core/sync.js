@@ -128,7 +128,9 @@ function onMsg(pid,m){
   if(newMeeting){
     /* Only an already synced peer can provide the first copy. After that, the host can switch meetings. */
     if(NET.synced&&(NET.mode==="host"||!m.host)) return;
-    if(!PRACTICE) autoSaveRecord("Before joining "+fmtCode(NET.code),true);
+    if(!PRACTICE && !autoSaveRecord("Before joining "+fmtCode(NET.code),true)){
+      stopNet(false); alert("Cannot save the current meeting. Export a backup and free up space before joining."); return;
+    }
     S=remote;
     timerConflictMessage="";
     reconcileTimerTurns(S);

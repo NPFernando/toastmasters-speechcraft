@@ -6,6 +6,16 @@
 <title>Speechcraft Portal</title>
 <style>
 %%CSS%%
+.logo.co[hidden],img[src=""]{display:none!important}
+.clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
+.clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}
+.clubSetup[open]{padding-bottom:12px}
+.clubSetup input,.clubSetup select{max-width:100%;min-width:0}
+.clubSetup .f,.clubSetup .meta{min-width:0}
+#wbox .wcard button,#wbox .clubSetup button,#wbox .wfoot button{min-height:48px}
+#wbox .clubSetup button{margin:3px;overflow-wrap:anywhere}
+#wbox .wlogos:has(img.co[src=""]){display:none}
+#clubCaption,.dh-kicker{overflow-wrap:anywhere}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004165">
@@ -18,9 +28,9 @@
   <div id="practiceBar" role="status"></div>
   <header class="top">
     <div class="brand">
-      <div class="logo"><img src="%%LOGO_TM%%" alt="Toastmasters International"></div>
-      <h1>Speechcraft Portal<small>Dijital Team Colombo · every meeting role, connected by a meeting code</small></h1>
-      <div class="logo co"><img src="%%LOGO_CO%%" alt="Dijital Team"></div>
+      <div class="logo"><img src="%%LOGO_TM%%" alt="Speechcraft"></div>
+      <h1>Speechcraft Portal<small id="clubCaption">Meeting roles, together</small></h1>
+      <div class="logo co" hidden><img alt="Club logo"></div>
     </div>
     <div class="hbtns">
       <span class="saved" id="saved"></span>
@@ -68,7 +78,7 @@
   <nav class="bnav" id="bnav" aria-label="Sections"></nav>
 
   <div class="card meta">
-    <div class="f">Group<span class="fixedval">Dijital Team Colombo</span></div>
+    <div class="f">Group<span class="fixedval" id="clubGroup">Speechcraft</span></div>
     <label class="f">Speechcraft week<select class="t" id="mWeek">
       <option value="">Select week…</option>
       <option>Week 1 of 10</option><option>Week 2 of 10</option><option>Week 3 of 10</option><option>Week 4 of 10</option><option>Week 5 of 10</option>

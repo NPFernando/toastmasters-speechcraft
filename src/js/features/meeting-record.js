@@ -3,7 +3,7 @@ function addDaysISO(iso,d){ var m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
 function nextWeek(w){ var m=String(w).match(/^Week (\d+) of (\d+)$/); if(!m) return ""; return +m[1]<+m[2]?"Week "+(+m[1]+1)+" of "+m[2]:"Graduation"; }
 function bumpNum(t){ var m=String(t).match(/^(.*?)(\d+)(\D*)$/); if(!m) return t; var n=String(+m[2]+1); while(n.length<m[2].length) n="0"+n; return m[1]+n+m[3]; }
 function newMeetingCore(carry){
-  autoSaveRecord("Before new meeting");
+  if(!PRACTICE&&!autoSaveRecord("Before new meeting",true)){ alert("Could not back up this meeting. Start cancelled."); return; }
   var keep={people:S.people,peopleU:S.peopleU,limits:S.limits,fill:S.fill,members:S.members,pin:S.pin,agenda:S.agenda};
   var n=blank(); n.people=keep.people; n.peopleU=keep.peopleU; n.limits=keep.limits; n.fill=keep.fill; n.members=keep.members; n.pin=keep.pin; n.attend=S.attend; n.keys=S.keys; n.coorg=S.coorg; n.ideas=S.ideas; n.tpls=S.tpls; n.actions=clone(S.actions); n.voterPeople=clone(S.voterPeople);
   n.agenda=clone(keep.agenda); n.agenda.theme=""; n.agenda.ktopic=""; n.agenda.korg=""; ["kobjective","kintro","kmaterials","kminutes"].forEach(function(k){delete n.agenda[k];}); n.agenda.u=now();
@@ -45,6 +45,7 @@ function restoreData(data){ (function(){
     var cnt=0; SESSIONS.forEach(function(s){ cnt+=st.rows[s.id].length; });
     var when=data.savedAt?new Date(data.savedAt).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"}):"unknown date";
     if(!confirm("Restore backup saved "+when+" ("+(st.meta.week||"no week set")+", "+cnt+" timed speakers, "+st.topics.length+" topics)?\n\nThis replaces the current meeting"+(NET.mode?" on all connected devices":"")+". Saved names are merged.")) return;
+    if(!PRACTICE&&!autoSaveRecord("Before restore",true)){ alert("Could not back up this meeting. Restore cancelled."); return; }
     var names=S.names; st.mid=uid(); st.midU=now(); S=st; names.forEach(function(n){ addName(S,n); });
     lastSig={}; commit(); wake(); setSaved("Meeting record restored");
   })(); }

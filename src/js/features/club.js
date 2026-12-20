@@ -1,0 +1,114 @@
+/* Optional agenda fields use the same per-field merge clock as the meeting title. */
+var packagedPortal=typeof location!=="undefined" && location.hostname==="appassets.androidplatform.net";
+var clubIndexKey="speechcraft.clubs.v1";
+function clubLogo(){
+  var data=S.agenda.clubLogo;
+  return typeof data==="string" && data.length<32000 && /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(data) ? data : "";
+}
+function refreshClub(){
+  GROUP=String(S.agenda.clubName||"").trim()||"Speechcraft";
+  var logo=clubLogo(), box=document.querySelector(".logo.co");
+  if(box){
+    box.hidden=!logo;
+    var img=box.querySelector("img");
+    if(logo && img.getAttribute("src")!==logo) img.src=logo;
+    if(!logo) img.removeAttribute("src");
+  }
+  document.getElementById("clubCaption").textContent=S.agenda.clubName||"Meeting roles, together";
+  document.getElementById("clubGroup").textContent=GROUP;
+}
+function clubSetup(){
+  var a=S.agenda;
+  function field(key,label,max){
+    return '<label class="f">'+label+'<input class="t" data-ag="'+key+'" maxlength="'+(max||80)+'" value="'+esc(String(a[key]||""))+'"></label>';
+  }
+  return '<details class="clubSetup"><summary>Club profile &amp; meeting format</summary>'+
+    '<p class="saved">Optional. Everyone in this meeting can see these details.</p><div class="meta">'+
+    field("clubName","Club or organisation")+field("clubNumber","Club number",24)+
+    field("district","District",30)+field("division","Division",30)+field("area","Area",30)+
+    field("country","Country")+field("language","Meeting language")+
+    field("timeZone","Time zone")+
+    '<label class="f">Format<select class="t" data-ag="format">'+["In person","Online","Hybrid"].map(function(f){
+      return "<option"+(a.format===f?" selected":"")+">"+f+"</option>";
+    }).join("")+'</select></label>'+field("onlineLink","Online meeting URL",512)+
+    '</div><label class="f">Club logo (PNG or JPEG)<input class="t" type="file" accept="image/png,image/jpeg" id="clubUpload"></label>'+
+    (clubLogo()?'<button class="linkbtn" id="clubRemove">Remove logo</button>':'')+'</details>';
+}
+function clubAccess(){
+  var a=S.agenda, url=String(a.onlineLink||""), format=a.format||(url?"Online":"In person");
+  if(!a.format&&!url) return "";
+  var link="";
+  try{ if(new URL(url).protocol==="https:" && format!=="In person")
+    link=' · <a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Open online meeting</a>'; }catch(e){}
+  return '<p class="saved">'+esc(format)+(a.timeZone?" · "+esc(a.timeZone):"")+link+'</p>';
+}
+function putClubLogo(data){
+  var old=S.agenda.clubLogo;
+  S.agenda.clubLogo=data;
+  if(!lsSet(KEY,JSON.stringify(S))){
+    S.agenda.clubLogo=old;
+    alert("Storage full. The logo was not changed."); return;
+  }
+  tick(S.agenda); commit();
+  var panel=document.querySelector(".clubSetup"); if(panel) panel.open=true;
+}
+document.addEventListener("change",async function(e){
+  if(e.target.id!=="clubUpload"||!coordUnlocked()) return;
+  var file=e.target.files[0], meeting=S.mid;
+  if(!file) return;
+  try{
+    if(!/^image\/(png|jpeg)$/.test(file.type)||file.size>5242880) throw Error();
+    var image=await createImageBitmap(file), canvas=document.createElement("canvas"), data;
+    for(var size=160;size>=40;size=Math.floor(size/2)){
+      var scale=Math.min(1,size/Math.max(image.width,image.height));
+      canvas.width=Math.max(1,Math.round(image.width*scale));
+      canvas.height=Math.max(1,Math.round(image.height*scale));
+      canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+      data=canvas.toDataURL("image/png");
+      if(data.length<32000) break;
+    }
+    image.close();
+    if(data.length>=32000) throw Error();
+    if(meeting===S.mid&&coordUnlocked()) putClubLogo(data);
+  }catch(err){ alert("Choose a valid PNG or JPEG up to 5 MB."); }
+});
+function clubList(){
+  try{ return JSON.parse(lsGet(clubIndexKey)||"[]").filter(function(c){return /^club[a-z0-9]+$/.test(c.id);}); }
+  catch(e){ return []; }
+}
+function clubChooser(){
+  if(NS===".practice") return "";
+  var list=[{id:"",name:"Original workspace"}].concat(clubList());
+  return '<details class="clubSetup"><summary>My meetings</summary><p class="saved">Each club keeps its own meetings on this device. Switch clubs before joining. Use Coordinator → After for saved copies.</p>'+
+    list.map(function(c){
+      return '<button class="btn" data-club-open="'+c.id+'" '+(NS.slice(1)===c.id?"disabled":"")+'>'+esc(c.name)+(NS.slice(1)===c.id?" · current":"")+'</button>';
+    }).join(" ")+' <button class="linkbtn" id="clubAdd">+ New club workspace</button></details>';
+}
+document.addEventListener("click",function(e){
+  if(e.target.id==="clubRemove"&&coordUnlocked()) putClubLogo("");
+  var id=e.target.dataset.clubOpen;
+  if(e.target.id==="clubAdd"){
+    var name=(prompt("Name this club workspace on this device")||"").trim().slice(0,80);
+    if(!name) return;
+    id="club"+Date.now().toString(36);
+    if(!lsSet(clubIndexKey,JSON.stringify(clubList().concat({id:id,name:name})))){
+      alert("Not enough storage to add a workspace."); return;
+    }
+  }
+  if(id===undefined||!e.target.closest("#wbox")) return;
+  if(NET.room&&!confirm("Leave this connection and switch workspaces? Your meeting stays on this device.")) return;
+  var url=new URL(location.href); url.hash="";
+  if(id) url.searchParams.set("as",id); else url.searchParams.delete("as");
+  location.assign(url.href);
+});
+if(packagedPortal){
+  window.print=function(){ prompt("portal:print",""); };
+  var nativeClick=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){
+    if(!this.download||!this.href.startsWith("blob:")) return nativeClick.call(this);
+    var name=this.download;
+    fetch(this.href).then(function(r){return r.text();}).then(function(text){
+      prompt("portal:save:"+name,text);
+    }).catch(function(){alert("Could not prepare the download.");});
+  };
+}

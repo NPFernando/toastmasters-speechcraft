@@ -4,6 +4,7 @@ core/state.js
 core/merge.js
 core/field-sync.js
 core/timer-logic.js
+features/club.js
 core/render-shell.js
 roles/timer.js
 roles/timer-demo.js

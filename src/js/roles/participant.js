@@ -25,7 +25,7 @@ function memberHTML(){
   return h+'</section>';
 }
 function buildCard(name){
-  var t=now(), h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Toastmasters International"><img src="'+document.querySelector(".logo.co img").src+'" alt="Dijital Team"></div>';
+  var t=now(), h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speechcraft"><img src="'+clubLogo()+'" alt="Club logo"></div>';
   h+='<h2>Speechcraft Feedback — '+esc(name)+'</h2>'+(speechTitle(name)?'<div style="font-size:15px;margin-top:2px">Speech: <b>“'+esc(speechTitle(name))+'”</b>'+(evaluatorOf(name)?' · Evaluator: '+esc(evaluatorOf(name)):'')+'</div>':'')+'<div class="sub">'+esc(GROUP)+(S.meta.week?' · '+esc(S.meta.week):'')+' · '+esc(fmtDate(S.meta.date)||"")+'</div>';
   var tm=timesFor(name);
   h+='<h4>⏱ Times</h4>'+(tm.length?'<table><thead><tr><th>Session</th><th class="c">Time</th><th>Result</th></tr></thead><tbody>'+tm.map(function(x){ return '<tr><td>'+x.s.name+'</td><td class="c">'+fmt(x.sec)+'</td><td>'+esc(x.st.text)+'</td></tr>'; }).join("")+'</tbody></table>':'<div class="none">No timed speeches.</div>');

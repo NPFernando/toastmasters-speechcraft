@@ -27,7 +27,7 @@ function downloadICS(){
   var u=myUpcoming(); if(!u) return;
   var d=u.date.replace(/-/g,""), t=(u.start||"17:30").replace(":","")+"00", endMin=(hm2min(u.start||"17:30")||1050)+150, end=String(Math.floor(endMin/60)%24).padStart(2,"0")+String(endMin%60).padStart(2,"0")+"00";
   var body=u.parts.map(function(p){return p.t+(p.d?" — "+p.d:"");}).join("\n")+"\n\nOpen the app: "+SITE_URL;
-  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dijital Team Colombo//Speechcraft Portal//EN","BEGIN:VEVENT","UID:"+S.mid+"-"+nkey(u.name).replace(/\W+/g,"")+"@speechcraft","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
+  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Meeting tools//Speechcraft Portal//EN","BEGIN:VEVENT","UID:"+S.mid+"-"+nkey(u.name).replace(/\W+/g,"")+"@speechcraft","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
     "DTSTART:"+d+"T"+t,"DTEND:"+d+"T"+end,"SUMMARY:"+icsEsc("Speechcraft – "+u.parts.map(function(p){return p.t.split(" — ")[0];}).join(", ")),"LOCATION:"+icsEsc(u.venue),"DESCRIPTION:"+icsEsc(body),
     "BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:"+icsEsc("Speechcraft tomorrow: "+u.parts[0].t),"END:VALARM",
     "BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:"+icsEsc("Speechcraft in 1 hour"),"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");

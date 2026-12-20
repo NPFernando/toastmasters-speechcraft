@@ -2,7 +2,7 @@
 var W={step:"role",role:null,code:""};
 var ROLE_DESC={keynote:"Educational topic, objectives, introduction, materials and presentation timing",president:"Opens and closes the meeting, welcomes guests by name",saa:"Room set-up, greets members and guests, packs up",speaker:"Your speech title, time limits, result and private feedback",ge:"Calls for reports, tracks evaluations, opens voting",rrm:"Round Robin questions; queues each person on the Timer",seval:"Commend / Recommend / Commend for prepared speakers",tteval:"Commend / Recommend / Commend for Table Topics speakers",member:"Check in, vote, send notes, see your feedback card",coord:"Sets up the agenda, role players and members (PIN)",tmod:"Runs the meeting: Now / Next, on time or behind",timer:"Times every speaker and shows the signals",ttm:"Runs Table Topics and calls the speakers",ah:"Counts filler words for each speaker",gram:"Word of the Day, great phrases and slips"};
 var SITE_URL="https://npfernando.github.io/toastmasters-speechcraft/";
-function baseUrl(){ return (/^https?:/.test(location.protocol) ? location.origin+location.pathname : SITE_URL)+(NS===".practice"?"?as=practice":""); }
+function baseUrl(){ return (!packagedPortal && /^https?:/.test(location.protocol) ? location.origin+location.pathname : SITE_URL)+(NS===".practice"?"?as=practice":""); }
 function inviteLink(code){ return baseUrl()+"#join="+fmtCode(code); }
 function roleLink(code,role){ return inviteLink(code)+"&role="+role; }
 function qrSvg(text){ try{ var q=qrcode(0,"M"); q.addData(text); q.make(); return '<div class="qr">'+q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:"QR code"})+'</div>'; }catch(e){ return ""; } }
@@ -91,9 +91,9 @@ function welcomeBack0(){
 }
 function renderWelcome(){
   if(W.step==="guest"){ renderGuestWelcome(); return; }
-  var tm=document.querySelector(".logo img").src, co=document.querySelector(".logo.co img").src, who=W.step==="role";
-  var h='<div class="wlogos"><img src="'+tm+'" alt="Toastmasters International"><img class="co" src="'+co+'" alt="Dijital Team"></div>'+
-        '<h2>Speechcraft Portal</h2><p class="lead">Dijital Team Colombo'+(S.meta.week?' · '+esc(S.meta.week):'')+'</p>';
+  var tm=document.querySelector(".logo img").src, co=clubLogo(), who=W.step==="role";
+  var h='<div class="wlogos"><img src="'+tm+'" alt="Speechcraft"><img class="co" src="'+co+'" alt="Club logo"></div>'+
+        '<h2>Speechcraft Portal</h2><p class="lead">'+esc(S.agenda.clubName||"Welcome")+(S.meta.week?' · '+esc(S.meta.week):'')+'</p>';
   if(!W.add) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">① Join the meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">② Who are you?</span></div>';
   if(!who){
     if(!W.fresh) h+=welcomeBackHTML();
@@ -103,22 +103,38 @@ function renderWelcome(){
     } else {
       h+='<div class="wcard"><b class="t">Join a meeting</b><div class="saved" style="margin:4px 0 10px">Scan the host’s QR code with your phone camera, or type the code.</div>'+
          '<div class="row"><input class="t" id="wCode" placeholder="e.g. K7Q-M4P" maxlength="9" autocomplete="off" aria-label="Meeting code" value="'+esc(W.code?fmtCode(W.code):"")+'" style="text-transform:uppercase;letter-spacing:3px;font-weight:800;font-size:20px"><button class="btn primary big1" id="wJoin">Join</button></div></div>'+
-         '<div class="wcard"><b class="t">Start a new meeting</b><div class="saved" style="margin:4px 0 10px">Usually the Coordinator or Timer. You get a code and QR for the others.</div><button class="btn big1" id="wHost">Host meeting &amp; get code</button></div>'+
-         '<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Continue without connecting</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">🎓 Practice meeting</button>')+'</span><span class="saved">🔒 Encrypted direct connection · needs internet</span></div>';
+         '<div class="wcard"><b class="t">Host a meeting</b><div class="saved" style="margin:4px 0 10px">Share a code or QR with participants.</div><button class="btn big1" id="wHost">Start meeting</button></div>'+
+         clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Encrypted direct connection · needs internet</span></div>';
     }
   } else {
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
     if(W.add) h+='<div class="wcard" style="margin-bottom:8px"><b>＋ Add a role</b><div class="saved">Pick the extra role you’re doing today. Your other roles stay open.</div></div>';
     else h+=wNamesHTML();
-    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><div id="wGrid">'+roleGridHTML(today)+'</div>';
+    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
-  if(!who) h+='<div class="wlinks"><button class="linkbtn" id="wReport">💬 Report a problem or idea</button><a class="linkbtn" href="'+REPO_URL+'" target="_blank" rel="noopener">Open on GitHub ↗</a><a class="linkbtn" href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues &amp; ideas ↗</a></div>';
+  if(!who) h+='<details><summary>Help &amp; feedback</summary><div class="wlinks"><button class="linkbtn" id="wReport">💬 Report a problem or idea</button><a class="linkbtn" href="'+REPO_URL+'" target="_blank" rel="noopener">Open on GitHub ↗</a><a class="linkbtn" href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues &amp; ideas ↗</a></div></details>';
   document.getElementById("wbox").innerHTML=h;
+}
+function filterRoles(){
+  var search=document.getElementById("roleSearch");
+  if(!search) return;
+  var query=search.value.trim().toLowerCase(), count=0;
+  document.querySelectorAll("#wGrid .rolegrid").forEach(function(grid){
+    var visible=false;
+    grid.querySelectorAll("[data-wrole]").forEach(function(card){
+      var match=roleObj(card.dataset.wrole).name.toLowerCase().includes(query);
+      card.style.display=match?"":"none";
+      if(match){visible=true;count++;}
+    });
+    grid.style.display=grid.previousElementSibling.style.display=visible?"":"none";
+  });
+  var empty=document.getElementById("roleEmpty");
+  if(empty) empty.hidden=count>0;
 }
 function wRefreshWho(){ var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
   var focused=document.activeElement?.dataset.wrole;
-  g.innerHTML=roleGridHTML(t);
+  g.innerHTML=roleGridHTML(t); filterRoles();
   if(focused) g.querySelector('[data-wrole="'+focused+'"]')?.focus({preventScroll:true});
 } var tt=document.getElementById("wToday"); if(tt) tt.innerHTML=wTodayText(t); var nb=document.getElementById("wNext"); if(nb){ nb.textContent=wStartLabel(); nb.disabled=!(W.sel||[]).length; } document.querySelectorAll("[data-wname]").forEach(function(c){ c.classList.toggle("active",nkey(c.dataset.wname)===nkey(wName())); }); }
 function wFinish(){
@@ -131,7 +147,7 @@ function wFinish(){
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();
 }
 var wbox=document.getElementById("wbox");
-wbox.addEventListener("input",function(e){ if(e.target.id!=="wName") return; W.name=e.target.value; wRefreshWho(); });
+wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filterRoles(); return; } if(e.target.id!=="wName") return; W.name=e.target.value; wRefreshWho(); });
 wbox.addEventListener("click",function(e){
   var t=e.target, b;
   if(t.closest("#wPractice")){ location.href=practiceUrl(true); return; }

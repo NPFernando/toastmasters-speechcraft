@@ -9,7 +9,7 @@
 Usage:  python3 src/build.py            -> writes index.html in the repo root
         python3 src/build.py --check    -> exits 1 if index.html is out of date
 """
-import os, re, sys
+import os, re, sys, base64
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
 def read(*p): return open(os.path.join(here, *p), encoding="utf-8").read()
@@ -25,8 +25,7 @@ def ordered(folder):
 css = ordered("css"); js = ordered("js")
 html = read("index.template.html").replace("%%CSS%%", css.rstrip("\n")).replace("%%JS%%", js.rstrip("\n"))
 trystero = script_safe(read("vendor", "trystero.iife.js")).split("\n//# sourceMappingURL")[0]
-html = (html.replace("%%LOGO_TM%%", read("assets", "logo_tm.datauri.txt").strip())
-            .replace("%%LOGO_CO%%", read("assets", "logo_co.datauri.txt").strip())
+html = (html.replace("%%LOGO_TM%%", "data:image/png;base64,"+base64.b64encode(open(os.path.join(root,"icon-192.png"),"rb").read()).decode())
             .replace("%%TRYSTERO%%", trystero)
             .replace("%%QRCODE%%", script_safe(read("vendor", "qrcode.min.js"))))
 for marker in ("%%CSS%%", "%%JS%%", "%%LOGO_TM%%", "%%LOGO_CO%%", "%%TRYSTERO%%", "%%QRCODE%%"):

@@ -79,12 +79,12 @@
   });
   V.addEventListener("input",function(e){
     var t=e.target; if(L.role!=="coord"||!coordUnlocked()) return;
-    if(t.dataset.ag && t.tagName!=="SELECT" && t.type!=="date"){ S.agenda[t.dataset.ag]=t.value; agChanged(); commitQuiet(); return; }
+    if(t.dataset.ag && t.tagName!=="SELECT" && t.type!=="date"){ S.agenda[t.dataset.ag]=t.value; if(t.dataset.ag==="clubName") refreshClub(); agChanged(); commitQuiet(); return; }
     if(t.dataset.it==="text"){ var it=S.agenda.items.find(function(x){return x.id===t.closest("[data-iid]").dataset.iid;}); if(it){ it.text=t.value; agChanged(); commitQuiet(); } return; }
   });
   V.addEventListener("change",function(e){
     var t=e.target; if(L.role!=="coord"||!coordUnlocked()) return;
-    if(t.dataset.ag){ S.agenda[t.dataset.ag]=t.value; agChanged(); commitQuiet(); return; }
+    if(t.dataset.ag){ S.agenda[t.dataset.ag]=t.value; if(t.dataset.ag==="clubName") refreshClub(); agChanged(); commitQuiet(); return; }
     if(t.dataset.assign!=null){ setAssign(t.dataset.assign,t.value); return; }
     if(t.dataset.rp){ var v=t.value.trim(); if(v) S.agenda.assign[t.dataset.rp]=v; else delete S.agenda.assign[t.dataset.rp]; agChanged(); applyAgenda(); commit(); return; }
     if(t.dataset.agdur!=null){ if(agSetDur(t.closest("[data-iid]").dataset.iid,parseInt(t.value,10))){ agChanged(); commit(); } else renderAll(); return; }
