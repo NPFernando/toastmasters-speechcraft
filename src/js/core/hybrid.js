@@ -9,6 +9,7 @@ function hybridPanel(){
       '<p role="status">'+NET.hybrid.peers.size+' connected online. Local Wi-Fi stays open.</p><button id="hybridStop" class="btn">Stop online sharing</button></section>';
   }
   if(!coordUnlocked()||!isMainCoord())return "";
+  if(typeof RTCPeerConnection!=="function")return '<p role="status">Online guests need a browser with WebRTC. Local Wi-Fi stays open.</p>';
   return '<button id="hybridStart" class="btn">Invite online guests</button><p class="saved">Optional for hybrid meetings. Only this host and remote guests need internet.</p>';
 }
 function stopHybrid(){

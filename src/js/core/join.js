@@ -101,12 +101,19 @@ async function startScan(){
     var file=e.target.files[0];if(!file)return;
     e.target.value="";
     if(file.size>10000000){q.status.textContent="Choose a QR image under 10 MB.";return;}
-    var img=new Image(),url=URL.createObjectURL(file);
+    var img=new Image();
     try{
-      img.src=url;await img.decode();
+      // WebKit can fail to decode a blob URL after the file input is reset.
+      img.src=await new Promise((resolve,reject)=>{
+        var reader=new FileReader();
+        reader.onload=()=>resolve(reader.result);
+        reader.onerror=reader.onabort=()=>reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      if(scanner!==q)return;
+      await img.decode();
       if(!scanFrame(q,img,img.naturalWidth,img.naturalHeight))q.status.textContent="No meeting QR found. Use a clearer image or enter the code.";
     }catch(err){q.status.textContent="Could not open the image. Try a PNG or JPEG.";}
-    finally{URL.revokeObjectURL(url);}
   };
   document.body.appendChild(dialog);dialog.showModal();
   try{
