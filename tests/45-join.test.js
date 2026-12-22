@@ -68,6 +68,10 @@ module.exports = async browser => {
   await scanner.evaluate(()=>{Object.defineProperty(navigator,"mediaDevices",{value:undefined,configurable:true});});
   await scanner.click("#scanInvite");
   await scanner.waitForSelector("dialog:has-text('Camera unavailable')");
+  await scanner.keyboard.press("Escape");
+  await scanner.waitForSelector("dialog",{state:"hidden"});
+  T.assert.ok(await scanner.isVisible("#scanInvite"));
+  await scanner.click("#scanInvite");
   await scanner.setInputFiles('dialog input[type=file]',file);
   await host.waitForSelector("#wifiAccept");
   T.assert.equal(await scanner.innerText("#wbox .code"),await host.innerText("dialog .code"));

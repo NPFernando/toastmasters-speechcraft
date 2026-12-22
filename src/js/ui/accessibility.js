@@ -62,7 +62,8 @@ function autoLabel(root){
   dialogs.forEach(function(d){ observer.observe(d,{attributes:true,attributeFilter:["class"]}); });
   autoLabel();
   document.addEventListener("keydown",function(e){
-    if(!active) return;
+    // A native modal above the welcome/connection overlay owns Tab and Escape.
+    if(!active||document.querySelector("dialog[open]")) return;
     if(e.key==="Escape"){
       if(document.fullscreenElement) return;
       e.preventDefault(); e.stopImmediatePropagation();
