@@ -54,7 +54,10 @@ function wifiStart(host,ip,key,label){
     room.ip=result.ip;
     if(addr)host=addr===result.ip;
     NET.mode=host?"host":"join";
-    if(!host&&NET.hybrid)stopHybrid();
+    if(was!==host||old!==room.ip){
+      room.hybridApproval?.close();
+      if(!host&&NET.hybrid)stopHybrid();
+    }
     room.standby=election.standby();
     links.advertise(host);
     record();
@@ -124,6 +127,7 @@ function wifiStart(host,ip,key,label){
       }
       if(p.to&&p.to!==id)return;
       if(p.m.t==="wifi-pulse"){
+        if(!host&&p.m.host&&p.node===room.ip)room.hybridMid=p.m.sharing?S.mid:null;
         if(NET.info[p.from])NET.info[p.from].last=nowMs;
         else if(host&&heard.size<5)sendHello(p.from);
         return;
@@ -138,6 +142,8 @@ function wifiStart(host,ip,key,label){
   function linkChanged(){
     if(!active())return;
     if(!room.connected){
+      room.hybridApproval?.close();
+      if(NET.hybrid)stopHybrid();
       NET.reconnecting=NET.synced; NET.awaitingSnapshot=!host;
       setStatus("wait","Reconnecting on local Wi-Fi…");
     }
@@ -160,6 +166,7 @@ function wifiStart(host,ip,key,label){
     if(NET.synced)NET.push();
   }
   room.leave=function(){
+    room.hybridApproval?.close();
     clearInterval(watchdog);
     if(room.dialog?.open)room.dialog.close("no");
     links.close();
@@ -200,11 +207,13 @@ function wifiStart(host,ip,key,label){
     }
     if(!heard.size&&room.recover&&!room.isolated&&Date.now()-lastPeer>5500){
       room.isolated=true;
+      room.hybridApproval?.close();
+      if(NET.hybrid)stopHybrid();
       setStatus("wait","No peers reachable. Changes stay on this device while it looks for the meeting.");
     }
     if(Date.now()-lastPulse>=1000){
       lastPulse=Date.now();
-      sendAll({t:"wifi-pulse"});
+      sendAll({t:"wifi-pulse",sharing:host&&!!NET.hybrid});
       if(NET.awaitingSnapshot)sendAll({t:"state-request"});
     }
   },550);

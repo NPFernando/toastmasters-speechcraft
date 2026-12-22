@@ -4,7 +4,7 @@ const bundle = fs.readFileSync(path.join(T.ROOT,"index.html"));
 
 // Only the native sockets are simulated. All meeting, approval and election logic
 // runs in the same built portal as the APK.
-module.exports = async browser => {
+module.exports = async (browser,hybrid=false) => {
   const ips=["192.168.1.22","192.168.1.70","192.168.1.152"];
   const pages=[], listeners=new Set(), edges=ips.map(()=>new Set()), ads=new Map();
   let partition=false;
@@ -49,7 +49,8 @@ module.exports = async browser => {
     },i===2?"":ips[i]);
     await page.route("**/*",r=>r.request().isNavigationRequest()?
       r.fulfill({body:bundle,contentType:"text/html"}):r.abort());
-    await page.goto("https://appassets.androidplatform.net/");
+    if(hybrid)await require("./local-signal")(page);
+    await page.goto("https://appassets.androidplatform.net/"+(hybrid?"?relay=wss://signal.invalid/":""));
     return page;
   }
   const host=await device(0), timer=await device(1), speaker=await device(2);
@@ -73,6 +74,16 @@ module.exports = async browser => {
   await timer.fill('#view input[placeholder^="Speaker name"]',"Taylor");
   await timer.click("#qstart");
   await T.eventually(async()=>/You are speaking/.test(await speaker.innerText("#nowStrip")),"live");
+  let guest,oldCode;
+  if(hybrid){
+    host.on("dialog",d=>d.accept());
+    await host.click("#connBtn");await host.click("#hybridStart");
+    oldCode=await host.innerText("#connBox section .code");
+    await host.click("#connClose");
+    guest=await T.device(browser);
+    await T.join(guest,oldCode.replace("-",""),"Online guest",["speaker"]);
+    await T.eventually(async()=>(await T.stored(timer)).includes("Online guest"),"online guest known");
+  }
   partition=true;
   await speaker.fill("[data-sp=title]","During election");
   await speaker.press("[data-sp=title]","Tab");
@@ -83,6 +94,30 @@ module.exports = async browser => {
   await timer.click("[data-act=livestop]");
   await T.eventually(async()=>JSON.parse(await T.stored(speaker)).rows.tt[0]?.end,"stop");
   await host.fill("[data-ag=venue]","Offline venue");await host.press("[data-ag=venue]","Tab");
+  if(hybrid){
+    await host.click("#connBtn");
+    await host.waitForSelector("#hybridStop",{state:"detached",timeout:12000});
+    await host.click("#connClose");
+    await guest.fill("[data-sp=title]","Offline guest edit");
+    await guest.press("[data-sp=title]","Tab");
+    T.assert.ok(!(await T.stored(guest)).includes("During election"));
+    await timer.setViewportSize({width:375,height:740});
+    await timer.click("#connBtn");await timer.click("#hybridResume");
+    const input=timer.locator("dialog input");
+    await input.fill("9999");await input.press("Enter");
+    await timer.waitForSelector("dialog [role=alert]:not(:empty)");
+    T.assert.equal(await timer.locator("#hybridStop").count(),0);
+    T.assert.ok(await timer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await timer.keyboard.press("Escape");await timer.click("#hybridResume");
+    await input.fill("2468");await input.press("Enter");
+    const fresh=await timer.innerText("#connBox section .code");
+    T.assert.notEqual(fresh,oldCode);
+    T.assert.ok(!await timer.evaluate(()=>JSON.parse(localStorage["speechcraftMeeting.local"]).coordOK));
+    await timer.click("#connClose");
+    await guest.click("#connBtn");await guest.click("#leaveBtn");await guest.click("#joinBtn");
+    await guest.fill("#wCode",fresh.replace("-",""));await guest.click("#wJoin");
+    await T.eventually(async()=>(await T.stored(guest)).includes("During election"),"guest caught up",20000);
+  }
   partition=false;
   await T.eventually(async()=>ads.size===1&&ads.get(1)===label&&
     (await Promise.all(pages.map(T.stored))).every(text=>{
@@ -90,6 +125,20 @@ module.exports = async browser => {
       return s.mid===mid&&s.agenda.venue==="Offline venue"&&text.includes("During election")&&s.rows.tt.length===1&&s.rows.tt[0].end;
     }),"reconciled without duplicate timer rows",25000);
   await T.eventually(async()=>!(await speaker.isVisible("[data-rtab=coord]")),"deputy access ends");
+  if(hybrid){
+    await T.eventually(async()=>{
+      const s=JSON.parse(await T.stored(guest));
+      return s.mid===mid&&s.agenda.venue==="Offline venue"&&s.rows.tt.length===1&&s.rows.tt[0].end;
+    },"guest received reconciled record",20000);
+    await T.eventually(async()=>(await Promise.all([...pages,guest].map(T.stored))).every(text=>{
+      const s=JSON.parse(text);
+      return ["During election","Offline guest edit"].every(title=>s.speeches.filter(x=>x.title===title).length===1);
+    }),"both offline speeches retained once",20000);
+    await host.click("#connBtn");
+    T.assert.equal(await host.locator("#hybridStop").count(),0);
+    T.noErrors(...pages,guest);
+    return;
+  }
   // Router restart: all saved addresses become unreachable at the same time.
   const before=ips.slice();
   edges.forEach(e=>e.clear());ads.clear();listeners.clear();

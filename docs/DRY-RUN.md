@@ -82,3 +82,24 @@ meeting loads and that both devices show the same meeting code.
    unpublished content is absent there.
 4. Disconnect the phone from the network. Make a meeting change on the laptop.
    Reconnect the phone and confirm that it shows Synced and receives the change.
+
+## Hybrid host recovery in the 3.22 preview
+
+Use a practice meeting with three Wi-Fi devices and one remote guest. Keep
+the coordinator PIN private. Only the coordinator should type it, and only
+on a trusted device.
+
+1. Start online sharing and have the guest join. Confirm that the local
+   host shows a backup is ready before starting the speech.
+2. Disconnect the host from Wi-Fi. Continue timing on the remaining
+   devices. Edit a speech title locally and a different title on the
+   disconnected guest. The original host pauses sharing when it detects
+   isolation or steps down.
+3. Open the connection panel on the new host. Wi-Fi continues without
+   online approval. To reconnect guests, choose **Review online sharing**
+   and have the coordinator approve the new invitation. Cancel to stay local.
+   The replacement host needs internet access to reach remote guests.
+4. Send the new online code privately. Returning guests can leave the old
+   connection and join with the new code on the same device and profile.
+   Keep the existing meeting data. Check both titles and one timer record
+   after the original host reconnects.

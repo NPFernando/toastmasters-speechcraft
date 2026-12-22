@@ -8,8 +8,11 @@ function hybridPanel(){
       '<div class="code">'+fmtCode(NET.hybrid.code)+'</div><div style="max-width:200px;margin:auto">'+qrSvg(SITE_URL+(PRACTICE?"?as=practice":"")+"#join="+fmtCode(NET.hybrid.code))+'</div>'+
       '<p role="status">'+NET.hybrid.peers.size+' connected online. Local Wi-Fi stays open.</p><button id="hybridStop" class="btn">Stop online sharing</button></section>';
   }
-  if(!coordUnlocked()||!isMainCoord())return "";
+  if(NET.room.isolated||!NET.room.connected)return '<p role="status">Online sharing is paused until Wi-Fi reconnects.</p>';
+  var recovery=NET.room.hybridMid===S.mid;
+  if(!isMainCoord()&&(!recovery||!S.pin.hash))return "";
   if(typeof RTCPeerConnection!=="function")return '<p role="status">Online guests need a browser with WebRTC. Local Wi-Fi stays open.</p>';
+  if(recovery)return '<section class="card"><h3>Online sharing paused</h3><p>This device is hosting on Wi-Fi. The coordinator can approve a new code here. Send it privately to returning guests.</p><button class="btn" id="hybridResume">Review online sharing</button></section>';
   return '<button id="hybridStart" class="btn">Invite online guests</button><p class="saved">Optional for hybrid meetings. Only this host and remote guests need internet.</p>';
 }
 function stopHybrid(){
@@ -19,9 +22,43 @@ function stopHybrid(){
   for(var pid of h.peers)delete NET.info[pid];
   try{h.room.leave();}catch(e){}
 }
+function canShare(room){
+  return room===NET.room&&room?.wifi&&room.connected&&!room.isolated&&NET.synced&&
+    NET.mode==="host"&&!NET.hybrid&&typeof RTCPeerConnection==="function";
+}
+function reviewHybrid(){
+  var room=NET.room,mid=S.mid,hash=S.pin.hash;
+  if(!canShare(room)||room.hybridMid!==mid||room.hybridApproval||!hash)return;
+  if(isMainCoord()){startHybrid();return;}
+  // Approval applies only to this invitation. Never unlock coordinator tools here.
+  var d=room.hybridApproval=document.createElement("dialog");
+  d.style.cssText="width:min(92vw,420px);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:18px";
+  d.setAttribute("aria-labelledby","approveTitle");
+  d.innerHTML='<form><h2 id="approveTitle">Approve online sharing</h2><p>Ask the coordinator to enter their PIN on this device. Anyone with the new code can join and edit the meeting. Public signalling helps devices connect.</p>'+
+    '<label class="f">Coordinator PIN<input type="password" inputmode="numeric" autocomplete="off" required></label><p role="alert"></p>'+
+    '<div class="row"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
+  var input=d.querySelector("input"),error=d.querySelector("[role=alert]");
+  d.querySelector("[type=button]").onclick=()=>d.close();
+  d.onclose=()=>{input.value="";room.hybridApproval=null;d.remove();document.getElementById("hybridResume")?.focus();};
+  d.querySelector("form").onsubmit=async e=>{
+    e.preventDefault();
+    var check=sha("pin|"+S.pin.salt+"|"+input.value.trim());
+    input.value="";
+    var result=await check.catch(()=>null);
+    if(!d.open)return;
+    if(!canShare(room)||mid!==S.mid||hash!==S.pin.hash||room.hybridMid!==mid){d.close();return;}
+    if(result!==hash){error.textContent="PIN not accepted. Online sharing is still paused.";input.focus();return;}
+    d.close();openHybrid();
+  };
+  document.body.appendChild(d);d.showModal();
+}
 function startHybrid(){
-  if(!NET.room?.wifi||NET.mode!=="host"||NET.hybrid||!coordUnlocked()||!isMainCoord())return;
+  if(!canShare(NET.room)||!coordUnlocked()||!isMainCoord())return;
   if(!confirm("Share this meeting online? Anyone with the separate online code can join and edit the shared meeting. Public signalling helps devices connect. Keep the code private."))return;
+  openHybrid();
+}
+function openHybrid(){
+  if(!canShare(NET.room))return;
   var code=makeCode();
   while(code===NET.room.label.slice(1))code=makeCode();
   var cfg={appId:APP_ID,password:"dtc-speechcraft|"+code};
@@ -30,8 +67,12 @@ function startHybrid(){
   try{
     var room=Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase());
     var h=NET.hybrid={room,code,mid:S.mid,act:room.makeAction("m"),peers:new Set()};
+    NET.room.hybridMid=S.mid;
+    sendAll({t:"wifi-pulse",sharing:true});
     room.onPeerJoin=pid=>{
       if(NET.hybrid!==h||h.mid!==S.mid)return;
+      // A returning guest used to be reachable only through the previous host.
+      viaHost.delete(pid);
       h.peers.add(pid);sendHello(pid);renderConnBox();
     };
     room.onPeerLeave=pid=>{
@@ -42,6 +83,7 @@ function startHybrid(){
       var id=ctx?.peerId;
       if(NET.hybrid!==h||h.mid!==S.mid||!id||!m||typeof m!=="object"||!!m.pr!==PRACTICE)return;
       if(m.state&&m.state.mid!==S.mid)return;
+      viaHost.delete(id);
       h.peers.add(id);
       onMsg(id,{...m,host:false});
     };
@@ -94,5 +136,6 @@ function hybridMessage(pid,m){
 }
 document.getElementById("connBox").addEventListener("click",e=>{
   if(e.target.id==="hybridStart")startHybrid();
-  if(e.target.id==="hybridStop"){stopHybrid();refreshPeers();renderConnBox();}
+  if(e.target.id==="hybridResume")reviewHybrid();
+  if(e.target.id==="hybridStop"){stopHybrid();NET.room.hybridMid=null;sendAll({t:"wifi-pulse",sharing:false});refreshPeers();renderConnBox();}
 });
