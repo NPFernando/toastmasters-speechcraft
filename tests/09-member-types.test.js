@@ -18,13 +18,22 @@ module.exports = async (b) => {
   await P.fill("#wCode", code); await P.click("#wJoin"); await P.waitForSelector("[data-wname]", { timeout: 20000 });
   T.assert.match((await P.innerText("#wbox")).replace(/\s+/g, " "), /Toastmasters · 👋 Guests TM Nalin De Abrew ⭐ TM Kasun Perera 👋 Guest/, "start screen groups Toastmasters and guests");
   await P.click('[data-wname="SC Rashmi Maneesha"]'); await P.click("[data-wrole=member]"); await P.click("#wNext");
-  const ballot = async () => { await P.click("#openVote"); await P.waitForSelector("#voteModal.on"); const t = await P.locator("#voteBox [data-vcat]").allTextContents(); await P.click("#voteClose"); return t.join(" "); };
+  const ballot = async () => {
+    await P.click("#openVote");
+    await P.waitForSelector("#voteModal.on");
+    const t = await P.locator("#voteBox [data-vcat]").allTextContents();
+    await P.click("#voteClose");
+    await P.waitForSelector("#voteModal", { state: "hidden" });
+    return t.join(" ");
+  };
   const G = await T.device(b); await T.join(G, code, "SC Rashmi Maneesha", ["ge"]);
   await G.click('[data-vote-set="open"]');
   await T.eventually(() => P.isVisible("#openVote"), "voting open on the phone");
   const b1 = await ballot();
   T.assert.ok(/Afraa/.test(b1) && !/Nalin/.test(b1), "Toastmaster not on the ballot by default");
   await T.coTab(C, "people"); await C.check("#tmAwards");
-  await T.eventually(async () => /Nalin/.test(await ballot()), "switch puts Toastmasters on the ballot (synced)");
+  // Poll the receiving device without repeatedly opening and closing its modal.
+  await T.eventually(async () => JSON.parse(await T.stored(P)).members.tmAwards, "award switch synced");
+  T.assert.match(await ballot(), /Nalin/, "switch puts Toastmasters on the ballot");
   T.noErrors(C, P, G);
 };
