@@ -37,6 +37,8 @@ features/meeting-record.js
 features/report.js
 core/sync.js
 core/nearby.js
+core/join.js
+core/hybrid.js
 core/wifi-links.js
 core/wifi.js
 start/welcome.js

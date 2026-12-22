@@ -8,8 +8,8 @@ var NET={room:null,act:null,mode:null,code:"",status:"off",msg:"",info:{},peers:
   hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
 };
 function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; if(PRACTICE) m.pr=1; return m; }
-function sendAll(m){ try{ if(NET.act) NET.act.send(flags(m)); }catch(e){} }
-function sendTo(pid,m){ try{ if(NET.act) NET.act.send(flags(m),{target:pid}); }catch(e){} }
+function sendAll(m){ try{ meetingSend(m); }catch(e){} }
+function sendTo(pid,m){ try{ meetingSend(m,pid); }catch(e){} }
 var timerClockProbe=null;
 function probeTimerClock(){
   var active=runningList()[0], peer=active?.r.clockOwner, t=now();
@@ -90,6 +90,7 @@ function startMeeting(code,asHost){
 function startHost(code){ startMeeting(code,true); }
 function startJoin(code){ startMeeting(code,false); }
 function stopNet(keep){
+  stopHybrid();viaHost.clear();
   resetChecks();
   if(!keep) NET.reconnecting=false;
   clearTimeout(NET.relayT); clearTimeout(NET.pushT);
@@ -103,7 +104,7 @@ function sendHello(pid){
   sendTo(pid,message);
 }
 var prSwitching=false;
-function onMsg(pid,m){
+function onMsg(pid,m,relayed){
   if(!pid||!m||typeof m!=="object") return;
   /* never mix the practice meeting with real data: a real device that joins a practice code moves into practice mode; a practice device ignores a real meeting */
   if(!!m.pr!==PRACTICE){
@@ -113,6 +114,7 @@ function onMsg(pid,m){
     else if(!m.pr&&PRACTICE){ if(!prSwitching){ prSwitching=true; try{ stopNet(true); }catch(e){} alert("That code is a real meeting, not the practice meeting.\n\nTap “Leave practice” first, then join with the code."); prSwitching=false; } }
     return;
   }
+  if(!relayed&&hybridMessage(pid,m))return;
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
   if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
@@ -165,6 +167,7 @@ function onMsg(pid,m){
   NET.synced=true; NET.awaitingSnapshot=false; NET.reconnecting=false; NET.lastSync=now();
   if(L.syncedMid!==S.mid){ L.syncedMid=S.mid; saveL(); }
   probeTimerClock();
+  if(changed&&NET.hybrid)NET.push();
   if(changed){ save(); softRender(); crewHint(); wake(); }
   if(first||newMeeting){ refreshPeers(); NET.hello(); }
   W.inviteRole=null;
@@ -211,13 +214,13 @@ function renderConnBtn(){
 function renderConnBox(){
   var h="", box=document.getElementById("connBox"), title=NET.mode+":"+NET.code+":"+NET.synced;
   if(NET.room?.wifi){
-    box.innerHTML=wifiInvite()+'<div class="row"><button class="btn danger" id="leaveBtn">Leave meeting</button><button class="btn" id="connClose">Close</button></div>';
+    box.innerHTML=wifiInvite()+hybridPanel()+'<div class="row"><button class="btn danger" id="leaveBtn">Leave meeting</button><button class="btn" id="connClose">Close</button></div>';
     return;
   }
   if(!NET.mode){
     h+='<h3>Connect devices</h3><p class="muted" style="margin-top:0">Link the Timer, Table Topics Master, Ah-Counter and Grammarian so everyone sees the same speakers, topics and results live.</p>'+
        '<div class="card" style="margin-bottom:10px"><b>Host this meeting</b><div class="saved" style="margin:4px 0 8px">Usually the Coordinator or Timer. You get a code and QR for the others.</div><button class="btn primary" id="hostBtn">Host meeting &amp; get code</button></div>'+
-       '<div class="card"><b>Join a meeting</b><div class="saved" style="margin:4px 0 8px">Type the code the host gives you.</div><div class="row"><input class="t" id="joinCode" placeholder="e.g. K7Q-M4P" maxlength="9" style="text-transform:uppercase;letter-spacing:2px;font-weight:700"><button class="btn primary" id="joinBtn">Join</button></div></div>';
+       '<div class="card"><b>Join a meeting</b><p>Use a code, scan a QR or find a nearby meeting.</p><button class="btn" id="joinBtn">Join a meeting</button></div>';
   } else {
     h+='<h3>'+(NET.mode==="host"?"You're hosting this meeting":(NET.synced?"Connected to meeting":"Joining meeting"))+'</h3>';
     var live='<div role="status"><b>'+syncStatusLabel()+'</b>'+
@@ -244,11 +247,11 @@ function renderConnBox(){
   box.innerHTML=h;
   if(NET.mode) box.querySelector(".conn-devices").liveHTML=live;
 }
-document.getElementById("connBtn").addEventListener("click",function(){ renderConnBox(); document.getElementById("connModal").classList.add("on"); var j=document.getElementById("joinCode"); if(j) j.focus(); });
+document.getElementById("connBtn").addEventListener("click",function(){ renderConnBox(); document.getElementById("connModal").classList.add("on"); document.getElementById("joinBtn")?.focus(); });
 document.getElementById("connBox").addEventListener("click",function(e){
   var t=e.target;
   if(t.closest("#hostBtn")){ startHost(makeCode()); renderConnBox(); }
-  else if(t.closest("#joinBtn")){ var c=cleanCode(document.getElementById("joinCode").value); if(c.length!==6){ alert("The code has 6 letters/numbers, e.g. K7Q-M4P."); return; } document.getElementById("connModal").classList.remove("on"); W.code=c; W.advance=!L.setup; W.auto=!!L.setup; startJoin(c); openWelcome("connect"); }
+  else if(t.closest("#joinBtn")){document.getElementById("connModal").classList.remove("on");W.code="";openWelcome("connect");document.getElementById("wCode")?.focus();}
   else if(t.closest("#leaveBtn")){ if(confirm(NET.room?.wifi?"Leave this local meeting? Your data stays on this device. A synced backup device can take over.":"Leave this meeting on this device? The others stay connected, and you keep your data.")){ stopNet(false); renderConnBox(); } }
   else if(t.closest("#copyCode,#copyLink")){
     var copyingCode=!!t.closest("#copyCode"), status=document.getElementById("connCopyStatus");
@@ -258,5 +261,3 @@ document.getElementById("connBox").addEventListener("click",function(e){
   }
   else if(t.closest("#connClose")) document.getElementById("connModal").classList.remove("on");
 });
-document.getElementById("connBox").addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.id==="joinCode"){ e.preventDefault(); document.getElementById("joinBtn").click(); } });
-

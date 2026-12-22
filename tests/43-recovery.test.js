@@ -31,7 +31,7 @@ module.exports=async browser=>{
   // from the previous meeting after a different host wins an election.
   const page=await browser.newPage();
   const html=fs.readFileSync(path.join(T.ROOT,"index.html"),"utf8")
-    .replace("function onMsg(pid,m){","window.receiveTest=onMsg;function onMsg(pid,m){")
+    .replace("function onMsg(","window.receiveTest=onMsg;function onMsg(")
     .replace("function recoveryHTML(){","window.phaseCheck=()=>({NET,S,L,progPeople,summarise,histMeetings,mergeInto,shadowSync,commit,newMeetingCore,recordTimerClockOffset,timerClockTime});function recoveryHTML(){");
   await page.route("**/*",r=>r.request().isNavigationRequest()?r.fulfill({body:html,contentType:"text/html"}):r.abort());
   await page.goto("https://test.invalid/");

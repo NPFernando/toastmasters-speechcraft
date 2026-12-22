@@ -6,17 +6,10 @@ function laptopAddress(){
 }
 function wifiMenu(){
   if(!wifiAvailable())return "";
-  return '<div style="margin:8px 0">'+(packagedPortal||wifiDesktop()?
-    '<button class="btn" id="wifiFind">Find nearby meetings</button><div id="nearbyList" aria-live="polite"></div>':
-    '<p class="saved">Open the laptop launcher to find nearby meetings.</p>')+
+  return '<div style="margin:8px 0">'+
     '<details><summary style="cursor:pointer;padding:10px 0">Connect by local address</summary>'+
     '<label class="f">Host address<input class="t" id="wifiIP" placeholder="192.168.1.20" autocomplete="off" maxlength="15"></label>'+
     '<button class="btn" id="wifiJoin">Ask to join</button></details></div>';
-}
-function nearbyCode(code){
-  if(!wifiAvailable()||!code)return false;
-  for(var [ip,label] of nearbyRooms)if(label.slice(1)===code){askNearby(ip,label);return true;}
-  return false;
 }
 function askNearby(ip,label){
   if(NET.room||!wifiAddress(ip))return;
@@ -28,31 +21,32 @@ function askNearby(ip,label){
 }
 function nearbyResult(line){
   var list=document.getElementById("nearbyList");
-  if(!list||NET.mode)return;
+  if(!list||NET.mode){nearbyBusy=false;pendingCode="";return;}
   if(line==="done"){
-    nearbyBusy=false;
+    nearbyBusy=false;clearTimeout(nearbyTimeout);
     if(!nearbyRooms.size)list.textContent="No meetings found. Check that everyone is on the same Wi-Fi and the host is open.";
-    return;
+    finishLookup();return;
   }
   var [ip,label]=line.split(" ");
   if(!wifiAddress(ip)||!(/^[MP][A-Z0-9]{6}$/).test(label)||nearbyRooms.size>=32)return;
   nearbyRooms.set(ip,label);
   list.innerHTML=Array.from(nearbyRooms,function(pair){
     return '<button class="btn primary" style="margin:6px 0;width:100%" data-nearby="'+pair[0]+'">'+
-      (pair[1][0]==="P"?"Practice":"Meeting")+' · '+fmtCode(pair[1].slice(1))+' · Ask to join</button>';
+      (pair[1][0]==="P"?"Practice":"Meeting")+' · '+fmtCode(pair[1].slice(1))+' · '+pair[0]+' · Ask to join</button>';
   }).join("");
 }
+var nearbyTimeout;
 async function findNearby(){
   var list=document.getElementById("nearbyList");
   if(!list||nearbyBusy||NET.mode)return;
   nearbyBusy=true;nearbyRooms.clear();list.textContent="Looking on this Wi-Fi…";
-  setTimeout(function(){if(nearbyBusy)nearbyResult("done");nearbyBusy=false;},5500);
+  nearbyTimeout=setTimeout(function(){if(nearbyBusy)nearbyResult("done");nearbyBusy=false;},5500);
   if(packagedPortal)wifiNative("search");
   else if(wifiDesktop()){
     try{
       var response=await fetch("/nearby",{headers:{"X-Speechcraft":"nearby"},cache:"no-store"});
       (await response.json()).forEach(nearbyResult);
-    }finally{nearbyResult("done");}
+    }catch(e){joinHint("Wi-Fi discovery unavailable. Check the launcher.");}finally{nearbyResult("done");}
   }
 }
 window.addEventListener("message",function(e){

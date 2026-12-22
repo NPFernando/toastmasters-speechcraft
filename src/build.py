@@ -28,7 +28,9 @@ trystero = script_safe(read("vendor", "trystero.iife.js")).split("\n//# sourceMa
 html = (html.replace("%%LOGO_TM%%", "data:image/png;base64,"+base64.b64encode(open(os.path.join(root,"icon-192.png"),"rb").read()).decode())
             .replace("%%TRYSTERO%%", trystero)
             .replace("%%QRCODE%%", script_safe(read("vendor", "qrcode.min.js"))))
-for marker in ("%%CSS%%", "%%JS%%", "%%LOGO_TM%%", "%%LOGO_CO%%", "%%TRYSTERO%%", "%%QRCODE%%"):
+license_text=read("vendor","jsQR-LICENSE.txt")
+html=html.replace("%%QRREADER%%",script_safe("/* jsQR 1.4.0, Apache 2.0\n"+license_text+"*/\n"+read("vendor","jsQR.js")))
+for marker in ("%%QRREADER%%","%%CSS%%", "%%JS%%", "%%LOGO_TM%%", "%%LOGO_CO%%", "%%TRYSTERO%%", "%%QRCODE%%"):
     assert marker not in html, marker
 # the files share one scope: two functions with the same name would silently override each other
 dupes = [n for n, c in __import__("collections").Counter(re.findall(r"^\s*function\s+([A-Za-z_$][\w$]*)\s*\(", js, re.M)).items() if c > 1]

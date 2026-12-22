@@ -2,7 +2,7 @@
 var W={step:"role",role:null,code:""};
 var ROLE_DESC={keynote:"Educational topic, objectives, introduction, materials and presentation timing",president:"Opens and closes the meeting, welcomes guests by name",saa:"Room set-up, greets members and guests, packs up",speaker:"Your speech title, time limits, result and private feedback",ge:"Calls for reports, tracks evaluations, opens voting",rrm:"Round Robin questions; queues each person on the Timer",seval:"Commend / Recommend / Commend for prepared speakers",tteval:"Commend / Recommend / Commend for Table Topics speakers",member:"Check in, vote, send notes, see your feedback card",coord:"Sets up the agenda, role players and members (PIN)",tmod:"Runs the meeting: Now / Next, on time or behind",timer:"Times every speaker and shows the signals",ttm:"Runs Table Topics and calls the speakers",ah:"Counts filler words for each speaker",gram:"Word of the Day, great phrases and slips"};
 var SITE_URL="https://npfernando.github.io/toastmasters-speechcraft/";
-function baseUrl(){ return (!packagedPortal && /^https?:/.test(location.protocol) ? location.origin+location.pathname : SITE_URL)+(NS===".practice"?"?as=practice":""); }
+function baseUrl(){ return (!packagedPortal && !wifiDesktop() && /^https?:/.test(location.protocol) ? location.origin+location.pathname : SITE_URL)+(NS===".practice"?"?as=practice":""); }
 function inviteLink(code){ return baseUrl()+"#join="+fmtCode(code); }
 function roleLink(code,role){ return inviteLink(code)+"&role="+role; }
 function qrSvg(text){ try{ var q=qrcode(0,"M"); q.addData(text); q.make(); return '<div class="qr">'+q.createSvgTag({cellSize:4,margin:2,scalable:true,alt:"QR code"})+'</div>'; }catch(e){ return ""; } }
@@ -104,10 +104,9 @@ function renderWelcome(){
       h+=connStatusHTML();
       h+='<div class="wfoot sticky"><button class="linkbtn" id="wLeave">'+(NET.mode==="host"?"Cancel this meeting":"Use a different code")+'</button><button class="btn primary big1" id="wNextWho"'+(NET.mode==="host"||NET.status==="on"&&NET.synced?'':' disabled')+'>Next →</button></div>';
     } else {
-      h+='<div class="wcard"><b class="t">Join a meeting</b>'+wifiMenu()+'<div class="saved" style="margin:4px 0 10px">Enter a meeting code or scan the host’s QR with your camera.</div>'+
-         '<div class="row"><input class="t" id="wCode" placeholder="e.g. K7Q-M4P" maxlength="9" autocomplete="off" aria-label="Meeting code" value="'+esc(W.code?fmtCode(W.code):"")+'" style="text-transform:uppercase;letter-spacing:3px;font-weight:800;font-size:20px"><button class="btn primary big1" id="wJoin">Join</button></div></div>'+
+      h+=joinPanel()+
          '<div class="wcard"><b class="t">Host a meeting</b><div class="saved" style="margin:4px 0 10px">Share a code or QR with participants.</div><button class="btn big1" id="wHost">Start meeting</button>'+(packagedPortal||wifiDesktop()?'<button class="btn" id="wifiHost" style="margin:8px 0">Host on local Wi-Fi</button>':'')+'</div>'+
-         clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Standard codes need internet</span></div>';
+         clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Only online codes need internet</span></div>';
     }
   } else {
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
@@ -184,7 +183,7 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wNextWho")||t.closest("#wChange")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; W.step="role"; renderWelcome(); return; }
   if(t.closest("#wToJoin")||t.closest("#wToJoin2")){ if(W.add) return; W.step="connect"; renderWelcome(); return; }
   if(t.closest("#wCancel")){ W.add=false; closeWelcome(); return; }
-  if(t.closest("#wJoin")){ var code=cleanCode(document.getElementById("wCode").value); if(nearbyCode(code))return; if(code.length!==6){ alert("The meeting code has 6 letters/numbers, e.g. K7Q-M4P."); return; } W.code=code; W.advance=true; startJoin(code); renderWelcome(); return; }
+  if(t.closest("#wJoin")){lookupCode(document.getElementById("wCode").value);return;}
   if(t.closest("#wHost")){ startHost(makeCode()); renderWelcome(); return; }
   if(t.closest("#wRejoin")){ var lc=L.lastCode; W.code=lc; if(L.lastHost) startHost(lc); else startJoin(lc); W.auto=true; renderWelcome(); return; }
   if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }
