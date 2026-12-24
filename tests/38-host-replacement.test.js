@@ -59,13 +59,25 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
     return page;
   }
   const host=await device(0), timer=await device(1), speaker=await device(2);
-  await host.click("#wifiHost");await host.click("#wNextWho");
+  await host.click("#wifiHost");
+  await T.eventually(()=>ads.has(0),"host advertised");
+  const next=await host.waitForSelector("#wNextWho");
+  await next.hover();await host.mouse.down();
+  try{
+    await emit(0,"ready");
+    await host.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+    T.assert.ok(await next.evaluate(el=>el.isConnected),"Next stayed mounted during Wi-Fi readiness");
+  }finally{await host.mouse.up();}
   await T.pickWho(host,"Original",["coord"]);await T.setCoordPin(host);
   const label=ads.get(0), mid=JSON.parse(await T.stored(host)).mid;
   for(const [p,name,role] of [[timer,"Backup","timer"],[speaker,"Taylor","speaker"]]){
     if(p===speaker)await T.eventually(()=>edges[0].has(1),"reciprocal host link");
     await p.click("#wifiFind");await p.click("[data-nearby]");
-    await host.click("#wifiAccept");await T.pickWho(p,name,[role]);
+    await host.waitForSelector("#wifiAccept");
+    T.assert.equal(await p.innerText("#wbox .code"),await host.innerText("dialog .code"));
+    await host.click("#wifiAccept");
+    await T.eventually(()=>p.isVisible("#wGrid"),role+" reached role selection after approval",30000);
+    await T.pickWho(p,name,[role]);
   }
   await T.eventually(()=>edges[2].has(1),"second link ready");
   if(scenario)return scenario({host,timer,speaker,pages,mid,faults});

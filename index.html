@@ -15832,6 +15832,7 @@ function closeWelcome(){ L.view="role"; L.setup=true; saveL(); document.getEleme
 function refreshWelcome(){
   if(document.getElementById("welcome").classList.contains("on") && W.step==="guest" && !W.guestDone){ var gc=document.getElementById("gCheck"); if(gc){ var ok=NET.status==="on"&&NET.synced; gc.disabled=!ok; if(gc.nextElementSibling) gc.nextElementSibling.textContent=ok?"":(NET.msg||"Connecting to the meeting…"); } }
   if(document.getElementById("welcome").classList.contains("on") && W.step==="connect"){
+    if(W.pressing!=null){W.deferredConnection=true;return;}
     renderWelcome();
     if(W.auto && NET.synced && NET.status==="on" && (NET.peers.length>1||NET.mode==="host")){ W.auto=false; closeWelcome(); }
     else if(W.advance && NET.status==="on" && NET.synced && NET.peers.length>1){ W.advance=false; W.step="role"; renderWelcome(); }
@@ -15947,11 +15948,15 @@ function wFinish(){
 var wbox=document.getElementById("wbox");
 // Keep the original click target until a pointer gesture has completed.
 wbox.addEventListener("pointerdown",function(e){
-  if(e.target.closest("[data-wrole]"))W.pressing=e.pointerId;
+  if(e.target.closest("[data-wrole],#wNextWho"))W.pressing=e.pointerId;
 });
 function releaseRolePress(e){
   if(W.pressing==null||e.pointerId!=null&&W.pressing!==e.pointerId)return;
   W.pressing=null;
+  if(W.deferredConnection){
+    W.deferredConnection=false;
+    setTimeout(function(){if(W.step==="connect")refreshWelcome();},300);
+  }
   if(W.deferredRoles){
     W.deferredRoles=false;
     setTimeout(function(){
