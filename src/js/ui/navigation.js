@@ -170,10 +170,11 @@ function agendaMoveControls(item,index,editable,next){
       return;
     }
     var skip=event.target.closest("[data-live-skip]");
-    if(skip){ runToggleSkip(skip.dataset.liveSkip); return; }
+    if(skip){ skip.closest("details").open=false;runToggleSkip(skip.dataset.liveSkip); return; }
     if(event.target.closest("[data-copy-live-agenda]")&&canEditLiveAgenda()){ copyText(liveAgendaText()); return; }
     var button=event.target.closest("[data-live-move]");
     if(!button||button.disabled) return;
+    button.closest("details").open=false;
     var items=liveEditableItems(runItems()), id=button.dataset.liveId, after=button.dataset.liveMove==="later";
     var index=items.findIndex(function(it){return it.id===id;});
     var adjacent=button.dataset.liveMove==="next"?curItem().next:index<0?null:items[index+(after?1:-1)];

@@ -111,7 +111,11 @@ module.exports = async (browser,hybrid=false) => {
     await timer.waitForSelector("dialog [role=alert]:not(:empty)");
     T.assert.equal(await timer.locator("#hybridStop").count(),0);
     T.assert.ok(await timer.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await timer.keyboard.press("Escape");await timer.click("#hybridResume");
+    await timer.keyboard.press("Escape");
+    await timer.waitForSelector("#approveTitle",{state:"detached"});
+    await T.eventually(()=>timer.evaluate(()=>document.activeElement.id==="hybridResume"),"focus returned after cancelling approval");
+    await timer.keyboard.press("Enter");
+    await timer.waitForSelector("#approveTitle");
     await input.fill("2468");await input.press("Enter");
     const fresh=await timer.innerText("#connBox section .code");
     T.assert.notEqual(fresh,oldCode);

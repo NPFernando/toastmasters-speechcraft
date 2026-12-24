@@ -39,6 +39,9 @@ function reviewHybrid(){
     '<div class="row"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
   var input=d.querySelector("input"),error=d.querySelector("[role=alert]");
   d.querySelector("[type=button]").onclick=()=>d.close();
+  d.onkeydown=e=>{
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();d.close();}
+  };
   d.onclose=()=>{input.value="";room.hybridApproval=null;d.remove();document.getElementById("hybridResume")?.focus();};
   d.querySelector("form").onsubmit=async e=>{
     e.preventDefault();

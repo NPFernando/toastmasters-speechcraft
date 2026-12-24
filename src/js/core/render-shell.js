@@ -54,6 +54,8 @@ function renderAll(){
   renderLive(); renderNow();
   var v=document.getElementById("view");
   var crewOpen=v.querySelector("#crewPanel[open]");
+  var openActions=new Set(Array.from(v.querySelectorAll(".live-move details[open]"),
+    item=>item.closest("[data-live-item]")?.dataset.liveItem));
   var clubOpen=v.querySelector(".clubSetup[open]");
   var draftPanel=v.querySelector("#draftPin")?.closest("details");
   document.body.classList.toggle("focus",inFocus());
@@ -74,6 +76,10 @@ function renderAll(){
   else if(L.role==="ah") v.innerHTML=ahHTML();
   else v.innerHTML=gramHTML();
   if(crewOpen&&v.querySelector("#crewPanel"))v.querySelector("#crewPanel").open=true;
+  if(openActions.size)v.querySelectorAll(".live-move details").forEach(item=>{
+    var id=item.closest("[data-live-item]")?.dataset.liveItem;
+    if(id&&openActions.has(id))item.open=true;
+  });
   if(clubOpen && v.querySelector(".clubSetup")) v.querySelector(".clubSetup").open=true;
   if(curView()==="now" || (curView()==="role" && L.role==="speaker")) v.insertAdjacentHTML("beforeend",preparedRunHTML(false));
   if(curView()==="role"){
