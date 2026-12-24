@@ -4,10 +4,11 @@ const bundle = fs.readFileSync(path.join(T.ROOT,"index.html"));
 
 // Only the native sockets are simulated. All meeting, approval and election logic
 // runs in the same built portal as the APK.
-module.exports = async (browser,hybrid=false) => {
+module.exports = async (browser,hybrid=false,scenario=null) => {
   const ips=["192.168.1.22","192.168.1.70","192.168.1.152"];
   const pages=[], listeners=new Set(), edges=ips.map(()=>new Set()), ads=new Map();
   let partition=false;
+  const faults={};
   async function emit(i,event){
     await pages[i].evaluate(e=>window.postMessage("wifi:"+e,"*"),event);
   }
@@ -35,6 +36,10 @@ module.exports = async (browser,hybrid=false) => {
         if(i===1&&op==="cast"&&edges[0].has(1))await T.sleep(60);
         for(let j=0;j<pages.length;j++){
           if(i===j||(partition&&(!i||!j))) continue;
+          if(faults.offline===i||faults.offline===j)continue;
+          if(data.length>1200&&(faults.dropFrom===i||faults.dropTo===j)){
+            faults.dropped++;continue;
+          }
           if(op==="cast"&&edges[i].has(j))await emit(j,"data:"+data);
           if(op==="send"&&edges[j].has(i))await emit(j,"peer:"+ips[i]+":data:"+data);
         }
@@ -63,6 +68,7 @@ module.exports = async (browser,hybrid=false) => {
     await host.click("#wifiAccept");await T.pickWho(p,name,[role]);
   }
   await T.eventually(()=>edges[2].has(1),"second link ready");
+  if(scenario)return scenario({host,timer,speaker,pages,mid,faults});
   await host.click("#crewPanel summary");
   const deputy=host.locator('[data-cover="coord"]');
   await T.eventually(async()=>/Taylor/.test(await deputy.textContent()),"backup available");

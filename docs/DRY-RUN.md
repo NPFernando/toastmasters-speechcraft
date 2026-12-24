@@ -103,3 +103,20 @@ on a trusted device.
    connection and join with the new code on the same device and profile.
    Keep the existing meeting data. Check both titles and one timer record
    after the original host reconnects.
+
+## Live copy checks in the 3.23 preview
+
+Use three devices on the same preview version. Start a practice meeting on
+local Wi-Fi and join as coordinator, Timer and speaker. On the coordinator
+device, open the connection button and look for **3 of 3 saved and matching**.
+The check covers shared meeting data. Private drafts stay on their owners’ devices.
+
+1. Start the timer, disconnect the speaker and edit the speech title there.
+   Stop the timer on the Timer device. The coordinator should see the speaker
+   marked **Disconnected**.
+2. Return the speaker to the same Wi-Fi. Leave all three apps open. If copies
+   differ, **Catching up** appears while the app requests the host’s copy
+   and merges the changes. Check for one timing record and the edited title.
+3. If **Save failed** appears, keep that app open, export a backup and check
+   storage. **Waiting for confirmation** can also mean an older app version.
+   Matching copies can still contain conflicting edits for coordinator review.

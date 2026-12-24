@@ -132,7 +132,11 @@ function onMsg(pid,m,relayed,lateSnapshot){
   }
   if(m.t==="pingrt"){ sendTo(pid,{t:"pongrt",ts:m.ts}); return; }
   if(m.t==="pongrt"){ CC.rtt[pid]=Math.max(0,now()-(+m.ts||now())); renderCC(); return; }
-  if(m.t==="state-request"){ if(NET.synced&&(!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendTo(pid,{t:"state",state:S}); return; }
+  if(m.t==="state-request"){
+    if(m.repairMid!==undefined&&(m.repairMid!==S.mid||NET.mode!=="host"))return;
+    if(NET.synced&&(!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5))sendTo(pid,{t:"state",state:S});
+    return;
+  }
   if(m.t==="late-copy"){receiveLate(m.copy);return;}
   if(!m.state||typeof m.state.mid!=="string"||!m.state.mid||!(m.host||m.synced)) return;
   var remote; try{ remote=normalize(clone(m.state)); }catch(e){ return; }
@@ -203,6 +207,11 @@ function roleName(id){ var r=ROLES.find(function(x){return x.id===id;}); return 
 function syncStatusLabel(){
   if(!NET.mode) return "Not connected";
   if(NET.status==="err") return "Connection problem";
+  if(NET.status==="on"&&NET.synced&&!S.wrap.on&&coordUnlocked()){
+    var checks=checkDevices(true);
+    if(checks.some(d=>d.note==="Save failed"))return "Save failed";
+    if(checks.some(d=>d.note==="Catching up"))return "Catching up";
+  }
   if(NET.status==="on") return NET.mode==="host"&&NET.peers.length<2?"Hosting":"Synced";
   if(NET.synced||NET.reconnecting) return "Reconnecting";
   return NET.peers.length>1?"Waiting for meeting data":"Connecting";
@@ -219,7 +228,7 @@ function renderConnBox(){
     // Peer updates must not detach focused buttons or interrupt a tap.
     if(!box.querySelector("[data-wifi-invite]")){
       box.connectionTitle=null;
-      box.innerHTML='<div data-wifi-invite style="display:contents"></div><div data-wifi-sharing style="display:contents"></div>'+
+      box.innerHTML='<div data-wifi-invite style="display:contents"></div><div data-wifi-sharing style="display:contents"></div><div id="liveCopyPanel"></div>'+
         '<div class="row"><button class="btn danger" id="leaveBtn">Leave meeting</button><button class="btn" id="connClose">Close</button></div>';
     }
     function updatePanel(selector,html){
@@ -228,6 +237,7 @@ function renderConnBox(){
     }
     updatePanel("[data-wifi-invite]",wifiInvite());
     updatePanel("[data-wifi-sharing]",hybridPanel());
+    updatePanel("#liveCopyPanel",liveCopiesHTML());
     return;
   }
   if(!NET.mode){
@@ -241,6 +251,7 @@ function renderConnBox(){
     if(NET.status!=="on") live+='<div class="'+(NET.status==="err"?"connerr":"saved")+'">'+esc(NET.msg||"Connecting…")+'</div>';
     if(NET.peers.length){ var ppl=onlinePeople(); live+='<b>Online: '+ppl.length+' '+(ppl.length===1?'person':'people')+' on '+NET.peers.length+' device'+(NET.peers.length===1?'':'s')+'</b><ul class="devlist">'+ppl.map(function(p){ return '<li>'+peopleRoleNames(p)+(p.name?' — '+esc(p.name):'')+devTag(p)+(p.me?' <span class="saved">(you)</span>':'')+(p.host?' <span class="saved">(started the meeting)</span>':'')+'</li>'; }).join("")+'</ul>'; }
     var devices=box.querySelector(".conn-devices");
+    live+='<div id="liveCopyPanel">'+liveCopiesHTML()+'</div>';
     if(box.connectionTitle===title&&devices){
       if(devices.liveHTML!==live){ devices.innerHTML=live; devices.liveHTML=live; }
       return;
