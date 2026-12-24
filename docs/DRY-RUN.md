@@ -120,3 +120,19 @@ The check covers shared meeting data. Private drafts stay on their owners’ dev
 3. If **Save failed** appears, keep that app open, export a backup and check
    storage. **Waiting for confirmation** can also mean an older app version.
    Matching copies can still contain conflicting edits for coordinator review.
+
+## Automatic save recovery in the 3.24 preview
+
+Use an isolated practice session. Do not fill a personal device's storage to
+test this. The automated three-device test simulates a failed write.
+
+- When a save fails, keep the affected app open. Changes live in memory
+  until saved. Export an emergency meeting backup before closing or reloading.
+  Private device settings are excluded.
+- After storage becomes available the app retries automatically, starting
+  after three seconds and backing off to thirty seconds. **Retry saving**
+  requests an immediate attempt. A live connection can send edits to peers
+  even while this device still shows **Save failed**.
+- Check that the warning clears and all copies match. If the saved copy
+  changed elsewhere during the failure, the retry leaves it untouched.
+  Keep the tab open, export the unsaved version and compare the copies.

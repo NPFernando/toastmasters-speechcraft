@@ -76,11 +76,11 @@ function load(){
 var S=load();
 var L=(function(){ try{ return Object.assign({role:"timer",tab:"tt",conn:null,rep:{timer:true,ttm:true,ah:true,gram:true},ahSel:null,gramSel:null}, JSON.parse(lsGet(LKEY)||"{}")); }catch(e){ return {role:"timer",tab:"tt",conn:null,rep:{timer:true,ttm:true,ah:true,gram:true}}; } })();
 var resetting=false;
-function saveL(){ if(resetting) return; storageStatus("Device settings",lsSet(LKEY,JSON.stringify(L))); }
+function saveL(){ if(resetting) return; storageStatus("Device settings",verifiedSave(LKEY,JSON.stringify(L))); }
 function save(){
   if(resetting)return;
   if(S.wrap.on&&closeText&&closePayload()!==closeText)closeHash="";
-  var ok=lsSet(KEY,JSON.stringify(S));
+  var ok=verifiedSave(KEY,JSON.stringify(S));
   storageStatus("Meeting",ok);
   setSaved(ok?"Saved on this device":"Auto-save unavailable in this browser");
 }

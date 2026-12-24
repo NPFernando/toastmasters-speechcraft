@@ -103,30 +103,89 @@ document.addEventListener("click",function(e){
   writeVersion(k,h.value,true);
   shadowSync();commit();
 });
-var pendingHistory=new Map();
+var pendingHistory=new Map(),failedWrites=new Map(),lastSaved=new Map();
+var retryTimer=null,retryDelay=3000;
+// Keep only the original storage baseline. Each attempt serialises the
+// latest in-memory meeting, including changes received while storage was full.
+function verifiedSave(key,value){
+  var pending=failedWrites.get(key),before,written=false;
+  try{
+    before=localStorage.getItem(key);
+    if(before!==value){
+      if(pending&&pending.before!==before&&pending.unconfirmed!==before&&
+         !(pending.before===undefined&&before===null)){
+        pending.conflict=true;
+        return false;
+      }
+      if(pending)pending.conflict=false;
+      localStorage.setItem(key,value);
+      written=true;
+      if(localStorage.getItem(key)!==value)throw new Error("Save not confirmed");
+    }
+    lastSaved.set(key,value);
+    failedWrites.delete(key);
+    return true;
+  }catch(e){
+    if(!pending){
+      pending={before:before===undefined?lastSaved.get(key):before};
+      failedWrites.set(key,pending);
+    }
+    if(written)pending.unconfirmed=value;
+    return false;
+  }
+}
+function scheduleRetry(){
+  if(resetting||retryTimer!==null||!failedWrites.size)return;
+  retryTimer=setTimeout(function(){
+    retryTimer=null;
+    retryDelay=Math.min(30000,retryDelay*2);
+    retrySaves();
+  },retryDelay);
+}
+function retrySaves(){
+  if(resetting)return;
+  if(failedWrites.has(KEY))save();
+  if(failedWrites.has(LKEY))saveL();
+  for(var [key,v] of pendingHistory)saveHistory(key,v.data,v.area);
+  scheduleRetry();
+}
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden&&failedWrites.size)retrySaves();
+});
 function saveHistory(key,data,area){
-  var ok=lsSet(key,JSON.stringify(data));
+  var previous=pendingHistory.get(key);
+  var ok=verifiedSave(key,JSON.stringify(data));
   if(ok)pendingHistory.delete(key);else pendingHistory.set(key,{data,area});
   storageStatus(area,ok);
+  if(previous&&previous.area!==area)storageStatus(previous.area,true);
   return ok;
 }
 function storageStatus(area,ok){
   if(ok)recoveryFailures.delete(area);else recoveryFailures.add(area);
   var box=document.getElementById("storageAlarm");
+  if(!failedWrites.size){
+    if(retryTimer!==null)clearTimeout(retryTimer);
+    retryTimer=null;retryDelay=3000;
+  }else scheduleRetry();
   if(!recoveryFailures.size){box?.remove();return;}
   if(!box){
     box=document.createElement("section");box.id="storageAlarm";box.className="card";box.role="alert";
     box.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:10000;max-height:50vh;overflow:auto;background:white;color:#192638";
     box.innerHTML='<strong></strong><p>Keep this app open. Export the shared meeting now. Private device settings are excluded.</p><button class="btn">Export emergency backup</button> <button class="btn">Retry saving</button>';
     box.querySelector("button").onclick=()=>document.getElementById("backupBtn").click();
-    box.lastChild.onclick=()=>{
-      save();saveL();
-      for(var [k,v] of pendingHistory)saveHistory(k,v.data,v.area);
-      if(recoveryFailures.has("Recovery copy"))storageStatus("Recovery copy",autoSaveRecord("Retry",true));
-    };
+    box.lastChild.onclick=retrySaves;
     document.body.prepend(box);
   }
-  box.firstChild.textContent="Could not save on this device. "+Array.from(recoveryFailures).join(", ");
+  var blocked=Array.from(failedWrites.values()).some(x=>x.conflict);
+  var title="Could not save on this device. "+Array.from(recoveryFailures).join(", ");
+  var note=blocked?"The saved copy changed elsewhere. Keep this app open and export a backup before comparing copies.":
+    failedWrites.size?"Keep this app open. Saving will retry automatically. Export a backup before closing.":
+    "Keep this app open and export a backup before closing.";
+  note+=" Private device settings are excluded.";
+  if(box.firstChild.textContent!==title)box.firstChild.textContent=title;
+  var paragraph=box.querySelector("p");
+  if(paragraph.textContent!==note)paragraph.textContent=note;
+  box.lastChild.disabled=!failedWrites.size;
 }
 
 // A closed meeting is never merged into the active agenda.

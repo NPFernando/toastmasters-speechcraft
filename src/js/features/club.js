@@ -45,7 +45,7 @@ function clubAccess(){
 function putClubLogo(data){
   var old=S.agenda.clubLogo;
   S.agenda.clubLogo=data;
-  if(!lsSet(KEY,JSON.stringify(S))){
+  if(failedWrites.has(KEY)||!lsSet(KEY,JSON.stringify(S))){
     S.agenda.clubLogo=old;
     alert("Storage full. The logo was not changed."); return;
   }

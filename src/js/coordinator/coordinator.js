@@ -9,11 +9,14 @@ function autoSaveRecord(why,preserve,source){
   try{
     if(!preserve&&(!myRoles().includes("coord")||!meetingHasContent())) return false;
     var sig=stable(state); if(!preserve&&sig===autoLastSig) return false;
-    var list=recLoad();
+    var list=recLoad().slice();
     var data=JSON.stringify({app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:state});
     list.unshift({at:now(),why:why||"",mid:S.mid,label:(S.meta.week||"")+(S.meta.date?" · "+fmtDate(S.meta.date):"")+(S.meta.test?" · dry run":""),sig:sig.length+":"+S.mid+":"+(S.u||0),data:data});
     /* one copy per meeting for the newest moment, max 5 */
     var seen={}; list=list.filter(function(r){ var k=r.mid+"|"+r.why; if(seen[k]) return false; seen[k]=1; return true; }).slice(0,5);
+    // Keep the original pre-merge record, not a later snapshot of the live meeting.
+    if(source||why==="Before resolving edits")return saveHistory(RKEY,list,"Recovery copy");
+    if(pendingHistory.has(RKEY)||(!preserve&&failedWrites.size))return false;
     for(var tries=0;tries<5;tries++){ try{ localStorage.setItem(RKEY,JSON.stringify(list)); pendingHistory.delete(RKEY); storageStatus("Late changes",true); autoLastSig=sig; return true; }catch(e){ if(preserve||pendingHistory.has(RKEY))return false; list.pop(); if(!list.length) return false; } }
   }catch(e){}
   return false;
