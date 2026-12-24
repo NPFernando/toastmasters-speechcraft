@@ -77,8 +77,11 @@ module.exports = async (browser,hybrid=false) => {
   let guest,oldCode;
   if(hybrid){
     host.on("dialog",d=>d.accept());
-    await host.click("#connBtn");await host.click("#hybridStart");
+    await host.click("#connBtn");
+    const closeButton=await host.waitForSelector("#connClose");
+    await host.click("#hybridStart");
     oldCode=await host.innerText("#connBox section .code");
+    T.assert.ok(await closeButton.evaluate(button=>button.isConnected),"sharing update keeps Close mounted");
     await host.click("#connClose");
     guest=await T.device(browser);
     await T.join(guest,oldCode.replace("-",""),"Online guest",["speaker"]);

@@ -214,7 +214,18 @@ function renderConnBtn(){
 function renderConnBox(){
   var h="", box=document.getElementById("connBox"), title=NET.mode+":"+NET.code+":"+NET.synced;
   if(NET.room?.wifi){
-    box.innerHTML=wifiInvite()+hybridPanel()+'<div class="row"><button class="btn danger" id="leaveBtn">Leave meeting</button><button class="btn" id="connClose">Close</button></div>';
+    // Peer updates must not detach focused buttons or interrupt a tap.
+    if(!box.querySelector("[data-wifi-invite]")){
+      box.connectionTitle=null;
+      box.innerHTML='<div data-wifi-invite style="display:contents"></div><div data-wifi-sharing style="display:contents"></div>'+
+        '<div class="row"><button class="btn danger" id="leaveBtn">Leave meeting</button><button class="btn" id="connClose">Close</button></div>';
+    }
+    function updatePanel(selector,html){
+      var panel=box.querySelector(selector);
+      if(panel.lastHTML!==html){panel.innerHTML=html;panel.lastHTML=html;}
+    }
+    updatePanel("[data-wifi-invite]",wifiInvite());
+    updatePanel("[data-wifi-sharing]",hybridPanel());
     return;
   }
   if(!NET.mode){
