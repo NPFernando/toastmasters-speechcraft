@@ -32,6 +32,9 @@ jobs:
   webkit:
     name: Same tests in Safari's engine (iPhone)
     runs-on: ubuntu-22.04
+    # Playwright v1.53.0-noble matches tests/package.json and includes WebKit
+    # and its system libraries, avoiding an apt install on each runner.
+    container: mcr.microsoft.com/playwright@sha256:c30040b375c6daebbc1997818ea5889e74a26916c7837e0354cfa1de30fafbed
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
@@ -42,7 +45,7 @@ jobs:
         working-directory: tests
         run: |
           npm install --no-audit --no-fund
-          npx playwright install --with-deps webkit
+          node -e "require('fs').accessSync(require('playwright').webkit.executablePath())"
       - name: Run tests in WebKit
         working-directory: tests
         env:
