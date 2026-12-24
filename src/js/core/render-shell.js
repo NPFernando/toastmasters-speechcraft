@@ -3,7 +3,7 @@ var pendingRender=false,pressedAction=null;
 // A peer update must not remove a button between pointerdown and click.
 document.addEventListener("pointerdown",function(e){
   // Native drag-and-drop can consume pointerup (especially in WebKit).
-  if(e.target.closest("#view button")&&!e.target.closest('[draggable="true"]'))pressedAction=e.pointerId;
+  if(e.target.closest("#view button, #live button")&&!e.target.closest('[draggable="true"]'))pressedAction=e.pointerId;
 },true);
 function releaseViewAction(e){
   if(pressedAction==null||e.pointerId!=null&&pressedAction!==e.pointerId)return;

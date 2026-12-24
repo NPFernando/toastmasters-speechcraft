@@ -100,8 +100,18 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
   await T.eventually(()=>ads.get(1)===label,"backup promoted",12000);
   await speaker.waitForSelector("[data-rtab=coord]",{timeout:12000});
   T.assert.ok(await timer.isVisible("[data-act=livestop]"));
-  await timer.click("[data-act=livestop]");
-  await T.eventually(async()=>JSON.parse(await T.stored(speaker)).rows.tt[0]?.end,"stop");
+  // The live strip is outside #view. A peer edit must not replace the
+  // pressed button before the user's pointer comes up.
+  const stop=await timer.waitForSelector("[data-act=livestop]");
+  await stop.hover();await timer.mouse.down();
+  try{
+    await speaker.fill("[data-sp=title]","During election · updated");
+    await speaker.press("[data-sp=title]","Tab");
+    await T.eventually(async()=>(await T.stored(timer)).includes("During election · updated"),"edit during press");
+    T.assert.ok(await stop.evaluate(el=>el.isConnected),"Stop stayed mounted during sync");
+  }finally{await timer.mouse.up();}
+  await T.eventually(async()=>JSON.parse(await T.stored(timer)).rows.tt[0]?.end,"Timer saved stop locally");
+  await T.eventually(async()=>JSON.parse(await T.stored(speaker)).rows.tt[0]?.end,"speaker received stop");
   await host.fill("[data-ag=venue]","Offline venue");await host.press("[data-ag=venue]","Tab");
   if(hybrid){
     await host.click("#connBtn");
@@ -145,7 +155,7 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
     },"guest received reconciled record",20000);
     await T.eventually(async()=>(await Promise.all([...pages,guest].map(T.stored))).every(text=>{
       const s=JSON.parse(text);
-      return ["During election","Offline guest edit"].every(title=>s.speeches.filter(x=>x.title===title).length===1);
+      return ["During election · updated","Offline guest edit"].every(title=>s.speeches.filter(x=>x.title===title).length===1);
     }),"both offline speeches retained once",20000);
     await host.click("#connBtn");
     T.assert.equal(await host.locator("#hybridStop").count(),0);
