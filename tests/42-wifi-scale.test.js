@@ -26,6 +26,8 @@ module.exports=async()=>{
       if(op==="hangup")n.links.delete(data);
       if(op==="leave"){net.delete(n.addr);ads.delete(n);n.links.clear();}
       if(!n.active)return "";
+      if(n.hold&&op==="send"&&data.length>1200){n.hold.push(data);return "";}
+      if(n.hold&&op==="cast"&&data.length>1200)return "";
       if(op==="cast")for(const dest of n.links.values())if(dest.active){packets++;emit(dest,"data:"+data);}
       if(op==="send")for(const dest of nodes)if(dest.active&&dest.links.has(n.addr)){
         packets++;emit(dest,"peer:"+n.addr+":data:"+data);
@@ -48,6 +50,7 @@ module.exports=async()=>{
       refreshPeers:noop,setStatus:noop,sendHello:noop,sendAll,
       onMsg(pid,m){NET.info[pid]={last:Date.now()};NET.awaitingSnapshot=false;
         if(m.t==="who"&&NET.mode==="host")NET.push();
+        if(m.t==="state"&&m.state.probe){n.probes=(n.probes||0)+1;return;}
         if(m.t==="state")for(const row of m.state.rows){
           n.seen.add(row.id);
           if(!S.rows.some(r=>r.id===row.id))S.rows.push(row);
@@ -59,7 +62,20 @@ module.exports=async()=>{
   }
   const pulse=(n,id)=>{n.ctx.S.rows.push({id,end:45000});n.ctx.NET.push();};
   try{
-    for(let i=0;i<50;i++){add(i);await T.sleep(55);}
+    const a=add(0),b=add(1);
+    await T.eventually(()=>b.links.has(a.addr),"two listeners connected");
+    a.hold=[];
+    a.ctx.sendAll({t:"state",state:{mid:"only",probe:"x".repeat(1500)}});
+    a.ctx.sendAll({t:"wifi-pulse"});
+    await T.eventually(()=>a.hold.length>0,"snapshot held");
+    await T.sleep(250);
+    const [late]=a.hold;
+    delete a.hold;
+    for(let i=0;i<2;i++)emit(b,"peer:"+a.addr+":data:"+late);
+    await T.eventually(()=>b.probes===1,"late snapshot after newer pulse",2500);
+    await T.sleep(200);
+    T.assert.equal(b.probes,1,"duplicate frame ignored");
+    for(let i=2;i<50;i++){add(i);await T.sleep(55);}
     await T.eventually(()=>nodes.slice(1).every(n=>n.links.has(nodes[0].addr)),"50 joins",15000);
     pulse(nodes[49],"first");
     await T.eventually(()=>nodes.slice(0,49).every(n=>n.seen.has("first")),"speaker stop to all",20000);

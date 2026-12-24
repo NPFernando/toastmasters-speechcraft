@@ -14757,7 +14757,7 @@ function sendHello(pid){
   sendTo(pid,message);
 }
 var prSwitching=false;
-function onMsg(pid,m,relayed){
+function onMsg(pid,m,relayed,lateSnapshot){
   if(!pid||!m||typeof m!=="object") return;
   /* never mix the practice meeting with real data: a real device that joins a practice code moves into practice mode; a practice device ignores a real meeting */
   if(!!m.pr!==PRACTICE){
@@ -14770,7 +14770,9 @@ function onMsg(pid,m,relayed){
   if(!relayed&&hybridMessage(pid,m))return;
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
-  if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
+  if(lateSnapshot){
+    if(!NET.synced||m.t!=="state"||m.state?.mid!==S.mid)return;
+  } else if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
     refreshPeers();
@@ -15605,6 +15607,22 @@ function wifiStart(host,ip,key,label){
       wire(btoa(encoded));
     }).catch(function(){if(active())setStatus("err","Could not send the local update.");});
   }
+  // Different routes can deliver a heartbeat before an earlier snapshot.
+  // Track receipt and forwarding independently. Only same-meeting snapshots
+  // may fill a gap. Delayed control messages cannot change the election.
+  function acceptSequence(history,sender,p){
+    var entry=history.get(sender);
+    if(!entry){
+      if(history.size>=256)history.delete(history.keys().next().value);
+      history.set(sender,entry={high:0,received:[]});
+    }
+    var late=p.seq<=entry.high;
+    if(p.seq<1||p.seq<=entry.high-64||entry.received[p.seq%64]===p.seq)return 0;
+    if(late&&(!NET.synced||p.m.t!=="state"||p.m.state?.mid!==S.mid))return 0;
+    entry.received[p.seq%64]=p.seq;
+    entry.high=Math.max(p.seq,entry.high);
+    return late?2:1;
+  }
   function receive(frame,inbound){
     if(!room.connected||frame.length>4194304)return;
     if(host&&inbound&&frame.startsWith("ask:")){
@@ -15631,14 +15649,13 @@ function wifiStart(host,ip,key,label){
       var sender=p.from+"|"+p.session;
       // An outbound copy may arrive first. Still fan out the first inbound
       // copy to clients that have not yet discovered the other listener.
-      if(inbound&&p.seq>(forwarded.get(sender)||0)){
-        if(forwarded.size>256)forwarded.delete(forwarded.keys().next().value);
-        forwarded.set(sender,p.seq);
-        links.forward(frame);
+      if(inbound&&acceptSequence(forwarded,sender,p))links.forward(frame);
+      var order=acceptSequence(seen,sender,p);
+      if(!order)return;
+      if(order===2){
+        if(!p.to||p.to===id)onMsg(p.from,{...p.m,host:false},false,true);
+        return;
       }
-      if(p.seq<=(seen.get(sender)||0))return;
-      if(seen.size>256)seen.delete(seen.keys().next().value);
-      seen.set(sender,p.seq);
       var nowMs=Date.now();
       if(room.isolated){room.isolated=false;refreshPeers();}
       heard.set(p.from,nowMs);lastPeer=nowMs;

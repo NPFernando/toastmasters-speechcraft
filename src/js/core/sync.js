@@ -104,7 +104,7 @@ function sendHello(pid){
   sendTo(pid,message);
 }
 var prSwitching=false;
-function onMsg(pid,m,relayed){
+function onMsg(pid,m,relayed,lateSnapshot){
   if(!pid||!m||typeof m!=="object") return;
   /* never mix the practice meeting with real data: a real device that joins a practice code moves into practice mode; a practice device ignores a real meeting */
   if(!!m.pr!==PRACTICE){
@@ -117,7 +117,9 @@ function onMsg(pid,m,relayed){
   if(!relayed&&hybridMessage(pid,m))return;
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
-  if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
+  if(lateSnapshot){
+    if(!NET.synced||m.t!=="state"||m.state?.mid!==S.mid)return;
+  } else if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
     refreshPeers();
