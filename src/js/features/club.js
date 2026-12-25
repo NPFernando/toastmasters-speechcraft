@@ -5,8 +5,32 @@ function clubLogo(){
   var data=S.agenda.clubLogo;
   return typeof data==="string" && data.length<32000 && /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(data) ? data : "";
 }
+// Absence of a type is valid in existing records. Never write defaults on load.
+var meetingTypes={club:"Toastmasters club meeting",speechcraft:"Speechcraft session",workshop:"Workshop"};
+function meetingKind(){
+  var key=S.agenda.meetingType;
+  if(key==="general")return "";
+  return Object.prototype.hasOwnProperty.call(meetingTypes,key)?key:(S.meta.week?"speechcraft":"");
+}
+function meetingWeek(){
+  var kind=meetingKind();
+  return !kind||kind==="speechcraft"?S.meta.week:"";
+}
+function meetingLabel(){ return meetingTypes[meetingKind()]||"Meeting"; }
+function typePicker(attr){
+  return '<label class="f">Meeting type<select class="t" '+attr+'>'+
+    '<option value="general">General meeting</option>'+Object.keys(meetingTypes).map(function(key){
+      return '<option value="'+key+'"'+(meetingKind()===key?' selected':'')+'>'+meetingTypes[key]+'</option>';
+    }).join("")+'</select></label>';
+}
 function refreshClub(){
-  GROUP=String(S.agenda.clubName||"").trim()||"Speechcraft";
+  var kind=meetingKind(), week=document.getElementById("mWeek");
+  document.getElementById("weekLabel").textContent=kind==="speechcraft"?"Speechcraft week":"Week (optional)";
+  week.parentElement.hidden=!!kind && kind!=="speechcraft";
+  KINDS.sc.n=kind==="speechcraft"?"Speechcrafter":"Participant";
+  KINDS.sc.p=kind==="speechcraft"?"Speechcrafters":"Participants";
+
+  GROUP=String(S.agenda.clubName||"").trim()||meetingLabel();
   var logo=clubLogo(), box=document.querySelector(".logo.co");
   if(box){
     box.hidden=!logo;
@@ -14,7 +38,7 @@ function refreshClub(){
     if(logo && img.getAttribute("src")!==logo) img.src=logo;
     if(!logo) img.removeAttribute("src");
   }
-  document.getElementById("clubCaption").textContent=S.agenda.clubName||"Meeting roles, together";
+  document.getElementById("clubCaption").textContent=S.agenda.clubName||"Fernando Family Labs";
   document.getElementById("clubGroup").textContent=GROUP;
 }
 function clubSetup(){
@@ -22,16 +46,16 @@ function clubSetup(){
   function field(key,label,max){
     return '<label class="f">'+label+'<input class="t" data-ag="'+key+'" maxlength="'+(max||80)+'" value="'+esc(String(a[key]||""))+'"></label>';
   }
-  return '<details class="clubSetup"><summary>Club profile &amp; meeting format</summary>'+
+  return '<details class="clubSetup"><summary>Meeting type, format &amp; group</summary>'+
     '<p class="saved">Optional. Everyone in this meeting can see these details.</p><div class="meta">'+
-    field("clubName","Club or organisation")+field("clubNumber","Club number",24)+
+    typePicker('data-ag="meetingType"')+field("clubName","Club, group or organisation")+field("clubNumber","Club number",24)+
     field("district","District",30)+field("division","Division",30)+field("area","Area",30)+
     field("country","Country")+field("language","Meeting language")+
     field("timeZone","Time zone")+
     '<label class="f">Format<select class="t" data-ag="format">'+["In person","Online","Hybrid"].map(function(f){
       return "<option"+(a.format===f?" selected":"")+">"+f+"</option>";
     }).join("")+'</select></label>'+field("onlineLink","Online meeting URL",512)+
-    '</div><label class="f">Club logo (PNG or JPEG)<input class="t" type="file" accept="image/png,image/jpeg" id="clubUpload"></label>'+
+    '</div><label class="f">Group logo (PNG or JPEG)<input class="t" type="file" accept="image/png,image/jpeg" id="clubUpload"></label>'+
     (clubLogo()?'<button class="linkbtn" id="clubRemove">Remove logo</button>':'')+'</details>';
 }
 function clubAccess(){
@@ -79,10 +103,10 @@ function clubList(){
 function clubChooser(){
   if(NS===".practice") return "";
   var list=[{id:"",name:"Original workspace"}].concat(clubList());
-  return '<details class="clubSetup"><summary>My meetings</summary><p class="saved">Each club keeps its own meetings on this device. Switch clubs before joining. Use Coordinator → After for saved copies.</p>'+
+  return '<details class="clubSetup"><summary>My meetings</summary><p class="saved">Each group keeps its own meetings on this device. Switch groups before joining. Use Coordinator → After for saved copies.</p>'+
     list.map(function(c){
       return '<button class="btn" data-club-open="'+c.id+'" '+(NS.slice(1)===c.id?"disabled":"")+'>'+esc(c.name)+(NS.slice(1)===c.id?" · current":"")+'</button>';
-    }).join(" ")+' <button class="linkbtn" id="clubAdd">+ New club workspace</button></details>';
+    }).join(" ")+' <button class="linkbtn" id="clubAdd">+ New group workspace</button></details>';
 }
 document.addEventListener("click",function(e){
   if(e.target.id==="clubRemove"&&coordUnlocked()) putClubLogo("");

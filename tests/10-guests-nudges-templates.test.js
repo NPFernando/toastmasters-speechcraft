@@ -3,6 +3,7 @@ const fs = require("fs");
 const T = require("./lib");
 module.exports = async (b) => {
   const C = await T.device(b);
+  await C.selectOption("#startType","speechcraft");
   const code = await T.host(C, "Naveen", ["coord"]);
   await T.setCoordPin(C);
   await T.addMembers(C, ["SC Laurel Senanayake", "SC Rashmi Maneesha", "SC Nimega Dilshara"]);
@@ -28,7 +29,7 @@ module.exports = async (b) => {
   await T.eventually(async () => /Prepared speech — “My first job”[\s\S]*Evaluator: SC Rashmi Maneesha/.test(await L.innerText("#view .upc")), "speaker reminder with title and evaluator");
   const [dl] = await Promise.all([L.waitForEvent("download"), L.click("[data-ics]")]);
   const ics = fs.readFileSync(await dl.path(), "utf8");
-  T.assert.ok(ics.includes("DTSTART:" + meetingDate.replaceAll("-", "") + "T173000")); T.assert.match(ics, /SUMMARY:Speechcraft – Prepared speech/); T.assert.match(ics, /TRIGGER:-P1D/);
+  T.assert.ok(ics.includes("DTSTART:" + meetingDate.replaceAll("-", "") + "T173000")); T.assert.match(ics, /SUMMARY:Speechcraft session – Prepared speech/); T.assert.match(ics, /TRIGGER:-P1D/);
   // guests check themselves in by QR link; a guest who is on the agenda becomes a Speaker
   const G = await T.device(b, { phone: true, url: T.URL + "#join=" + code + "&guest=1" });
   await T.eventually(async () => !(await G.isDisabled("#gCheck")), "guest form enabled once connected", 20000);

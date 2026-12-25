@@ -64,7 +64,7 @@ function progTableHTML(ms,ppl,print){
 }
 function progressHTML(){
   var ms=progMeetings(), ppl=progPeople(ms);
-  var h='<details class="card" id="progCard" style="margin-top:12px"'+(L.progOpen?' open':'')+'><summary><h2 class="sec" style="margin:0;display:inline-flex">📈 Speechcraft progress <span class="cnt">'+ms.length+' meeting'+(ms.length===1?'':'s')+'</span></h2></summary>';
+  var h='<details class="card" id="progCard" style="margin-top:12px"'+(L.progOpen?' open':'')+'><summary><h2 class="sec" style="margin:0;display:inline-flex">📈 Member progress <span class="cnt">'+ms.length+' meeting'+(ms.length===1?'':'s')+'</span></h2></summary>';
   h+='<div class="note" style="margin-top:8px">Add each week’s saved meeting record (🏁 End of meeting → Save meeting record). This meeting is included automatically. Records are kept on this device only.</div>';
   h+='<div class="row" style="margin:8px 0"><button class="btn primary" id="progAdd">⤒ Add meeting records</button><input type="file" id="progFile" accept=".json,application/json" multiple hidden>'+(ms.length?'<button class="btn" id="progPrint">📄 Print progress</button>':'')+'<label class="tgl"><input type="checkbox" id="progAll"'+(L.progAll?' checked':'')+'> <span>Include Toastmasters &amp; guests</span></label></div>';
   if(ms.length) h+='<div class="chips">'+ms.map(function(m){ return '<span class="chip word">'+esc(m.week||"Meeting")+' · '+esc(m.date)+(m.current?' <i>(this meeting)</i>':'<button data-progdel="'+esc(m.mid)+'" title="Remove this record">✕</button>')+'</span>'; }).join("")+'</div>';
@@ -73,8 +73,8 @@ function progressHTML(){
 }
 function progPrint(){
   var ms=progMeetings(), ppl=progPeople(ms), tm=document.querySelector(".logo img").src;
-  document.getElementById("report").innerHTML='<div class="rlogos"><img src="'+tm+'" alt="Speechcraft"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>Speechcraft Progress</h2><div class="sub">'+esc(GROUP)+' · '+ms.length+' meetings</div>'+progTableHTML(ms,ppl,true);
-  document.getElementById("repPick").innerHTML='<b style="font-size:14px">Speechcraft progress</b>';
+  document.getElementById("report").innerHTML='<div class="rlogos"><img src="'+tm+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>Member progress</h2><div class="sub">'+esc(GROUP)+' · '+ms.length+' meetings</div>'+progTableHTML(ms,ppl,true);
+  document.getElementById("repPick").innerHTML='<b style="font-size:14px">Member progress</b>';
   var w=document.getElementById("reportWrap"); w.dataset.kind="progress"; w.classList.add("on");
 }
 (function(){

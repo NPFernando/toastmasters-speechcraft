@@ -11,7 +11,7 @@ function clubTemplate(id,name,format){
     return {id:id+i,ord:i+1,time:row[0],role:row[1],text:row[2],x:row[3]||""};
   })};
 }
-function tplList(){ return [{id:"std",name:"Standard Speechcraft meeting",builtin:true,items:defaultItems()},
+function tplList(){ return [{id:"std",name:"Standard meeting",builtin:true,items:defaultItems()},
   clubTemplate("regular","Regular club meeting","In person"),
   clubTemplate("online","Online club meeting","Online"),
   clubTemplate("hybrid","Hybrid club meeting","Hybrid")].concat(S.tpls.filter(function(t){return !t.removed;})); }

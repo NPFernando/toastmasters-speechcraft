@@ -24,6 +24,10 @@ def ordered(folder):
 
 css = ordered("css"); js = ordered("js")
 html = read("index.template.html").replace("%%CSS%%", css.rstrip("\n")).replace("%%JS%%", js.rstrip("\n"))
+for asset in ("day.webp","night.webp","family.svg","moon.svg"):
+    with open(os.path.join(here,"assets",asset),"rb") as image:
+        mime = "svg+xml" if asset.endswith(".svg") else "webp"
+        html = html.replace("%%"+asset+"%%","data:image/"+mime+";base64,"+base64.b64encode(image.read()).decode())
 trystero = script_safe(read("vendor", "trystero.iife.js")).split("\n//# sourceMappingURL")[0]
 html = (html.replace("%%LOGO_TM%%", "data:image/png;base64,"+base64.b64encode(open(os.path.join(root,"icon-192.png"),"rb").read()).decode())
             .replace("%%TRYSTERO%%", trystero)

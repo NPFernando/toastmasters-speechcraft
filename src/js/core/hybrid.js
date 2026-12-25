@@ -61,7 +61,7 @@ function startHybrid(){
   openHybrid();
 }
 function openHybrid(){
-  if(!canShare(NET.room))return;
+  if(!canShare(NET.room)||!onlineSupported())return;
   var code=makeCode();
   while(code===NET.room.label.slice(1))code=makeCode();
   var cfg={appId:APP_ID,password:"dtc-speechcraft|"+code};

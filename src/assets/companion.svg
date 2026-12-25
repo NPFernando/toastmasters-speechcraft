@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <title>Meeting Companion</title>
+  <path fill="#004165" d="M0 0H108V108H0Z"/>
+  <path fill="#FFF9EB" d="M54 22C34 22 19 34 19 51C19 62 25 70 35 75L32 88Q32 91 35 89L52 80H54C74 80 89 68 89 51S74 22 54 22Z"/>
+  <path fill="#EAA12C" d="M54 32A9 9 0 1 1 54 50A9 9 0 1 1 54 32Z"/>
+  <path fill="#004165" d="M29 56Q42 41 68 67L63 72Q43 51 33 61Q27 62 29 56Z"/>
+  <path fill="#004165" d="M39 68Q62 42 78 55Q82 61 75 61Q64 52 44 72Q37 74 39 68Z"/>
+</svg>

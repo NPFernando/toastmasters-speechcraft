@@ -4,7 +4,7 @@ var AROLES=[
   {k:"ttm",n:"Table Topics Master"},{k:"rrm",n:"Round Robin Master"},{k:"keynote",n:"Educational Presenter / Keynote"},
   {k:"timer",n:"Timer"},{k:"ah",n:"Ah-Counter"},{k:"gram",n:"Grammarian"},
   {k:"speakers",n:"Prepared Speakers",multi:true},{k:"sevals",n:"Speech Evaluators",multi:true},{k:"ttevals",n:"Table Topics Evaluators",multi:true},
-  {k:"coord",n:"Speechcraft Coordinator"}
+  {k:"coord",n:"Coordinator"}
 ];
 var XTRAS=[{k:"",n:"—"},{k:"speakers",n:"List prepared speakers"},{k:"evals",n:"List reports & evaluators"},{k:"keynote",n:"Keynote speaker & topic"},{k:"ttevals",n:"List Table Topics evaluators"}];
 var CLUB_MISSION="We provide a supportive and positive learning experience in which members are empowered to develop communication and leadership skills, resulting in greater self-confidence and personal growth.";

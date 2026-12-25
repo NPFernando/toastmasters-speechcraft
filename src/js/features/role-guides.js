@@ -1,10 +1,10 @@
 /* ---------- printable role guides: one page per role ---------- */
 var ROLE_GUIDE={
-  coord:{what:"Runs the Speechcraft programme: sets up each meeting, the members and role players, and keeps the records.",
+  coord:{what:"Coordinates the group and sets up each meeting, the members and role players, and keeps the records.",
     before:["Add the group’s members once (they’re remembered every week).","Fill in the role players, speakers and their evaluators.","Check the agenda times and print the agenda (📄 Print agenda).","Host the meeting and share the code or QR with everyone."],
     during:["Watch the clashes list for people who can’t come, and reassign roles.","Mark attendance as people arrive.","Invite a co-organiser if someone else is helping you."],
     after:["Lead the discussion and call for next week’s role players.","Tap 🏁 Finish meeting and wait for every role to confirm.","⤓ Save meeting record (keep every week’s file)."],
-    app:["Coordinator PIN protects the set-up; keep the recovery code safe.","👥 Co-organisers lets a teammate edit too.","📈 Speechcraft progress shows each member across the 10 weeks."]},
+    app:["Coordinator PIN protects the set-up; keep the recovery code safe.","👥 Co-organisers lets a teammate edit too.","📈 Member progress shows each member across the 10 weeks."]},
   president:{what:"Opens and closes the meeting and makes members and guests feel welcome.",
     before:["Check your agenda times at the top of your screen.","Prepare a short welcome and any announcements."],
     during:["Call the meeting to order; National Anthem; welcome everyone.","Welcome each guest by name (they’re in the guest list).","Read the club mission and introduce the Toastmaster of the Day."],
@@ -50,7 +50,7 @@ var ROLE_GUIDE={
     during:["Introduce the word at the start.","Tap +1 each time a speaker uses it; note great phrases and slips."],
     after:["Give your report: 📋 Copy report text."],
     app:["🎯 Focus gives a big +1 button and quick Good / Slip notes.","The Word of the Day shows on the projector and dashboard."]},
-  speaker:{what:"Gives a prepared speech from the Speechcraft programme.",
+  speaker:{what:"Gives a prepared speech for the meeting.",
     before:["Enter your speech title, objectives and time limits.","Set your feedback PIN so only you can read your evaluation."],
     during:["When the Timer starts you, your screen shows your time and signal (⛶ full screen on the lectern)."],
     after:["Unlock your feedback card with your PIN; read your evaluation and notes.","📚 My feedback history keeps every week."],
@@ -104,8 +104,8 @@ function roleDocsHTML(id){
 function guidePageHTML(id){
   var r=roleObj(id), g=ROLE_GUIDE[id]; if(!r||!g) return "";
   var li=function(a){ return '<ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>'; };
-  return '<div class="gpage"><div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speechcraft"><img src="'+clubLogo()+'" alt="Club logo"></div>'+
-    '<h2>'+r.icon+' '+esc(r.name)+'</h2><div class="sub">'+esc(GROUP)+' · Speechcraft role guide</div><p class="gwhat">'+esc(g.what)+'</p>'+
+  return '<div class="gpage"><div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>'+
+    '<h2>'+r.icon+' '+esc(r.name)+'</h2><div class="sub">'+esc(GROUP)+' · Role guide</div><p class="gwhat">'+esc(g.what)+'</p>'+
     '<div class="ggrid"><div><h4>Before the meeting</h4>'+li(g.before)+'</div><div><h4>During</h4>'+li(g.during)+'</div><div><h4>After</h4>'+li(g.after)+'</div><div><h4>In the app</h4>'+li(g.app)+'</div></div>'+
     roleDocsHTML(id)+'<div class="gfoot">Open the app: '+esc(SITE_URL)+' · choose '+r.icon+' '+esc(r.name)+'</div></div>';
 }

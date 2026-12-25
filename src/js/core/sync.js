@@ -58,7 +58,13 @@ function refreshPeers(){
   }
 }
 function relayCount(){ try{ var m=Trystero.getRelaySockets(); return Object.keys(m).filter(function(k){ return m[k]&&m[k].readyState===1; }).length; }catch(e){ return -1; } }
+function onlineSupported(){
+  if(typeof RTCPeerConnection==="function")return true;
+  alert("Online meeting codes need a browser with WebRTC. Try a different browser or work offline on this device.");
+  return false;
+}
 function startMeeting(code,asHost){
+  if(!onlineSupported())return;
   stopNet(true);
   if(typeof Trystero==="undefined"){ setStatus("err","The connection library didn't load."); return; }
   NET.mode=asHost?"host":"join"; NET.code=code; NET.info={}; NET.peers=[]; L.lastCode=code; L.lastHost=!!asHost; NET.synced=!!asHost; NET.awaitingSnapshot=!asHost; NET.lastSync=0; NET.decided=!!asHost;

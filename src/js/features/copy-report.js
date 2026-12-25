@@ -1,6 +1,6 @@
 /* ---------- copy a role's report as text ---------- */
 function reportText(role){
-  var t=now(), L1=[], hd=GROUP+(S.meta.week?" · "+S.meta.week:"")+(S.meta.date?" · "+S.meta.date:"");
+  var t=now(), L1=[], hd=GROUP+(meetingWeek()?" · "+meetingWeek():"")+(S.meta.date?" · "+S.meta.date:"");
   if(role==="timer"){
     L1.push("⏱ Timer's report — "+hd);
     SESSIONS.forEach(function(s){ var d=S.rows[s.id].filter(function(r){return rowState(r)==="done";}); if(!d.length) return; L1.push(""); L1.push(s.name+":"); d.forEach(function(r,i){ L1.push("• "+displayName(r,i)+" — "+fmt(elapsed(r,t))+" — "+status(s.id,r,t).text+pauseNote(r)); }); });

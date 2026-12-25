@@ -95,18 +95,27 @@ function welcomeBack0(){
 }
 function renderWelcome(){
   if(W.step==="guest"){ renderGuestWelcome(); return; }
-  var tm=document.querySelector(".logo img").src, co=clubLogo(), who=W.step==="role";
-  var h='<div class="wlogos"><img src="'+tm+'" alt="Speechcraft"><img class="co" src="'+co+'" alt="Club logo"></div>'+
-        '<h2>Speechcraft Portal</h2><p class="lead">'+esc(S.agenda.clubName||"Welcome")+(S.meta.week?' · '+esc(S.meta.week):'')+'</p>';
-  if(!W.add) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">① Join the meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">② Who are you?</span></div>';
+  var co=clubLogo(), who=W.step==="role";
+  var h='<div class="familyBar"><h2><span class="familyMark"></span>Meeting <em>Companion</em></h2>'+
+    '<span class="seg" role="group" aria-label="Appearance">'+["auto","light","dark"].map(function(key){
+      return '<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>';
+    }).join("")+'</span></div>'+
+    (co||S.agenda.clubName?'<div class="groupLine"><img class="co" src="'+co+'" alt="">'+esc(GROUP)+'</div>':'');
+  if(!W.add && (who||NET.mode)) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">① Join the meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">② Who are you?</span></div>';
   if(!who){
     if(!W.fresh) h+=welcomeBackHTML();
     if(NET.mode){
       h+=connStatusHTML();
       h+='<div class="wfoot sticky"><button class="linkbtn" id="wLeave">'+(NET.mode==="host"?"Cancel this meeting":"Use a different code")+'</button><button class="btn primary big1" id="wNextWho"'+(NET.mode==="host"||NET.status==="on"&&NET.synced?'':' disabled')+'>Next →</button></div>';
     } else {
-      h+=joinPanel()+
-         '<div class="wcard"><b class="t">Host a meeting</b><div class="saved" style="margin:4px 0 10px">Share a code or QR with participants.</div><button class="btn big1" id="wHost">Start meeting</button>'+(packagedPortal||wifiDesktop()?'<button class="btn" id="wifiHost" style="margin:8px 0">Host on local Wi-Fi</button>':'')+'</div>'+
+      var setup=!L.setup&&!S.pin.hash&&!S.agenda.u&&!S.meta.week;
+      h+='<div class="entryGrid">'+joinPanel()+
+        '<div class="wcard hostCard"><b class="t">Host a meeting</b>'+
+        (setup?typePicker('id="startType"')+
+          '<label class="f">Format<select class="t" id="startFormat"><option>In person</option><option>Online</option><option>Hybrid</option></select></label>':
+          '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p class="saved">Change the meeting type and format in Coordinator settings.</p>')+
+        '<button class="btn" id="wHost">Start with an online code</button>'+
+        (localJoinAvailable()?'<button class="btn" id="wifiHost">Host on local Wi-Fi</button>':'')+'</div></div>'+
          clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Only online codes need internet</span></div>';
     }
   } else {
@@ -117,7 +126,8 @@ function renderWelcome(){
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
   if(!who) h+='<details><summary>Help &amp; feedback</summary><div class="wlinks"><button class="linkbtn" id="wReport">💬 Report a problem or idea</button><a class="linkbtn" href="'+REPO_URL+'" target="_blank" rel="noopener">Open on GitHub ↗</a><a class="linkbtn" href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues &amp; ideas ↗</a></div></details>';
-  document.getElementById("wbox").innerHTML=h; crewHint();
+  document.getElementById("wbox").innerHTML=h+'<div class="familyCredit">Fernando Family <em>Labs</em></div>';
+  applyDisplay(); crewHint();
 }
 function filterRoles(){
   var search=document.getElementById("roleSearch");
@@ -152,6 +162,20 @@ function wFinish(){
   L.rolesMid=S.mid; saveRoleChoices(sel,true); saveL(); NET.hello(); closeWelcome();
 }
 var wbox=document.getElementById("wbox");
+// Apply explicit host choices only to a new workspace, never when joining.
+wbox.addEventListener("click",function(e){
+  var type=document.getElementById("startType");
+  if(e.target.id==="wHost"&&typeof RTCPeerConnection!=="function")return;
+  if(!type||!e.target.closest("#wHost,#wifiHost,#wSolo")||NET.mode||S.agenda.u||S.pin.hash)return;
+  var format=document.getElementById("startFormat");
+  if(type.value==="general" && !format.dataset.changed)return;
+  S.agenda.meetingType=type.value;
+  S.agenda.format=format.value;
+  tick(S.agenda);commitQuiet();refreshClub();
+},true);
+wbox.addEventListener("change",function(e){
+  if(e.target.id==="startFormat") e.target.dataset.changed="1";
+});
 // Keep the original click target until a pointer gesture has completed.
 wbox.addEventListener("pointerdown",function(e){
   if(e.target.closest("[data-wrole],#wNextWho"))W.pressing=e.pointerId;

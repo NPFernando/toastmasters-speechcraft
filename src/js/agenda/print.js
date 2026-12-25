@@ -3,7 +3,7 @@ function ordinal(n){ var v=n%100; return n+((v>10&&v<14)?"th":({1:"st",2:"nd",3:
 function isoDate(iso){ var p=String(iso||"").split("-"); return p.length===3?new Date(+p[0],+p[1]-1,+p[2]):null; }
 function agDateLong(iso){ var d=isoDate(iso); if(!d) return iso||""; return ordinal(d.getDate())+" "+d.toLocaleDateString("en-AU",{month:"long"})+" "+d.getFullYear()+" ("+d.toLocaleDateString("en-AU",{weekday:"long"})+")"; }
 function agDateShort(iso){ var d=isoDate(iso); if(!d) return iso||""; return ordinal(d.getDate())+" of "+d.toLocaleDateString("en-AU",{month:"long"}); }
-var AG_SIDE=[["president","President"],["saa","Sergeant at Arms"],["tmod","Toastmaster"],["ttm","Table Topics Master"],["keynote","Keynote Presenter"],["rrm","Round Robin Master"],["ge","General Evaluator"],["timer","Timer"],["ah","Ah-Counter"],["gram","Grammarian"],["speakers","Prepared Speakers"],["sevals","Speech Evaluator"],["ttevals","Table Topics Evaluator"],["coord","Speechcraft Coordinator"]];
+var AG_SIDE=[["president","President"],["saa","Sergeant at Arms"],["tmod","Toastmaster"],["ttm","Table Topics Master"],["keynote","Keynote Presenter"],["rrm","Round Robin Master"],["ge","General Evaluator"],["timer","Timer"],["ah","Ah-Counter"],["gram","Grammarian"],["speakers","Prepared Speakers"],["sevals","Speech Evaluator"],["ttevals","Table Topics Evaluator"],["coord","Coordinator"]];
 function agLines(arr){ return arr.map(function(x){ return '<div class="agl">'+x+'</div>'; }).join(""); }
 function agExtraHTML(x,item){
   if(x==="speakers"){ var sp=agendaPreparedSpeakers(); if(!sp.length) return "";
@@ -29,9 +29,9 @@ function agActivityHTML(it){
 }
 function buildAgendaDoc(){
   var A=S.agenda, tm=clubLogo()||document.querySelector(".logo img").src;
-  var h='<div class="agdoc"><div class="aghead"><img src="'+tm+'" alt="Speechcraft"><div><div class="agt1">SPEECHCRAFT PROGRAM</div><div class="agt2">'+esc(A.title||GROUP)+'</div><div class="agt3">Agenda for Speechcraft Program'+(A.no?' - No '+esc(A.no):'')+'</div>'+(A.theme?'<div class="agt3">Meeting theme · '+esc(A.theme)+'</div>':'')+'</div></div>';
-  h+='<div class="agmeta">'+clubAccess()+'<b>Date:</b> '+esc(agDateLong(S.meta.date)||"—")+(A.venue?'<br><b>Venue:</b> '+esc(A.venue):'')+(S.meta.week?'<br><b>Week:</b> '+esc(S.meta.week):'')+'</div>';
-  h+='<div class="aggrid"><div><div class="agbox"><b>Club Mission</b><div class="agmission">'+CLUB_MISSION+'</div></div><div class="agbox"><b class="rpt">Role Players</b>';
+  var h='<div class="agdoc"><div class="aghead"><img src="'+tm+'" alt="Meeting Companion"><div><div class="agt1">'+esc(meetingLabel())+'</div><div class="agt2">'+esc(A.title||GROUP)+'</div><div class="agt3">Agenda'+(A.no?' - No '+esc(A.no):'')+'</div>'+(A.theme?'<div class="agt3">Meeting theme · '+esc(A.theme)+'</div>':'')+'</div></div>';
+  h+='<div class="agmeta">'+clubAccess()+'<b>Date:</b> '+esc(agDateLong(S.meta.date)||"—")+(A.venue?'<br><b>Venue:</b> '+esc(A.venue):'')+(meetingWeek()?'<br><b>Week:</b> '+esc(meetingWeek()):'')+'</div>';
+  h+='<div class="aggrid"><div>'+((meetingKind()==="club"||meetingKind()==="speechcraft")?'<div class="agbox"><b>Club Mission</b><div class="agmission">'+CLUB_MISSION+'</div></div>':'')+'<div class="agbox"><b class="rpt">Role Players</b>';
   AG_SIDE.forEach(function(a){ var v=asList(a[0]); if(!v.length) return; h+='<div class="agrp"><div class="agrpn">'+a[1]+'</div>'+v.map(function(n){return '<div>'+esc(n)+'</div>';}).join("")+'</div>'; });
   h+='</div></div><table class="agtab"><thead><tr><th>Time</th><th>Role Player</th><th>Activity</th></tr></thead><tbody>';
   var last="";

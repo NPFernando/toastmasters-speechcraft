@@ -1,7 +1,7 @@
 {
-  "name": "Speechcraft Portal – Dijital Team Colombo",
-  "short_name": "Speechcraft",
-  "description": "Every Speechcraft meeting role on one page: timer, reports, agenda, evaluations and voting, connected by a meeting code.",
+  "name": "Meeting Companion",
+  "short_name": "Companion",
+  "description": "Toastmasters club meetings, Speechcraft sessions and workshops with timer, reports, agenda, evaluations and voting, connected by a meeting code.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

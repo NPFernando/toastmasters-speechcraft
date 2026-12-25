@@ -3,7 +3,7 @@ document.getElementById("roles").addEventListener("click",function(e){
   if(e.target.closest("[data-change-role]")) openWelcome("role");
   if(e.target.closest("[data-open-phone]")) openPhoneQR();
 });
-document.getElementById("mWeek").addEventListener("change",function(){ S.meta.week=this.value; tick(S.meta); commitQuiet(); });
+document.getElementById("mWeek").addEventListener("change",function(){ S.meta.week=this.value; refreshClub(); tick(S.meta); commitQuiet(); });
 document.getElementById("mDate").addEventListener("change",function(){ S.meta.date=this.value; tick(S.meta); commitQuiet(); });
 document.getElementById("myName").addEventListener("input",function(){ setMyName(this.value); NET.hello(); });
 document.getElementById("myName").addEventListener("change",function(){ renderRoles(); });

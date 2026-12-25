@@ -1,0 +1,98 @@
+:root {
+  --night:url("%%night.webp%%"); --moon:url("%%moon.svg%%");
+  --bg:#faf8ef; --card:#fffef9; --ink:#102e42; --line:#d5d6cb; --muted:#496171;
+  --art:url("%%day.webp%%"); --mark:url("%%family.svg%%");
+  --display:Georgia,"Times New Roman",serif;
+}
+:root[data-theme="dark"] {
+  --bg:#102438; --card:#1b354d; --ink:#fffaf1; --muted:#c3d7e6; --line:#496379;
+    --brand:#ffcf8e; --brand-ink:#11263a; --mar:#ffcf8e; --mar-ink:#11263a;
+    --chip:#243f56; --input:#12283f; --bar:#004165; --hy:#f2df74; --hy-ink:#262105;
+    --art:var(--night); --mark:var(--moon); --r:#ff9391;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --bg:#102438; --card:#1b354d; --ink:#fffaf1; --muted:#c3d7e6; --line:#496379;
+    --brand:#ffcf8e; --brand-ink:#11263a; --mar:#ffcf8e; --mar-ink:#11263a;
+    --chip:#243f56; --input:#12283f; --bar:#004165; --hy:#f2df74; --hy-ink:#262105;
+    --art:var(--night); --mark:var(--moon); --r:#ff9391; }
+}
+@media screen {
+  body{overflow-wrap:anywhere}
+  :where(button,input,select,textarea,img,video,canvas){max-width:100%}
+  :where(.row,.meta,.wrap,.card,.wcard,.rolegrid,.hbtns,.brand,.wbox,.entryGrid,.hostCard,.coastHero)>*{min-width:0}
+  :is(.btn,.rolecard,.card,.wcard,.t,.modal .box){border-radius:14px}
+  button,summary,.btn{touch-action:manipulation}
+  button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+  .btn,.linkbtn,.mi,.seg button,.rolecard,.tab,.rtab{min-height:44px;white-space:normal}
+  .btn,.rolecard,.mi,.seg button{transition:background-color .16s,border-color .16s,transform .16s}
+  .btn:active,.rolecard:active{transform:scale(.98)}
+  header.top{background:#004165;box-shadow:none}
+  header.top h1,.familyBar h2,.familyCredit,h2.sec,.hostCard b.t{font:normal 1.4rem/1.16 var(--display);letter-spacing:-.02em}
+  header.top .logo:not(.co){padding:0;background:transparent}
+  header.top .logo:not(.co) img{display:none}
+  .familyMark,header.top .logo:not(.co)::before{display:inline-block;content:"";width:2.25rem;height:2.25rem;background:var(--mark) center/contain no-repeat;vertical-align:middle;margin-right:.4rem;border-radius:50%}
+  header.top .logo:not(.co)::before{background-color:#faf8ef}
+  #welcome{background:var(--bg);padding:clamp(10px,3vw,32px) max(12px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right))}
+  #welcome .wbox{background:none;box-shadow:none;padding:0;max-width:980px;margin:0 auto}
+  .familyBar,.groupLine,.joinActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .familyBar{border-bottom:1px solid var(--line);justify-content:space-between;padding-bottom:16px;margin-bottom:clamp(18px,4vw,40px)}
+  .familyBar h2{margin:0;font-size:clamp(1.35rem,3vw,1.85rem)}
+  .familyBar em,.familyCredit em,.coastHero em{color:var(--mar)}
+  .familyBar .seg{display:flex;border:1px solid var(--line);border-radius:32px;background:var(--card);padding:3px}
+  .familyBar .seg button{flex:1 0 auto;white-space:nowrap;color:var(--ink);background:none;border:none;padding:0 14px;font:600 .88rem system-ui;border-radius:24px}
+  .familyBar .seg button.on{background:var(--brand);color:var(--brand-ink)}
+  .groupLine{margin-bottom:15px;font-weight:bold}
+  .groupLine img{height:40px}
+  .entryGrid{display:grid;gap:clamp(14px,2vw,24px);grid-template-columns:minmax(0,1fr)}
+  .entryGrid .wcard{margin:0;padding:clamp(16px,2vw,28px);border-radius:22px}
+  .entryGrid .joinCard{background:transparent;border:none;padding:0}
+  .coastHero{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 36%;gap:10px;margin-bottom:18px}
+  .coastHero h3{font:normal clamp(2.3rem,9.8vw,3.9rem)/1 var(--display);letter-spacing:-.045em;margin:10px 0}
+  .coastHero em{display:block}
+  .coastHero p.saved{margin:0;font-size:.97rem;line-height:1.45}
+  .eyebrow{font-weight:bold;text-transform:uppercase;font-size:.73rem;letter-spacing:.15em;color:var(--mar)}
+  .coastArt{width:100%;aspect-ratio:1;background:var(--art) center/contain no-repeat;border-radius:50%}
+  .joinActions{margin-top:12px}
+  .joinActions .btn{flex:1 1 auto}
+  #wbox #wifiFind,#wbox #wifiHost{background:var(--hy);border-color:var(--hy);color:var(--hy-ink)}
+  #nearbyList:not(:empty){background:#004165;color:white;border-radius:16px;padding:14px}
+  #nearbyList [data-nearby]{background:#f2df74;color:#142d3b;border:none}
+  .hostCard{display:flex;flex-direction:column;gap:14px;justify-content:center}
+  .hostCard .f,.hostCard .t{width:100%;min-width:0}
+  .hostCard b.t{font-size:1.65rem}
+  .hostCard select{min-height:46px;font-size:1rem}
+  .hostCard p{margin:0}
+  input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+  #wbox .wfoot .row{gap:18px}
+  .familyCredit{margin-top:24px;padding:16px 0;border-top:1px solid var(--line);font-size:1.1rem}
+  #wbox details>summary{padding:14px 0;cursor:pointer}
+  #wbox .clubSetup{margin-top:20px}
+  #wbox .wfoot.sticky{margin:12px 0 0;bottom:0;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #wbox .rolegrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+  #wbox .rolecard{height:auto}
+  .meta>.f[hidden]{display:none}
+  .meta .f,.meta .t{min-width:0;max-width:100%}
+  @media(min-width:780px){
+    .entryGrid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:5%}
+    .coastHero h3{font-size:clamp(2.6rem,5.4vw,3.9rem)}
+  }
+  @media(max-width:779px){
+    #welcome .wbox{max-width:560px}
+    .familyBar{gap:12px}
+    .familyBar .seg button{padding:0 10px}
+    .wfoot.sticky{flex-wrap:wrap}
+  }
+  @media(max-width:359px){
+    .coastHero h3{font-size:1.95rem}
+    .coastHero{grid-template-columns:minmax(0,1fr) 30%}
+    .entryGrid .hostCard{padding:12px}
+    #wbox .seg{flex-wrap:wrap}
+  }
+  @media(max-height:480px){#wbox .wfoot.sticky,header.top,.bnav{position:static}}
+  @media(prefers-reduced-motion:no-preference){
+    #welcome.on .entryGrid,.modal.on .box{animation:coastEnter .24s ease-out}
+    #nearbyList:not(:empty){animation:coastEnter .16s ease-out}
+    @keyframes coastEnter{from{transform:translateY(6px)}}
+  }
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+}

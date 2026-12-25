@@ -8,6 +8,7 @@ module.exports = async (browser) => {
   await host.click(".clubSetup summary:visible");
   T.assert.equal(await host.inputValue('[data-ag="clubName"]'), "");
   await host.fill('[data-ag="clubName"]', "Example Club");
+  await host.selectOption('[data-ag="meetingType"]', "workshop");
   await host.selectOption('[data-ag="format"]', "Hybrid");
   await host.fill('[data-ag="onlineLink"]', "https://example.org/meeting");
   await host.setInputFiles("#clubUpload", path.join(T.ROOT,"icon-192.png"));
@@ -17,6 +18,7 @@ module.exports = async (browser) => {
   await T.join(phone,code,"Test Participant",["member"]);
   await T.eventually(async () => (await profile(phone)).clubName==="Example Club","profile received");
   const synced = await profile(phone);
+  T.assert.equal(synced.meetingType,"workshop");
   T.assert.equal(synced.format,"Hybrid");
   T.assert.equal(synced.clubLogo,(await profile(host)).clubLogo);
   await phone.click("[data-nav=now]");

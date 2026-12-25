@@ -11,7 +11,7 @@ function autoSaveRecord(why,preserve,source){
     var sig=stable(state); if(!preserve&&sig===autoLastSig) return false;
     var list=recLoad().slice();
     var data=JSON.stringify({app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:state});
-    list.unshift({at:now(),why:why||"",mid:S.mid,label:(S.meta.week||"")+(S.meta.date?" · "+fmtDate(S.meta.date):"")+(S.meta.test?" · dry run":""),sig:sig.length+":"+S.mid+":"+(S.u||0),data:data});
+    list.unshift({at:now(),why:why||"",mid:S.mid,label:(meetingWeek()||"")+(S.meta.date?" · "+fmtDate(S.meta.date):"")+(S.meta.test?" · dry run":""),sig:sig.length+":"+S.mid+":"+(S.u||0),data:data});
     /* one copy per meeting for the newest moment, max 5 */
     var seen={}; list=list.filter(function(r){ var k=r.mid+"|"+r.why; if(seen[k]) return false; seen[k]=1; return true; }).slice(0,5);
     // Keep the original pre-merge record, not a later snapshot of the live meeting.
@@ -35,7 +35,7 @@ function remNames(){
 }
 function remindersText(){
   var first=itemsSorted()[0], A=S.agenda;
-  var t=["📣 "+(A.title||"Speechcraft")+" – "+GROUP+(S.meta.week?" ("+S.meta.week+")":""),
+  var t=["📣 "+(A.title||meetingLabel())+" – "+GROUP+(meetingWeek()?" ("+meetingWeek()+")":""),
     (S.meta.date?agDateLong(S.meta.date):"Date to be confirmed")+(first?" · "+fmtHM(first.time):"")+(A.venue?" · "+A.venue:""),"","Role players — please check your part:"];
   remNames().forEach(function(n){ var u=myUpcoming(n); if(!u) return; t.push("• "+n+": "+u.parts.map(function(p){ return p.t+(p.d?" ("+p.d+")":""); }).join("; ")); });
   var miss=healthRows().filter(function(r){return r.key==="roles";});
@@ -45,7 +45,7 @@ function remindersText(){
 }
 function healthRows(){
   var rows=[], today=todayISO(), its=itemsSorted();
-  rows.push(S.meta.date?(S.meta.date<today?{st:"warn",t:"Meeting date",d:fmtDate(S.meta.date)+" is in the past — set this week’s date (top of the page)"}:{st:"ok",t:"Meeting date",d:fmtDate(S.meta.date)+(S.meta.week?" · "+S.meta.week:"")}):{st:"no",t:"Meeting date",d:"Not set (top of the page)"});
+  rows.push(S.meta.date?(S.meta.date<today?{st:"warn",t:"Meeting date",d:fmtDate(S.meta.date)+" is in the past — set this week’s date (top of the page)"}:{st:"ok",t:"Meeting date",d:fmtDate(S.meta.date)+(meetingWeek()?" · "+meetingWeek():"")}):{st:"no",t:"Meeting date",d:"Not set (top of the page)"});
   var ms=memberNames().length; rows.push({st:ms?"ok":"no",t:"Members",d:ms?ms+" on the list":"None yet — add them on 👥 People",tab:ms?"":"people"});
   var used={}; its.forEach(function(it){ used[it.role]=1; });
   var need=AROLES.filter(function(a){ return !a.multi&&a.k!=="coord"&&(used[a.k]||["timer","ah","gram","saa"].indexOf(a.k)>=0)&&!asList(a.k).length; }).map(function(a){return a.n;});
@@ -84,7 +84,7 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
   var V=document.getElementById("view");
   V.addEventListener("click",function(e){
     var t=e.target, b;
-    if((b=t.closest("[data-arec-dl]"))){ var r=recLoad()[+b.dataset.arecDl]; if(!r) return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([r.data],{type:"application/json"})); a.download="Speechcraft-meeting-record-auto-"+new Date(r.at).toISOString().slice(0,16).replace(/[:T]/g,"-")+".json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
+    if((b=t.closest("[data-arec-dl]"))){ var r=recLoad()[+b.dataset.arecDl]; if(!r) return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([r.data],{type:"application/json"})); a.download="Meeting-record-auto-"+new Date(r.at).toISOString().slice(0,16).replace(/[:T]/g,"-")+".json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
     if((b=t.closest("[data-arec-rs]"))){ var r2=recLoad()[+b.dataset.arecRs]; if(!r2) return; try{ restoreData(JSON.parse(r2.data)); }catch(x){ alert("That copy couldn't be read."); } return; }
     if(L.role!=="coord"||!coordUnlocked()) return;
     if((b=t.closest("[data-stop-choice]"))){
@@ -186,7 +186,7 @@ function coordHTML(){
      '<button class="linkbtn" id="useWelcomingTheme">Use “Welcoming 2027: New Voices, New Possibilities”</button>';
   /* members */
   var ms=memberNames();
-  if(CT==="people") h+='<h2 class="sec">👥 Members <span class="cnt">('+ms.length+') · remembered for every meeting · tap a name to set Speechcrafter / Toastmaster / Guest</span></h2>'+membersEditorHTML();
+  if(CT==="people") h+='<h2 class="sec">👥 Members <span class="cnt">('+ms.length+') · remembered for every meeting · tap a name to choose a participant type</span></h2>'+membersEditorHTML();
   /* role players */
   if(CT==="setup"){
   h+='<h2 class="sec">🎭 Role players</h2><div class="rp">';

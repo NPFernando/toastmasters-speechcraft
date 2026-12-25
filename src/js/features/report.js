@@ -29,9 +29,9 @@ function refreshOpenMeetingReport(){
 function buildReport(){
   var t=now(), m=S.meta, h="";
   var inc=function(k){ return L.rep[k]!==false && hasData(k); };
-  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speechcraft"><img src="'+clubLogo()+'" alt="Club logo"></div>';
-  h+='<h2>Speechcraft Meeting Report</h2><div class="sub">'+esc(GROUP)+(m.week?' · '+esc(m.week):'')+'</div>';
-  h+='<div class="mgrid"><div><span>Group</span>'+esc(GROUP)+'</div><div><span>Date</span>'+esc(fmtDate(m.date)||"—")+'</div><div><span>Week</span>'+esc(m.week||"—")+'</div><div></div>'+
+  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
+  h+='<h2>Meeting report'+(meetingKind()?' · '+esc(meetingLabel()):'')+'</h2><div class="sub">'+esc(GROUP)+(meetingWeek()?' · '+esc(meetingWeek()):'')+'</div>';
+  h+='<div class="mgrid"><div><span>Group</span>'+esc(GROUP)+'</div><div><span>Date</span>'+esc(fmtDate(m.date)||"—")+'</div><div><span>Format</span>'+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</div><div>'+(meetingWeek()?'<span>Week</span>'+esc(meetingWeek()):'')+'</div>'+
      AROLES.map(function(a){ var v=asList(a.k).join(", ")||S.people[a.k]||""; return v?'<div><span>'+a.n+'</span>'+esc(v)+'</div>':''; }).join("")+'</div>';
   if(S.wrap.on&&crewCloseWarnings().length)h+='<p>Provisional report. Meeting checks are still outstanding.</p>';
   else if(pendingEdits(S).length)h+='<p>Provisional report. Offline edits await coordinator review.</p>';
@@ -123,7 +123,7 @@ document.getElementById("openReport").addEventListener("click",function(){
 });
 document.getElementById("repPick").addEventListener("change",function(e){ var k=e.target.dataset.rep; if(!k) return; L.rep[k]=e.target.checked; saveL(); buildReport(); });
 document.getElementById("closeReport").addEventListener("click",function(){ document.getElementById("reportWrap").classList.remove("on"); });
-document.getElementById("printReport").addEventListener("click",function(){ var old=document.title; if(document.getElementById("reportWrap").dataset.kind==="card"){ document.title="Speechcraft Feedback "+(document.getElementById("reportWrap").dataset.card||"")+" "+(S.meta.date||""); window.print(); setTimeout(function(){document.title=old;},500); return; }
-  if(document.getElementById("reportWrap").dataset.kind==="guide"){ document.title="Speechcraft Role Guides"; window.print(); setTimeout(function(){document.title=old;},500); return; }
-  if(document.getElementById("reportWrap").dataset.kind==="agenda"){ document.title="Speechcraft Agenda "+(S.agenda.no?"No "+S.agenda.no+" ":"")+(S.meta.date||""); window.print(); setTimeout(function(){document.title=old;},500); return; } document.title="Speechcraft Report "+(S.meta.date||"")+(S.meta.week?" "+S.meta.week:""); window.print(); setTimeout(function(){document.title=old;},500); });
+document.getElementById("printReport").addEventListener("click",function(){ var old=document.title; if(document.getElementById("reportWrap").dataset.kind==="card"){ document.title="Speaker feedback "+(document.getElementById("reportWrap").dataset.card||"")+" "+(S.meta.date||""); window.print(); setTimeout(function(){document.title=old;},500); return; }
+  if(document.getElementById("reportWrap").dataset.kind==="guide"){ document.title="Meeting role guides"; window.print(); setTimeout(function(){document.title=old;},500); return; }
+  if(document.getElementById("reportWrap").dataset.kind==="agenda"){ document.title="Meeting agenda "+(S.agenda.no?"No "+S.agenda.no+" ":"")+(S.meta.date||""); window.print(); setTimeout(function(){document.title=old;},500); return; } document.title="Meeting report "+(S.meta.date||"")+(meetingWeek()?" "+meetingWeek():""); window.print(); setTimeout(function(){document.title=old;},500); });
 ["reportWrap","connModal"].forEach(function(id){ document.getElementById(id).addEventListener("click",function(e){ if(e.target.id===id) e.target.classList.remove("on"); }); });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Speechcraft Portal</title>
+<title>Meeting Companion</title>
 <style>
 %%CSS%%
 .logo.co[hidden],img[src=""]{display:none!important}
@@ -17,19 +17,20 @@
 #wbox .wlogos:has(img.co[src=""]){display:none}
 #clubCaption,.dh-kicker{overflow-wrap:anywhere}
 </style>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004165">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Speechcraft">
+<meta name="apple-mobile-web-app-title" content="Meeting Companion">
 </head>
 <body>
 <div class="wrap" id="app">
   <div id="practiceBar" role="status"></div>
   <header class="top">
     <div class="brand">
-      <div class="logo"><img src="%%LOGO_TM%%" alt="Speechcraft"></div>
-      <h1>Speechcraft Portal<small id="clubCaption">Meeting roles, together</small></h1>
+      <div class="logo"><img src="%%family.svg%%" alt="Fernando Family Labs"></div>
+      <h1>Meeting Companion<small id="clubCaption">Fernando Family Labs</small></h1>
       <div class="logo co" hidden><img alt="Club logo"></div>
     </div>
     <div class="hbtns">
@@ -66,7 +67,7 @@
           </section>
           <section class="mset" id="mset" aria-labelledby="moreDisplay">
             <h3 id="moreDisplay">Display <small>This device</small></h3>
-            <span class="seg" role="group" aria-label="Theme"><button data-theme-set="auto">Auto</button><button data-theme-set="light">☀️ Light</button><button data-theme-set="dark">🌙 Dark</button></span>
+            <span class="seg" role="group" aria-label="Theme"><button data-theme-set="auto">Auto</button><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button></span>
             <label class="tgl"><input type="checkbox" id="bigText"> <span>Bigger text</span></label>
           </section>
         </div>
@@ -78,8 +79,8 @@
   <nav class="bnav" id="bnav" aria-label="Sections"></nav>
 
   <div class="card meta">
-    <div class="f">Group<span class="fixedval" id="clubGroup">Speechcraft</span></div>
-    <label class="f">Speechcraft week<select class="t" id="mWeek">
+    <div class="f">Group<span class="fixedval" id="clubGroup">Meeting</span></div>
+    <label class="f"><span id="weekLabel">Week (optional)</span><select class="t" id="mWeek">
       <option value="">Select week…</option>
       <option>Week 1 of 10</option><option>Week 2 of 10</option><option>Week 3 of 10</option><option>Week 4 of 10</option><option>Week 5 of 10</option>
       <option>Week 6 of 10</option><option>Week 7 of 10</option><option>Week 8 of 10</option><option>Week 9 of 10</option><option>Week 10 of 10</option>
@@ -114,7 +115,7 @@
       <tr><td>Getting started</td><td><b>① Join the meeting:</b> scan the host’s QR code with your phone camera, or type the 6-character code (or host a new meeting, try the 🎓 practice meeting, or continue offline). <b>② Who are you?</b> Tap your name, and the roles the agenda gives you are ticked; you can tick several. Next time, <b>Welcome back</b> gets you in with one tap.</td></tr>
       <tr><td>QR codes</td><td>After starting a meeting, a QR code appears: others scan it with their phone camera to open the page with the code filled in. <b>📱 Open on phone</b> (next to your role) shows a QR code that opens <i>your</i> role on your phone in the same meeting, with all the data.</td></tr>
       <tr><td>Connect devices</td><td>One person (usually the Coordinator or Timer) taps <b>Host meeting &amp; get code</b> and shares the code or QR. Everyone else scans it or types the code. The connection is encrypted and goes directly between devices. <b>⋯ More → 🔌 Connection check</b> shows whether a device is ready.</td></tr>
-      <tr><td>Speechcraft Coordinator</td><td>Protected by a PIN (4–8 digits). Set once; a one-time <b>recovery code</b> is shown for when the PIN is forgotten. Hand the PIN to the next coordinator, or unlock and use <b>Change PIN</b>. Add members (remembered for every meeting), enter the meeting details, pick role players and edit the agenda. Names fill in on every device and the Timer's lists. <b>📄 Print agenda</b> makes the agenda sheet.</td></tr>
+      <tr><td>Coordinator</td><td>Protected by a PIN (4–8 digits). Set once; a one-time <b>recovery code</b> is shown for when the PIN is forgotten. Hand the PIN to the next coordinator, or unlock and use <b>Change PIN</b>. Add members (remembered for every meeting), enter the meeting details, pick role players and edit the agenda. Names fill in on every device and the Timer's lists. <b>📄 Print agenda</b> makes the agenda sheet.</td></tr>
       <tr><td>President</td><td>Your agenda times, the opening and closing checklists, announcements, and the guest list (tick <b>Welcomed</b>). The award winners appear for your closing remarks.</td></tr>
       <tr><td>Sergeant at Arms</td><td>Before / as people arrive / after checklists, and add guests to the shared guest list as they arrive.</td></tr>
       <tr><td>Toastmaster of the Day</td><td>Shows the agenda with <b>Now</b> and <b>Next</b>. Tap <b>Start the meeting</b>, then <b>Next ▶</b> as you go (or tap any item). It shows whether the meeting is on time or running behind, and everyone connected sees a small "Now:" line.</td></tr>

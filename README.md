@@ -1,10 +1,25 @@
-# Speechcraft Portal
+# Meeting Companion
 
-A single HTML page for running Speechcraft meetings at **Dijital Team Colombo**. It covers every meeting role, connected across phones and laptops with a meeting code:
+Meeting Companion brings the agenda, roles, timing and reports together for Toastmasters club meetings, Speechcraft sessions, workshops and general meetings. The web app and Android preview use the same interface.
+
+### Choose a meeting
+
+- **Join** with a code or QR invitation. On Android or the laptop Wi-Fi launcher, **Find nearby meetings** lets you request access on a shared private network. Compare the approval numbers before accepting.
+- **Host** in a new workspace by choosing a meeting type and format. In person, Online and Hybrid describe attendance. The host still chooses an online code or local Wi-Fi separately. For hybrid meetings, the coordinator controls online sharing.
+- **Continue** an existing meeting and open **Coordinator → Setup → Meeting type, format & group** to change its description. The optional logo starts empty. Club meetings and workshops hide the Speechcraft week. Switching back restores its display.
+- **Practise** with sample data. To keep a real meeting on this device, choose **Work offline** instead.
+
+Auto, Light and Dark keep the same controls. Use the appearance selector at the top of the join screen or **More → Display** during a meeting. The controls wrap and stack on narrow screens.
+
+### Existing meetings
+
+Updates retain the existing storage keys, meeting IDs and app package. Keep the same browser profile and site address, or update Android in place with the same package and signing key. Opening a local copy uses separate storage. Before changing devices, download a meeting record from **More**. Importing replaces the current meeting, so check which workspace is open first.
+
+### Roles
 
 | Role | What it does |
 |---|---|
-| 🗂 **Speechcraft Coordinator** | PIN-protected set-up: member list (remembered for every meeting), meeting details, role players and agenda; names fill in on every device; prints the agenda sheet |
+| 🗂 **Coordinator** | PIN-protected set-up: member list (remembered for every meeting), meeting details, role players and agenda; names fill in on every device; prints the agenda sheet |
 | 🔔 **President** | Their agenda times; opening checklist (call to order, anthem, welcome, club mission, introduce the Toastmaster); announcements; guest list with "welcomed" ticks; closing checklist with the award winners |
 | 🛎 **Sergeant at Arms** | Before / as people arrive / after checklists (room, lectern, timing lights, badges, greeting, seating, packing up); adds guests to the shared guest list |
 | 🎩 **Toastmaster of the Day** | Run-sheet with Now / Next, tap to move on, shows if the meeting is on time or behind; everyone sees a "Now:" line |

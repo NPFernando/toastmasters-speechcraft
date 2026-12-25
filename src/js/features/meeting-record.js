@@ -16,7 +16,7 @@ function newMeetingCore(carry,checked){
   if(carry){
     n.assigns=clone(S.assigns||[]);
     var nd=S.agenda.next||(S.meta.date?addDaysISO(S.meta.date,7):""); if(nd) n.meta.date=nd;
-    n.meta.week=nextWeek(S.meta.week||""); n.agenda.no=bumpNum(S.agenda.no||""); n.agenda.next=nd?addDaysISO(nd,7):""; n.meta.u=now();
+    n.meta.week=nextWeek(meetingWeek()||""); n.agenda.no=bumpNum(S.agenda.no||""); n.agenda.next=nd?addDaysISO(nd,7):""; n.meta.u=now();
   } else { n.agenda.assign={}; n.agenda.no=""; n.agenda.next=""; }
   S=n;
   if(L.me&&L.setup){
@@ -35,7 +35,7 @@ document.getElementById("backupBtn").addEventListener("click",function(){
   var data={app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:S};
   var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
   var wk=(S.meta.week||"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="Speechcraft-meeting-record-"+(S.meta.date||todayISO())+(wk?"-"+wk:"")+".json";
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="Meeting-record-"+(S.meta.date||todayISO())+(wk?"-"+wk:"")+".json";
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
   setSaved("Meeting record downloaded");
 });
@@ -43,7 +43,7 @@ document.getElementById("restoreBtn").addEventListener("click",function(){ var f
 document.getElementById("restoreFile").addEventListener("change",function(){
   var f=this.files&&this.files[0]; if(!f) return; var rd=new FileReader();
   rd.onload=function(){
-    var data; try{ data=JSON.parse(rd.result); }catch(e){ alert("That file isn't a Speechcraft backup."); return; }
+    var data; try{ data=JSON.parse(rd.result); }catch(e){ alert("That file isn't a compatible meeting backup."); return; }
     restoreData(data);
   };
   rd.readAsText(f);
@@ -52,7 +52,7 @@ function restoreData(data){ (function(){
     var st=null;
     if(data&&data.app==="speechcraft-meeting"&&data.state) st=data.state;
     else if(data&&data.app==="speechcraft-timer"&&data.state){ var o=data.state; st=blank(); st.meta.week=(o.meta&&o.meta.session)||""; st.meta.date=(o.meta&&o.meta.date)||todayISO(); st.people.timer=(o.meta&&o.meta.timer)||""; if(o.limits) st.limits=Object.assign(st.limits,o.limits); ["tt","ps","rr"].forEach(function(k){ st.rows[k]=((o.rows&&o.rows[k])||[]).map(function(r,i){return Object.assign({},r,{id:String(r.id),ord:i+1,u:1});}); }); st.names=data.names||[]; }
-    if(!st){ alert("That file isn't a Speechcraft backup."); return; }
+    if(!st){ alert("That file isn't a compatible meeting backup."); return; }
     st=normalize(st);
     var cnt=0; SESSIONS.forEach(function(s){ cnt+=st.rows[s.id].length; });
     var when=data.savedAt?new Date(data.savedAt).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"}):"unknown date";

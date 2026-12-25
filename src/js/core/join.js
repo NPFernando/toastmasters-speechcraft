@@ -2,10 +2,12 @@
    checks the approval number before any meeting record is transferred. */
 function localJoinAvailable(){return wifiAvailable()&&(wifiDesktop()||packagedPortal);}
 function joinPanel(){
-  return '<div class="wcard"><b class="t">Join a meeting</b>'+
-    '<p class="saved" style="margin:4px 0 10px">'+(localJoinAvailable()?'Enter a code to check this Wi-Fi first.':'Enter an online code or scan an online invitation.')+'</p>'+
-    '<div class="row"><input class="t" id="wCode" placeholder="K7Q-M4P" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;text-transform:uppercase;letter-spacing:2px;font-weight:800;font-size:20px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join</button></div>'+
-    '<div class="row" style="margin-top:8px"><button class="btn" id="scanInvite">Scan QR</button>'+
+  return '<div class="wcard joinCard"><div class="coastHero"><div><div class="eyebrow">Welcome</div>'+
+    '<h3>Join a <em>meeting</em></h3><p class="saved">'+
+    (localJoinAvailable()?'Enter a code or find a meeting on this Wi-Fi.':'Enter an online code or scan an invitation.')+
+    '</p></div><span class="coastArt"></span></div>'+
+    '<div class="row"><input class="t" id="wCode" placeholder="Meeting code" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;font-weight:600;font-size:16px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join</button></div>'+
+    '<div class="joinActions"><button class="btn" id="scanInvite">Scan QR</button>'+
     (localJoinAvailable()?'<button class="btn" id="wifiFind">Find nearby meetings</button>':'')+'</div>'+
     '<div id="joinHint" class="saved" role="status" style="margin-top:6px"></div>'+
     '<div id="nearbyList" aria-live="polite"></div>'+wifiMenu()+'</div>';
@@ -69,7 +71,7 @@ function scanFrame(q,source,w,h){
   var result=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
   if(!result)return false;
   var invite=readInvitation(result.data);
-  if(!invite){q.status.textContent="This isn’t a Speechcraft meeting QR. Try another image.";return false;}
+  if(!invite){q.status.textContent="This isn’t a valid meeting QR. Try another image.";return false;}
   stopScan();
   if(invite.ip){
     if(!localJoinAvailable()){joinHint("This is a local invitation. Use the Android app or laptop Wi-Fi launcher.");return true;}
