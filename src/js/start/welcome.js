@@ -145,7 +145,7 @@ function filterRoles(){
   var empty=document.getElementById("roleEmpty");
   if(empty) empty.hidden=count>0;
 }
-function wRefreshWho(){ crewHint(); var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
+function wRefreshWho(){ if(W.pressing!=null){W.deferredRoles=true;return;} crewHint(); var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
   var focused=document.activeElement?.dataset.wrole;
   g.innerHTML=roleGridHTML(t); filterRoles();
   if(focused) g.querySelector('[data-wrole="'+focused+'"]')?.focus({preventScroll:true});
@@ -178,7 +178,7 @@ wbox.addEventListener("change",function(e){
 });
 // Keep the original click target until a pointer gesture has completed.
 wbox.addEventListener("pointerdown",function(e){
-  if(e.target.closest("[data-wrole],#wNextWho"))W.pressing=e.pointerId;
+  if(e.target.closest("[data-wrole],#wNextWho,#wNext"))W.pressing=e.pointerId;
 });
 function releaseRolePress(e){
   if(W.pressing==null||e.pointerId!=null&&W.pressing!==e.pointerId)return;

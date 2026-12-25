@@ -13,7 +13,10 @@
       var field=entry.target, width=entry.contentRect.width;
       if(width===widths.get(field)) return;
       widths.set(field,width);
-      fitTextarea(field);
+      // Do not change observed geometry during ResizeObserver delivery.
+      requestAnimationFrame(function(){
+        if(field.isConnected&&widths.get(field)===width)fitTextarea(field);
+      });
     });
   });
   function trackTextareas(node,track){
