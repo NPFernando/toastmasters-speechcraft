@@ -25,7 +25,7 @@ module.exports = async (b) => {
   const want = async (p) => (await p.inputValue("[data-ag=venue]")) === "Level 12 East Tower WTC" && (await p.inputValue("[data-ag=no]")) === "06" && (await p.inputValue("[data-rp=tmod]")) === "Rashmi" && (await p.inputValue("[data-rp=ttm]")) === "Laurel" && (await (async () => { await T.coTab(p, "people"); const n = (await p.$$("[data-mdel]")).length; await T.coTab(p, "setup"); return n; })()) === 5;
   await T.eventually(() => want(C), "all simultaneous edits kept on the Coordinator's device", 12000);
   await T.eventually(() => want(U), "all simultaneous edits kept on the co-organiser's device", 12000);
-  await T.coTab(C, "people"); await C.click("[data-corevoke]");
+  await T.coTab(C, "people"); await C.click("[data-corevoke]"); await T.acceptDecision(C,"Remove access");
   await T.eventually(async () => !(await U.isVisible("[data-ag=venue]")), "Remove access locks the co-organiser out");
   T.noErrors(C, U);
 };

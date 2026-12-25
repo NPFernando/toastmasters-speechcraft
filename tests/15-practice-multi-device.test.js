@@ -21,6 +21,7 @@ module.exports = async (b) => {
   T.assert.ok(await B.isVisible("#practiceBar.on"));
   T.assert.ok(!/Amal Perera|Dilini Jayasinghe/.test(await T.stored(B)), "real data has no sample names");
   T.assert.ok(realBefore.includes("Real Person") && (await T.stored(B)).includes("Real Person"), "real data kept");
+  await C.click("#roles .roleTools summary");
   await T.eventually(async () => /Dilini Jayasinghe/.test(await C.innerText("#roles")), "practice host sees the practice phone");
   // joiners use the host's practice meeting: no "bring it into this meeting?" question, no duplicated sample topics
   await T.sleep(1500);

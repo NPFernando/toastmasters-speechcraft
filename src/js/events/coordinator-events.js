@@ -2,7 +2,7 @@
 (function(){
   var V=document.getElementById("view");
   function agChanged(){ tick(S.agenda); }
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target;
     if(t.closest("#agPrint")){ openAgendaPrint(); return; }
     if(L.role==="tmod"){
@@ -51,16 +51,16 @@
     if(t.closest("#memAdd")){
       var inp=document.getElementById("memIn"), names=inp.value.split(/[,;\n]+/).map(function(x){return x.trim();}).filter(Boolean), added=0;
       var mk=(document.getElementById("memKind")||{}).value||"auto";
-      names.forEach(function(n){ var id=uid();
+      for(let n of names){ var id=uid();
         if(memberRec(n)){
-          if(!confirm(n+" is already listed. Add a different person with the same name?"))return;
+          if(!await askAction("Add another person",n+" is already listed. Add a different person with the same name?"))continue;
           n+=" #"+id.slice(-5).toUpperCase();
         }
         S.members.list.push(Object.assign({id:id,name:n,kind:mk==="auto"?guessKind(n):mk},S.meta.test?{test:true}:{})); added++;
-      });
+      }
       if(names.length) clearDeviceDraft("memIn"); if(added){ tick(S.members); commit(); } var again=document.getElementById("memIn"); if(again){ again.value=""; again.focus(); } return;
     }
-    var kr=t.closest("[data-keyreset]"); if(kr){ var nm=kr.dataset.keyreset; if(!confirm("Reset "+nm+"'s feedback PIN?\n\nThey can set a new one, but feedback encrypted for the old PIN can't be read any more.")) return; var rec=S.keys.find(function(k){return k.id==="k|"+nkey(nm);}); if(rec){ rec.pub=null; rec.wrapped=""; tick(rec); commit(); } return; }
+    var kr=t.closest("[data-keyreset]"); if(kr){ var nm=kr.dataset.keyreset; if(!await askAction("Reset feedback PIN","Reset "+nm+"'s feedback PIN?\n\nThey can set a new one, but feedback encrypted for the old PIN can't be read any more.")) return; var rec=S.keys.find(function(k){return k.id==="k|"+nkey(nm);}); if(rec){ rec.pub=null; rec.wrapped=""; tick(rec); commit(); } return; }
     var md=t.closest("[data-mdel]"); if(md){ removeMember(md.dataset.mdel); return; }
     var ra=t.closest("[data-rpadd]"); if(ra){
       var k=ra.dataset.rpadd, box=document.querySelector('[data-rpadd-in="'+k+'"]'), v=(box.value||"").trim(); if(!v) return;

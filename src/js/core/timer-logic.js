@@ -99,10 +99,12 @@ function endTiming(r,at){
   tick(r);
 }
 function stopRow(sid,id){ var r=findRow(sid,id); if(!r||r.start==null||r.end!=null) return; endTiming(r,now()); commit(); wake(); }
-function okToStart(){
+async function okToStart(){
   var run=runningList(); if(!run.length) return true;
   var who=run.map(function(x){return displayName(x.r,x.i)+" ("+x.s.name+", "+fmt(elapsed(x.r,now()))+")";}).join(", ");
-  if(!confirm(who+" is still being timed.\n\nOK = stop them and start the next speaker\nCancel = keep timing them")) return false;
+  if(!await askAction("Stop and start next",who+" is still being timed.\n\nCancel keeps their timer running.")) return false;
+  var current=runningList();
+  if(current.length!==run.length||current.some((x,i)=>x.r!==run[i].r))return false;
   var t=now(); run.forEach(function(x){ endTiming(x.r,t); });
   return true;
 }

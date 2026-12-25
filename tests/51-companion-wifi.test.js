@@ -1,5 +1,6 @@
 const T = require("./lib");
 module.exports = browser => require("./38-host-replacement.test")(browser,false,async ({host,timer,speaker,mid})=>{
+  for(const p of [host,timer,speaker]) await p.click("#meetingDetails summary");
   const record = async p => JSON.parse(await T.stored(p));
   await host.click(".clubSetup summary:visible");
   await host.selectOption('[data-ag="format"]',"Hybrid");

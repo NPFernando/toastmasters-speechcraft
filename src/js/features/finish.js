@@ -105,24 +105,24 @@ function renderFin(){
 }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     if(L.role!=="coord"||!coordUnlocked()) return;
     if(e.target.closest("#endSave")){
-      if(S.wrap.on&&crewCloseWarnings().length&&!confirm("Checks are outstanding. Save a provisional backup anyway?"))return;
+      if(S.wrap.on&&crewCloseWarnings().length&&!await askAction("Save provisional backup","Checks are outstanding. Save a provisional backup anyway?"))return;
       document.getElementById("backupBtn").click();
     }
     else if(e.target.closest("#endImport")) document.getElementById("restoreBtn").click();
     else if(e.target.closest("#finStart")){ autoSaveRecord("Finish meeting"); resetChecks();S.wrap.on=true; S.wrap.at=now(); tick(S.wrap); commit(); window.scrollTo(0,0); }
-    else if(e.target.closest("#finStop")){ if(!confirm("Stop asking roles to finish? Their prompts close; answers so far are kept.")) return; S.wrap.on=false; tick(S.wrap); commit(); }
+    else if(e.target.closest("#finStop")){ if(!await askAction("Stop finish requests","Stop asking roles to finish? Their prompts close; answers so far are kept.")) return; S.wrap.on=false; tick(S.wrap); commit(); }
   });
   var F=document.getElementById("finSheet");
-  F.addEventListener("click",function(e){
+  F.addEventListener("click",async function(e){
     var t=e.target;
     if(t.closest("#finHide")){ L.finMin=S.wrap.at; saveL(); renderFin(); return; }
     if(t.closest("#finOpen")){ L.finMin=0; saveL(); renderFin(); return; }
     var d=t.closest("[data-findone]");
     if(d){ var r=d.dataset.findone, w=finChecks(r);
-      if(w.length && !confirm(finRoleName(r)+":\n\n• "+w.join("\n• ")+"\n\nSend as done anyway? The Coordinator will see these notes.")) return;
+      if(w.length && !await askAction("Send as done",finRoleName(r)+":\n\n• "+w.join("\n• ")+"\n\nSend as done anyway? The Coordinator will see these notes.")) return;
       var n=finNameFor(r), f=upsert(["fin"],finId(r,n),{role:r,name:n}); f.role=r; f.name=n; f.state="done"; f.coveredBy=n!==L.me&&dutyActive(r)?L.me:""; f.issues=w; f.at=now(); tick(f); commit();
       if(myFinRoles().every(function(x){ var g=finRec(x,finNameFor(x)); return g&&g.state==="done"; })){ L.finMin=S.wrap.at; saveL(); renderFin(); showToastMsg(recoveryFailures.size?"Save failed. Keep this app open.":"Saved here. Keep this meeting open for sync."); }
       return; }

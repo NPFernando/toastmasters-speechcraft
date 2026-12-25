@@ -96,3 +96,141 @@
   }
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 }
+@media screen {
+  #wbox [hidden],.mcDialog [hidden]{display:none!important}
+  .mcIcon{width:1.2em;height:1.2em;flex:none;vertical-align:middle;pointer-events:none}
+  .iconBtn,.entryRow,#wbox .entryGroup summary,.dialogHead,.codeField,.hostChoice,.joinActions .btn,#wJoin,#pickQR,#backJoin,#entryGuide{display:flex;align-items:center;gap:10px}
+  .iconBtn,.entryRow,.entryGroup summary{font:inherit;color:var(--ink);background:none;cursor:pointer}
+  .iconBtn{justify-content:center;flex:none;border:1px solid var(--line);width:44px;height:44px;border-radius:50%}
+  #wbox .familyBar h2{font-size:clamp(1rem,4.55vw,1.85rem)}
+  #wbox .familyMark{width:1.7em;height:1.7em}
+  .codeField{background:var(--input);border:1px solid var(--line);border-radius:15px;padding:5px;gap:4px}
+  .codeField:focus-within{outline:2px solid var(--brand)}
+  #wbox #wCode{border:none;outline:0;box-shadow:none;padding:8px;background:none}
+  #wbox #wJoin{min-height:44px;padding:8px 14px;border-radius:11px}
+  #wbox .joinActions .btn{border-radius:32px;justify-content:center;gap:6px;padding:9px;font-size:.94rem}
+  #wbox .joinActions #wifiFind{background:var(--card);color:var(--ink);border-color:var(--line)}
+  #wbox .entryGroup{border:0;border-radius:0;margin:0;padding:0}
+  .entryList{border-top:1px solid var(--line)}
+  .entryRow,#wbox .entryGroup summary{width:100%;text-align:left;padding:15px 2px;gap:13px;border:0;border-bottom:1px solid var(--line);font-weight:600}
+  .entryRow span,.entryGroup summary span,.hostChoice span{flex:1;min-width:0}
+  .entryRow small,.entryGroup small,.hostChoice small,.mcDialog small{display:block;color:var(--muted);margin-top:4px;font-size:.85rem;font-weight:400;line-height:1.35}
+  .entryRow svg:first-child,.entryGroup summary svg:first-child,.hostChoice .mcIcon{color:var(--mar)}
+  .entryGroup[open] summary svg:last-child{transform:rotate(90deg)}
+  .entryGroup summary::-webkit-details-marker{display:none}
+  #wbox #entryGuide{margin-top:12px;color:var(--brand)}
+  #wbox #hostPanel{max-width:840px;margin:auto}
+  #hostPanel h3,.mcDialog h2,.mcDialog h3,#hostPanel legend{font:normal 1.6rem/1.12 var(--display);letter-spacing:-.03em;margin:0}
+  #hostPanel h3{font-size:clamp(2rem,6vw,3rem);margin:10px 0 20px}
+  .hostChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  .hostChoices fieldset{padding:0;margin:0;min-width:0;border:0}
+  #hostPanel legend{font-size:1.4rem;padding:0 0 4px}
+  .hostChoice{position:relative;margin-top:9px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px;cursor:pointer;font-weight:600}
+  .hostChoice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .hostChoice:focus-within{outline:3px solid var(--brand);outline-offset:2px}
+  .hostChoice:has(:checked){box-shadow:inset 0 0 0 1px var(--mar);border-color:var(--mar)}
+  .hostChoice input:not(:checked)~svg:last-child{visibility:hidden}
+  .hostActions,.dialogActions{display:grid;gap:10px;margin-top:18px;grid-template-columns:minmax(0,1fr)}
+  .hostActions .btn,.dialogActions .btn{width:100%;min-height:48px;justify-content:center}
+  #hostHint{margin:0 0 4px;font-size:.94rem}
+  .mcDialog{width:min(420px,calc(100vw - 24px));max-width:none;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,5vw,24px);border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 12px 42px #081b3540}
+  .mcDialog::backdrop{background:rgb(8 27 43 / .57)}
+  .dialogHead{justify-content:space-between;gap:6px}
+  .mcDialog h2{font-size:1.75rem}
+  .mcDialog h3,.mcDialog .eyebrow{margin:20px 0 10px}
+  .mcDialog p{line-height:1.5;color:var(--muted);margin:12px 0}
+  .mcDialog p[role=alert]{color:var(--ink)}
+  .mcDialog .code{background:var(--bg);color:var(--ink);font:600 clamp(1.6rem,8vw,2.4rem) monospace;padding:15px;text-align:center;border-radius:14px;letter-spacing:.12em}
+  .mcDialog video{display:block;width:100%;max-height:34dvh;object-fit:contain;border-radius:14px;background:#071623}
+  .mcDialog input{max-width:100%;min-width:0}
+  .mcDialog input[type=password]{font-size:1.25rem;padding:12px;border:1px solid var(--line);background:var(--input);color:var(--ink);border-radius:12px}
+  .mcDialog small{text-align:center;margin-top:12px}
+  .mcDialog a,.mcDialog .linkbtn{color:var(--brand);padding:10px 0}
+  .mcDialog .seg button{flex:1 0 auto}
+  @media(max-width:779px){.hostChoices{grid-template-columns:minmax(0,1fr)}#wbox .entryGrid{gap:0}#wbox .familyBar{margin-bottom:16px;padding-bottom:12px}}
+  @media(max-width:340px){#wbox .familyBar h2{font-size:.93rem}#wbox .familyMark{width:1.45em;height:1.45em}#wbox .joinActions .btn{font-size:.84rem}#wbox .familyBar{gap:4px}}
+  @media(hover:hover){.entryRow:hover,.entryGroup summary:hover,.hostChoice:hover,.iconBtn:hover{background:var(--chip)}}
+  @media(prefers-reduced-motion:no-preference){.mcDialog[open],#hostPanel:not([hidden]){animation:coastEnter .18s ease-out}}
+}
+@media screen {
+  #wbox .rgh{font-size:.8rem;letter-spacing:.06em;margin:20px 0 10px}
+  #wbox #wGrid .rolegrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+  #wGrid .rolecard .rdesc{display:block;font-size:.84rem;line-height:1.32}
+  #wGrid .rolecard{flex-direction:row;align-items:center;gap:10px;padding:12px 32px 12px 12px}
+  #wGrid .rolecard .tick{top:calc(50% - 10px)}
+  #wGrid .rolecard .ic{flex:0 0 25px}
+  #wGrid .rolecard.active{border-color:var(--mar)}
+  #wbox .wfoot.sticky{background:var(--bg);padding-inline:0}
+  #wbox .wfoot.sticky .big1{white-space:normal;overflow-wrap:anywhere}
+  #wbox .steps{align-items:center;margin-bottom:6px;font-size:.9rem}
+  #wbox .steps button{min-height:44px}
+  #welcome:has(#wGrid){padding-bottom:0;scroll-padding-bottom:100px}
+  #wbox:has(#wGrid) .familyCredit{display:none}
+  #wbox .wfoot.sticky{border-radius:0}
+  #wGrid .rolecard:focus-visible{scroll-margin-block:12px}
+  #reportWrap .reportShell{border-radius:20px;overflow:hidden}
+  #reportWrap .reportBar{color:var(--ink);background:var(--card);padding:16px;gap:12px}
+  #reportWrap .reportBar label{white-space:normal;margin:0;min-height:44px;display:inline-flex;align-items:center;gap:5px}
+  #reportWrap .reportBar .btn{color:var(--ink);background:var(--input);border-color:var(--line);min-height:46px}
+  #reportWrap .reportBar .btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+  #repPick{display:flex;gap:0 14px;flex-wrap:wrap;align-items:center}
+  #repPick strong{flex-basis:100%}
+  #repPick input{accent-color:var(--brand);height:18px;width:18px}
+  #report .mgrid div span{min-width:0;display:block;font-size:12px;color:#465764}
+  #report .mgrid div:empty{display:none}
+  #report .mgrid{gap:10px 16px}
+  #report .none{color:#435969;line-height:1.5;font-style:normal}
+  #report h2{font:normal 1.6rem var(--display)}
+  #reportWrap .reportBar>div:last-child{flex-wrap:wrap;max-width:100%}
+  @media(max-width:540px){
+    #reportWrap .reportBar>div:last-child{width:100%}
+    #reportWrap #printReport{flex:1}
+    #wbox .wfoot.sticky{gap:8px}
+    #wbox .wfoot.sticky .big1{flex:1 1 120px}
+  }
+}
+
+/* Shared role workspace */
+@media screen{
+ .meetingDetails{margin:10px 0;border-block:1px solid var(--line)}
+ .meetingDetails summary,.roleTools summary,.taskLink{cursor:pointer;color:var(--brand);font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+ .meetingDetails summary{justify-content:space-between;color:var(--ink);padding:6px 4px}
+ .meetingDetails .editMeeting{color:var(--brand);white-space:nowrap}
+ .editMeeting::after,.roleTools summary::after{content:" ＋"}
+ details[open]>summary .editMeeting::after,.roleTools[open] summary::after{content:" −"}
+ .meetingDetails .meta{margin:0 0 8px}
+ .meetingDetails #clubGroup{overflow-wrap:anywhere}
+ body:is(.v-now,.v-agenda,.focus) .meetingDetails{display:none}
+ #roles{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px}
+ #roles .rtabs{flex:1 1 auto;margin:0;width:auto}
+ #roles .rtab{min-height:44px}
+ .roleTools{max-width:100%;min-width:0}
+ .roleTools[open]{flex-basis:100%}
+ .roleTools small{display:block;margin:8px 0;color:var(--muted)}
+ .roleTools summary{font-size:.9rem}
+ #roleTasks:not([hidden]){margin:0 0 12px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+ .taskTop,.taskLinks{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
+ .taskTop{justify-content:space-between}
+ .taskTop strong{font:normal 1.4rem/1.12 var(--display)}
+ .taskLink{border:0;background:none;padding:4px 2px;font-family:inherit;font-weight:600;font-size:.94rem;color:var(--brand);text-decoration:underline;text-underline-offset:4px}
+ .taskSteps{border-top:1px solid var(--line);line-height:1.5}
+ .taskSteps li{margin-bottom:8px}
+ .decision #decisionText{white-space:pre-line}
+ .decision fieldset{border:1px solid var(--line);border-radius:14px;min-width:0;padding:8px}
+ .decision label{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px;cursor:pointer}
+ .decision input{flex:none;width:18px;height:18px;accent-color:var(--brand)}
+ .decision label:has(:checked){background:var(--chip);border-radius:10px}
+ .wback h3{font:normal 1.5rem var(--display);margin:8px 0}
+ .mcDialog .dialogActions button{overflow-wrap:anywhere}
+ @media(min-width:780px){
+   #roleTasks:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:6px}
+   .taskSteps{flex-basis:100%}
+ }
+ @media(max-width:540px){
+   #roles .rtabs{gap:4px}
+   .roleTools summary{font-size:.83rem}
+   .taskTop strong{font-size:1.22rem}
+   #roleTasks:not([hidden]){padding:4px 10px}
+   #meetingSummary{font-size:.9rem}
+ }
+}

@@ -59,6 +59,7 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
     return page;
   }
   const host=await device(0), timer=await device(1), speaker=await device(2);
+  await host.click("#showHost");
   await host.click("#wifiHost");
   await T.eventually(()=>ads.has(0),"host advertised");
   const next=await host.waitForSelector("#wNextWho");
@@ -97,7 +98,7 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
     host.on("dialog",d=>d.accept());
     await host.click("#connBtn");
     const closeButton=await host.waitForSelector("#connClose");
-    await host.click("#hybridStart");
+    await host.click("#hybridStart"); await T.acceptDecision(host,"Share online");
     oldCode=await host.innerText("#connBox section .code");
     T.assert.ok(await closeButton.evaluate(button=>button.isConnected),"sharing update keeps Close mounted");
     await host.click("#connClose");
@@ -149,7 +150,7 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
     T.assert.notEqual(fresh,oldCode);
     T.assert.ok(!await timer.evaluate(()=>JSON.parse(localStorage["speechcraftMeeting.local"]).coordOK));
     await timer.click("#connClose");
-    await guest.click("#connBtn");await guest.click("#leaveBtn");await guest.click("#joinBtn");
+    await guest.click("#connBtn");await guest.click("#leaveBtn"); await T.acceptDecision(guest,"Leave meeting");await guest.click("#joinBtn");
     await guest.fill("#wCode",fresh.replace("-",""));await guest.click("#wJoin");
     await T.eventually(async()=>(await T.stored(guest)).includes("During election"),"guest caught up",20000);
   }

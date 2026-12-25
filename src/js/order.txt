@@ -41,6 +41,7 @@ core/join.js
 core/hybrid.js
 core/wifi-links.js
 core/wifi.js
+start/entry.js
 start/welcome.js
 start/crew.js
 start/multi-role.js
@@ -53,6 +54,7 @@ features/handover.js
 features/finish.js
 ui/navigation.js
 ui/focus.js
+ui/decisions.js
 ui/tips.js
 features/practice.js
 features/install.js

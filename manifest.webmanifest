@@ -1,6 +1,6 @@
 {
-  "name": "Meeting Companion",
-  "short_name": "Companion",
+  "name": "Speaking Club Companion",
+  "short_name": "Speaking Club",
   "description": "Toastmasters club meetings, Speechcraft sessions and workshops with timer, reports, agenda, evaluations and voting, connected by a meeting code.",
   "start_url": "./",
   "scope": "./",

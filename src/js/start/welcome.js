@@ -45,7 +45,11 @@ function refreshWelcome(){
   }
   if(document.getElementById("qrModal").classList.contains("on")) renderPhoneQR();
 }
-var ROLE_GROUPS=[["Running the meeting",["coord","president","tmod","ge","saa"]],["Timing & reports",["timer","ttm","rrm","ah","gram"]],["Speakers & evaluators",["keynote","speaker","seval","tteval"]],["Audience",["member"]]];
+var ROLE_GROUPS=[
+  ["Common roles",["speaker","member","timer","coord"]],
+  ["Evaluations and reports",["seval","tteval","ge","ah","gram"]],
+  ["Leading the meeting",["tmod","keynote","ttm","rrm","president","saa"]]
+];
 function wName(){ return W.name!=null?W.name:(L.setup?(L.me||myName()||""):(L.me||"")); }
 function roleCardHTML(r,today){
   var on=(W.sel||[]).indexOf(r.id)>=0, holder=S.people[r.id]||assigned(r.id)||"", nm=wName();
@@ -90,18 +94,16 @@ function welcomeBack0(){
   if(!L.setup||(NET.mode==="join"&&!NET.synced)) return "";
   var nm=L.me||myName(), rs=myRoles().map(roleObj).filter(Boolean); if(!nm&&!rs.length) return "";
   var last=L.lastCode&&!NET.mode?L.lastCode:"";
-  return '<div class="wcard wback"><div class="wbh">👋 Welcome back'+(nm?', <b>'+esc(nm)+'</b>':'')+'</div><div class="saved">'+rs.map(function(r){return r.icon+' '+r.name;}).join(" + ")+'</div>'+
-    '<div class="row" style="margin-top:10px">'+(NET.mode?'<button class="btn primary big1" id="wDone">Continue →</button>':(last?'<button class="btn primary big1" id="wRejoin">↻ Rejoin '+fmtCode(last)+'</button>':'')+'<button class="btn'+(last?'':' primary')+'" id="wSolo2">Continue'+(last?' offline':'')+'</button>')+'<button class="linkbtn" id="wChange">Change name or role</button></div></div>';
+  return '<div class="wcard wback"><div class="eyebrow">Current meeting</div><h3>'+esc(S.agenda.title||GROUP)+' · '+esc(S.meta.date)+'</h3><div class="wbh">Welcome back'+(nm?', <b>'+esc(nm)+'</b>':'')+'</div><div class="saved">'+rs.map(function(r){return r.icon+' '+r.name;}).join(" + ")+'</div>'+
+    '<div class="row" style="margin-top:10px">'+(NET.mode?'<button class="btn primary big1" id="wDone">Resume meeting →</button>':(last?'<button class="btn primary big1" id="wRejoin">↻ Rejoin '+fmtCode(last)+'</button>':'')+'<button class="btn'+(last?'':' primary')+'" id="wSolo2">Resume meeting'+(last?' offline':'')+'</button>')+'<button class="linkbtn" id="wChange">Change name or role</button></div></div>';
 }
 function renderWelcome(){
   if(W.step==="guest"){ renderGuestWelcome(); return; }
   var co=clubLogo(), who=W.step==="role";
-  var h='<div class="familyBar"><h2><span class="familyMark"></span>Meeting <em>Companion</em></h2>'+
-    '<span class="seg" role="group" aria-label="Appearance">'+["auto","light","dark"].map(function(key){
-      return '<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>';
-    }).join("")+'</span></div>'+
+  var h='<div class="familyBar"><h2><span class="familyMark"></span>Speaking Club <em>Companion</em></h2>'+
+    '<button type="button" id="entryMenu" class="iconBtn" aria-label="Meeting menu" aria-haspopup="dialog">'+welcomeIcon("menu")+'</button></div>'+
     (co||S.agenda.clubName?'<div class="groupLine"><img class="co" src="'+co+'" alt="">'+esc(GROUP)+'</div>':'');
-  if(!W.add && (who||NET.mode)) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">① Join the meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">② Who are you?</span></div>';
+  if(!W.add && (who||NET.mode)) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">Meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">Name and roles</span></div>';
   if(!who){
     if(!W.fresh) h+=welcomeBackHTML();
     if(NET.mode){
@@ -109,23 +111,21 @@ function renderWelcome(){
       h+='<div class="wfoot sticky"><button class="linkbtn" id="wLeave">'+(NET.mode==="host"?"Cancel this meeting":"Use a different code")+'</button><button class="btn primary big1" id="wNextWho"'+(NET.mode==="host"||NET.status==="on"&&NET.synced?'':' disabled')+'>Next →</button></div>';
     } else {
       var setup=!L.setup&&!S.pin.hash&&!S.agenda.u&&!S.meta.week;
-      h+='<div class="entryGrid">'+joinPanel()+
-        '<div class="wcard hostCard"><b class="t">Host a meeting</b>'+
-        (setup?typePicker('id="startType"')+
-          '<label class="f">Format<select class="t" id="startFormat"><option>In person</option><option>Online</option><option>Hybrid</option></select></label>':
-          '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p class="saved">Change the meeting type and format in Coordinator settings.</p>')+
-        '<button class="btn" id="wHost">Start with an online code</button>'+
-        (localJoinAvailable()?'<button class="btn" id="wifiHost">Host on local Wi-Fi</button>':'')+'</div></div>'+
-         clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Only online codes need internet</span></div>';
+      h+='<div id="joinPanel" class="entryGrid">'+joinPanel()+'<div class="entryList">'+
+        entryRow("showHost","plus",setup?"Start a meeting":"Host this meeting",setup?"Club meeting, Speechcraft or workshop":esc(GROUP+" · "+S.meta.date))+
+        (!setup&&!PRACTICE?entryRow("prepareNext","calendar","Prepare next meeting","Review the draft and backup options"):"")+
+        clubChooser()+
+        entryRow("wSolo","calendar","Work offline","Use this meeting on one device")+
+        (PRACTICE?'':entryRow("wPractice","clock","Practise with sample data",""))+
+        '<button class="linkbtn" id="entryGuide" aria-haspopup="dialog">'+welcomeIcon("help")+' Quick guide</button></div></div>'+hostPanel(setup);
     }
   } else {
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
     if(W.add) h+='<div class="wcard" style="margin-bottom:8px"><b>＋ Add a role</b><div class="saved">Pick the extra role you’re doing today. Your other roles stay open.</div></div>';
     else h+=wNamesHTML();
-    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
+    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
-  if(!who) h+='<details><summary>Help &amp; feedback</summary><div class="wlinks"><button class="linkbtn" id="wReport">💬 Report a problem or idea</button><a class="linkbtn" href="'+REPO_URL+'" target="_blank" rel="noopener">Open on GitHub ↗</a><a class="linkbtn" href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues &amp; ideas ↗</a></div></details>';
   document.getElementById("wbox").innerHTML=h+'<div class="familyCredit">Fernando Family <em>Labs</em></div>';
   applyDisplay(); crewHint();
 }
@@ -164,17 +164,17 @@ function wFinish(){
 var wbox=document.getElementById("wbox");
 // Apply explicit host choices only to a new workspace, never when joining.
 wbox.addEventListener("click",function(e){
-  var type=document.getElementById("startType");
+  var type=document.querySelector('[name=startType]:checked');
   if(e.target.id==="wHost"&&typeof RTCPeerConnection!=="function")return;
-  if(!type||!e.target.closest("#wHost,#wifiHost,#wSolo")||NET.mode||S.agenda.u||S.pin.hash)return;
-  var format=document.getElementById("startFormat");
-  if(type.value==="general" && !format.dataset.changed)return;
+  if(!type||!e.target.closest("#wHost,#wifiHost,#hostSolo")||NET.mode||S.agenda.u||S.pin.hash)return;
+  var format=document.querySelector('[name=startFormat]:checked');
+  if(type.value==="general" && format.value==="In person")return;
   S.agenda.meetingType=type.value;
   S.agenda.format=format.value;
   tick(S.agenda);commitQuiet();refreshClub();
 },true);
 wbox.addEventListener("change",function(e){
-  if(e.target.id==="startFormat") e.target.dataset.changed="1";
+  if(e.target.name==="startFormat")updateHostHint();
 });
 // Keep the original click target until a pointer gesture has completed.
 wbox.addEventListener("pointerdown",function(e){
@@ -204,7 +204,6 @@ wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filte
 wbox.addEventListener("click",function(e){
   var t=e.target, b;
   if(t.closest("#wPractice")){ location.href=practiceUrl(true); return; }
-  if(t.closest("#wReport")){ openFb(); return; }
   if((b=t.closest("[data-wrole]"))){ var r=b.dataset.wrole; W.sel=W.sel||[]; var i=W.sel.indexOf(r); if(i>=0) W.sel.splice(i,1); else W.sel.push(r); wRefreshWho(); return; }
   if((b=t.closest("[data-wname]"))){ W.name=b.dataset.wname; var ni=document.getElementById("wName"); if(ni) ni.value=""; var td=uniq(agendaRolesFor(W.name).concat(selectedRoles(W.name))); if(!W.add) W.sel=td.slice(); wRefreshWho(); return; }
   if(t.closest("#wSelToday")){ W.sel=uniq((W.sel||[]).concat(agendaRolesFor(wName().trim()),selectedRoles(wName()))); wRefreshWho(); return; }
@@ -213,10 +212,15 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wToJoin")||t.closest("#wToJoin2")){ if(W.add) return; W.step="connect"; renderWelcome(); return; }
   if(t.closest("#wCancel")){ W.add=false; closeWelcome(); return; }
   if(t.closest("#wJoin")){lookupCode(document.getElementById("wCode").value);return;}
-  if(t.closest("#wHost")){ startHost(makeCode()); renderWelcome(); return; }
+  if(t.closest("#wHost")){ if(!onlineSupported())return; startHost(makeCode()); renderWelcome(); return; }
   if(t.closest("#wRejoin")){ var lc=L.lastCode; W.code=lc; if(L.lastHost) startHost(lc); else startJoin(lc); W.auto=true; renderWelcome(); return; }
   if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }
-  if(t.closest("#wSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }
+  if(t.closest("#entryMenu")){showEntryMenu(t.closest("button"));return;}
+  if(t.closest("#entryGuide")){showGuide(t.closest("button"));return;}
+  if(t.closest("#prepareNext")){prepareNextMeeting();return;}
+  if(t.closest("#showHost")){showHost(true);return;}
+  if(t.closest("#backJoin")){showHost(false);return;}
+  if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }
   if(t.closest("#wDone")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; closeWelcome(); return; }
   if(t.closest("#wLeave")){ stopNet(false); W.code=""; W.step="connect"; document.getElementById("welcome").classList.add("on"); renderWelcome(); return; }
   if(t.closest("#wCopyCode")){ try{ navigator.clipboard.writeText(fmtCode(NET.code)); t.textContent="Copied ✓"; }catch(err){} return; }

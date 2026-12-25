@@ -12,7 +12,7 @@ module.exports = async (b) => {
   T.assert.ok(!(await p.innerText("#view")).includes("Real Person"), "real data not visible in practice");
   await p.click("#prLeave"); await p.waitForLoadState("load");
   await T.coTab(p, "people"); T.assert.ok((await p.innerText("body")).includes("Real Person"), "real data back after leaving practice");
-  await p.click("#moreBtn"); await p.click("#aboutBtn"); await p.click("#cleanDevice"); await p.waitForLoadState("load");
+  await p.click("#moreBtn"); await p.click("#aboutBtn"); await p.click("#cleanDevice"); await T.acceptDecision(p,"Review device reset"); await T.acceptDecision(p,"Reset this device",{reload:true}); await p.waitForLoadState("load");
   await p.click("#wSolo"); await T.pickWho(p, "", ["coord"]);
   T.assert.ok(await p.isVisible("#pin1"), "after reset the PIN is gone");
   T.noErrors(p);

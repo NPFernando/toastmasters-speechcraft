@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meeting Companion</title>
+<title>Speaking Club Companion</title>
 <style>
 %%CSS%%
 .logo.co[hidden],img[src=""]{display:none!important}
@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#004165">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Meeting Companion">
+<meta name="apple-mobile-web-app-title" content="Speaking Club Companion">
 </head>
 <body>
 <div class="wrap" id="app">
@@ -30,7 +30,7 @@
   <header class="top">
     <div class="brand">
       <div class="logo"><img src="%%family.svg%%" alt="Fernando Family Labs"></div>
-      <h1>Meeting Companion<small id="clubCaption">Fernando Family Labs</small></h1>
+      <h1>Speaking Club Companion<small id="clubCaption">Fernando Family Labs</small></h1>
       <div class="logo co" hidden><img alt="Club logo"></div>
     </div>
     <div class="hbtns">
@@ -50,7 +50,7 @@
             <h3 id="moreRecords">Meeting records</h3>
             <button class="mi" id="backupBtn">⤓ Download meeting record</button>
             <button class="mi" id="restoreBtn">⤒ Import meeting record</button>
-            <button class="mi more-caution" id="newMeeting">🆕 Start a new meeting<small>Clears the current meeting. Keeps members and settings.</small></button>
+            <button class="mi more-caution" id="newMeeting">Prepare next meeting<small>Review what to carry over before starting.</small></button>
           </section>
           <section class="moregroup" aria-labelledby="moreHelp">
             <h3 id="moreHelp">Help and practice</h3>
@@ -78,7 +78,9 @@
   </header>
   <nav class="bnav" id="bnav" aria-label="Sections"></nav>
 
-  <div class="card meta">
+  <details class="meetingDetails" id="meetingDetails">
+    <summary><span id="meetingSummary"></span><span class="editMeeting">Details</span></summary>
+    <div class="card meta">
     <div class="f">Group<span class="fixedval" id="clubGroup">Meeting</span></div>
     <label class="f"><span id="weekLabel">Week (optional)</span><select class="t" id="mWeek">
       <option value="">Select week…</option>
@@ -90,6 +92,7 @@
     <label class="f"><span id="myNameLbl">Your name</span><input class="t" id="myName" placeholder="Your name" list="roster" autocomplete="off"></label>
   </div>
 
+  </details>
   <nav class="roles" id="roles"></nav>
   <div id="floorIncoming"></div>
   <div id="agendaLine" class="agline"></div>
@@ -99,6 +102,7 @@
   <div id="timerDemoDisplay" role="status"></div>
   <div id="nudge" role="status" aria-live="polite"></div>
   <div id="companion" class="companion"></div>
+  <section id="roleTasks" aria-label="Role shortcuts"></section>
   <main id="view"></main>
   <div id="voteBar" class="votebar"></div>
   <div id="finSheet"></div>

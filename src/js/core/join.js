@@ -6,9 +6,9 @@ function joinPanel(){
     '<h3>Join a <em>meeting</em></h3><p class="saved">'+
     (localJoinAvailable()?'Enter a code or find a meeting on this Wi-Fi.':'Enter an online code or scan an invitation.')+
     '</p></div><span class="coastArt"></span></div>'+
-    '<div class="row"><input class="t" id="wCode" placeholder="Meeting code" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;font-weight:600;font-size:16px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join</button></div>'+
-    '<div class="joinActions"><button class="btn" id="scanInvite">Scan QR</button>'+
-    (localJoinAvailable()?'<button class="btn" id="wifiFind">Find nearby meetings</button>':'')+'</div>'+
+    '<div class="codeField"><input class="t" id="wCode" placeholder="Meeting code" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;font-weight:600;font-size:16px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join '+welcomeIcon("right")+'</button></div>'+
+    '<div class="joinActions"><button class="btn" id="scanInvite">'+welcomeIcon("qr")+' Scan QR</button>'+
+    (localJoinAvailable()?'<button class="btn" id="wifiFind" aria-label="Find nearby meetings">'+welcomeIcon("wifi")+' Find nearby</button>':'')+'</div>'+
     '<div id="joinHint" class="saved" role="status" style="margin-top:6px"></div>'+
     '<div id="nearbyList" aria-live="polite"></div>'+wifiMenu()+'</div>';
 }
@@ -17,7 +17,7 @@ function joinHint(text){
   if(el)el.textContent=text;
 }
 function joinOnline(code){
-  if(NET.room)return;
+  if(NET.room||!onlineSupported())return;
   pendingCode="";
   W.code=code;W.auto=false;W.advance=true;startJoin(code);renderWelcome();
 }
@@ -35,6 +35,7 @@ function finishLookup(){
   var input=document.getElementById("wCode");
   if(!code||!input||cleanCode(input.value)!==code||NET.room)return;
   var matches=Array.from(nearbyRooms).filter(([ip,label])=>label.slice(1)===code);
+  var manual=document.getElementById("manualConnection");if(manual&&matches.length!==1)manual.hidden=false;
   if(matches.length===1){askNearby(...matches[0]);return;}
   if(matches.length){joinHint("Several meetings use this code. Check the host address and choose below.");return;}
   joinHint("No nearby match. Check the host’s Wi-Fi or use the online code.");
@@ -79,28 +80,46 @@ function scanFrame(q,source,w,h){
   }else if(invite.practice!==PRACTICE)joinHint("Switch between practice and real meetings before scanning this code.");
   else {
     document.getElementById("wCode").value=fmtCode(invite.code);
-    if(confirm("Join online meeting "+fmtCode(invite.code)+"?"))joinOnline(invite.code);
+    var d=welcomeDialog("Join online?",'<p>Check the meeting code with your host before joining.</p>'+
+      '<div class="code">'+esc(fmtCode(invite.code))+'</div><div class="dialogActions"><button class="btn primary" id="confirmQR">Join meeting</button><button class="btn" id="cancelQR">Cancel</button></div>',document.getElementById("scanInvite"));
+    d.querySelector("#cancelQR").onclick=()=>d.close();
+    d.querySelector("#confirmQR").onclick=()=>{d.close();joinOnline(invite.code);};
   }
   return true;
 }
 async function startScan(){
   if(scanner||NET.room)return;
   var dialog=document.createElement("dialog");
-  dialog.style.cssText="width:min(92vw,420px);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:18px";
+  dialog.className="mcDialog scanner";
   dialog.setAttribute("aria-labelledby","scanTitle");
-  dialog.innerHTML='<h2 id="scanTitle">Scan meeting QR</h2><p role="status">Point your camera at the host’s code. Images stay on this device.</p>'+
-    '<video muted playsinline style="width:100%;max-height:42vh" hidden></video><label class="f">Or choose a QR image<input style="max-width:100%" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="btn" id="scanClose">Cancel</button>';
-  var q=scanner={dialog,canvas:document.createElement("canvas"),status:dialog.querySelector("p")};
-  var video=dialog.querySelector("video");
-  dialog.querySelector("button").onclick=stopScan;
+  dialog.setAttribute("aria-describedby","scanMessage");
+  dialog.innerHTML='<div class="dialogHead"><h2 id="scanTitle">Scan meeting QR</h2>'+
+    '<button class="iconBtn" id="scanClose" aria-label="Close scanner">'+welcomeIcon("close")+'</button></div>'+
+    '<p id="scanMessage" role="status"></p><video muted playsinline hidden></video>'+
+    '<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="QR image" hidden>'+
+    '<div class="dialogActions"><button class="btn primary" id="pickQR">'+welcomeIcon("image")+' Choose QR image</button>'+
+    '<button class="btn" id="scanCode">Enter meeting code</button>'+
+    '<button class="linkbtn" id="retryQR" hidden>Try camera again</button></div>'+
+    '<small>Images stay on this device.</small>';
+  var q=scanner={dialog,canvas:document.createElement("canvas"),status:dialog.querySelector("p"),attempt:0};
+  var video=dialog.querySelector("video"),fileInput=dialog.querySelector("input"),retry=dialog.querySelector("#retryQR");
+  dialog.querySelector("#scanClose").onclick=stopScan;
+  dialog.querySelector("#scanCode").onclick=()=>{stopScan();document.getElementById("wCode")?.focus();};
   dialog.oncancel=stopScan;
-  dialog.querySelector("input").onclick=()=>{
+  dialog.querySelector("#pickQR").onclick=()=>fileInput.click();
+  retry.onclick=tryCamera;
+  function releasePreview(){
+    q.attempt++;clearTimeout(q.timer);
     q.stream?.getTracks().forEach(t=>t.stop());
-    q.stream=null;clearTimeout(q.timer);video.hidden=true;
-    q.status.textContent="Choose a QR image. To use the camera again, cancel and reopen Scan QR.";
+    q.stream=null;video.srcObject=null;video.hidden=true;retry.hidden=false;
+  }
+  fileInput.onclick=()=>{
+    releasePreview();
+    q.status.textContent="Choose an image of the host’s QR code, or try the camera again.";
   };
   dialog.querySelector("input").onchange=async e=>{
     var file=e.target.files[0];if(!file)return;
+    releasePreview();var attempt=q.attempt;
     e.target.value="";
     if(file.size>10000000){q.status.textContent="Choose a QR image under 10 MB.";return;}
     var img=new Image();
@@ -114,24 +133,34 @@ async function startScan(){
       });
       if(scanner!==q)return;
       await img.decode();
+      if(q.attempt!==attempt||scanner!==q)return;
       if(!scanFrame(q,img,img.naturalWidth,img.naturalHeight))q.status.textContent="No meeting QR found. Use a clearer image or enter the code.";
-    }catch(err){q.status.textContent="Could not open the image. Try a PNG or JPEG.";}
+    }catch(err){if(q.attempt===attempt)q.status.textContent="Could not open the image. Try a PNG or JPEG.";}
   };
   document.body.appendChild(dialog);dialog.showModal();
-  try{
-    var stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});
-    if(scanner!==q){stream.getTracks().forEach(t=>t.stop());return;}
-    q.stream=stream;video.muted=true;video.srcObject=stream;video.hidden=false;await video.play();
-    function pollQR(){
-      if(scanner!==q)return;
-      if(video.readyState>=2&&scanFrame(q,video,video.videoWidth,video.videoHeight))return;
-      q.timer=setTimeout(pollQR,300);
+  async function tryCamera(){
+    releasePreview();retry.hidden=true;
+    var attempt=q.attempt;
+    q.status.textContent="Allow camera access to scan the host’s QR code.";
+    try{
+      var stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});
+      if(scanner!==q||q.attempt!==attempt||document.hidden){stream.getTracks().forEach(t=>t.stop());return;}
+      q.stream=stream;video.muted=true;video.srcObject=stream;video.hidden=false;await video.play();
+      if(scanner!==q||q.attempt!==attempt)return;
+      q.status.textContent="Point your camera at the host’s QR code.";
+      function pollQR(){
+        if(scanner!==q||q.attempt!==attempt)return;
+        if(video.readyState>=2&&scanFrame(q,video,video.videoWidth,video.videoHeight))return;
+        q.timer=setTimeout(pollQR,300);
+      }
+      pollQR();
+    }catch(err){
+      if(scanner!==q||q.attempt!==attempt)return;
+      releasePreview();
+      q.status.textContent="Camera unavailable. Choose a saved QR image or enter the meeting code.";
     }
-    pollQR();
-  }catch(err){
-    q.stream?.getTracks().forEach(t=>t.stop());video.hidden=true;
-    q.status.textContent="Camera unavailable. Choose a QR image, or cancel and enter the code.";
   }
+  tryCamera();
 }
 window.addEventListener("pagehide",stopScan);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&scanner?.stream)stopScan();});

@@ -95,7 +95,7 @@ function renderAll(){
   if(curView()!=="now" && (curView()!=="role" || L.role!=="gram" || inFocus()) && S.gram.wotd){
     v.insertAdjacentHTML("afterbegin",'<section class="card" id="publishedWord"><h2 class="sec" style="margin-top:0">📝 Word of the Day · '+esc(S.gram.wotd)+'</h2>'+wordOfDayDetailsHTML()+'</section>');
   }
-  var tp=tipsHTML(); if(tp) v.insertAdjacentHTML("afterbegin",tp);
+  renderTasks();
   var db=dryBannerHTML(); if(db) v.insertAdjacentHTML("afterbegin",db);
   if(curView()==="role" && !inFocus() && L.role!=="coord" && !(S.run&&S.run.cur)){ var up=upcomingHTML(false); if(up) v.insertAdjacentHTML("afterbegin",up); }
   if(L.role==="speaker"||L.role==="member"){ try{ histCapture(L.role==="speaker"?myName():(L.cardName||"")); }catch(e){} }
@@ -116,6 +116,7 @@ function renderMeta(){
   if(document.activeElement!==d) d.value=S.meta.date||"";
   if(document.activeElement!==n) n.value=myName();
   var r=ROLES.find(function(x){return x.id===L.role;});
+  document.getElementById("meetingSummary").textContent=[myName()||L.me,GROUP,meetingWeek(),d.value].filter(Boolean).join(" · ");
   document.getElementById("myNameLbl").textContent="Your name ("+r.name+")";
 }
 /* Identify phones rather than narrow windows: tablets retain the transfer shortcut. */
@@ -137,8 +138,16 @@ function renderRoles(){
     sub='<span class="dotg"></span><b>'+ppl.length+' online</b> · '+online.join(" · ");
   } else if(NET.mode){ sub='<span class="doty"></span>'+esc(NET.msg||"Connecting…"); }
   else sub=team.length?'Team: '+team.join(" · ")+' · <i>not connected</i>':'Your role on this device · not connected';
-  document.getElementById("roles").innerHTML=roleTabsHTML()+linkBarHTML()+'<div class="me">'+r.icon+' <b>'+r.name+'</b>'+(myName()?' · '+esc(myName()):'')+
-    '<small>'+sub+'</small></div>'+(isPhoneDevice()?'':'<button class="btn sm" data-open-phone title="Show a QR code to open your role on your phone">📱 Open on phone</button>')+(FOCUS_ROLES[L.role]?'<button class="btn sm" data-focus="on" title="Show only what this role needs right now">🎯 Focus</button>':'')+(TIPS[L.role]?'<button class="btn sm" data-tips title="Show the tips for this role again">💡 Tips</button>':'')+'<button class="btn sm" data-change-role>Change role</button>';
+  var bar=document.getElementById("roles"),open=bar.querySelector("details.roleTools")?.open;
+  var html=roleTabsHTML()+linkBarHTML()+
+    '<details class="roleTools"><summary>Role options</summary><div class="row">'+
+    (isPhoneDevice()?'':'<button class="btn sm" data-open-phone>Open on phone</button>')+
+    (FOCUS_ROLES[L.role]?'<button class="btn sm" data-focus="on">Focus</button>':'')+
+    '<button class="btn sm" data-change-role>Change role</button></div><small>'+sub+'</small></details>';
+  if(bar.roleHTML!==html){
+    bar.innerHTML=html;bar.roleHTML=html;
+    if(open)bar.querySelector("details.roleTools").open=true;
+  }
 }
 /* the speaker's own live card: big clock and the Timer's signal colour on their device */
 function myNameKeys(){ var a=[myName(),L.me]; Object.keys(L.myNames||{}).forEach(function(k){ a.push(L.myNames[k]); }); return uniq(a.filter(function(n){return n&&String(n).trim();}).map(nkey)); }

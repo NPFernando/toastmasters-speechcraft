@@ -15,28 +15,36 @@ module.exports = async browser => {
   const check = async () => {
     for (const [width,height] of sizes) {
       await host.setViewportSize({width,height});
-      await host.click('#wbox [data-theme-set="light"]');
+      await host.click("#entryMenu");
+      await host.click('dialog [data-theme-set="light"]');
+      await host.keyboard.press("Escape");
+      await host.waitForSelector("dialog",{state:"detached"});
       const before=await layout();
       T.assert.equal(before[0],0,"Horizontal overflow at "+width);
-      await host.click('#wbox [data-theme-set="dark"]');
+      await host.click("#entryMenu");
+      await host.click('dialog [data-theme-set="dark"]');
+      await host.keyboard.press("Escape");
+      await host.waitForSelector("dialog",{state:"detached"});
       T.assert.deepEqual(await layout(),before,"Theme shifted controls at "+width);
     }
   };
   await host.fill("#wCode","K7Q-M4P");
   await check();
   T.assert.equal(await host.inputValue("#wCode"),"K7Q-M4P");
+  await host.click("#showHost");
   if(!await host.evaluate(()=>typeof RTCPeerConnection==="function")){
     await host.click("#wHost");
     T.assert.match(host._dialogs.pop(),/WebRTC/);
-    T.assert.ok(await host.isVisible("#wSolo"));
+    T.assert.ok(await host.isVisible("#hostSolo"));
   }
-  await host.selectOption("#startType","speechcraft");
-  await host.selectOption("#startFormat","Hybrid");
-  await host.click("#wSolo");
+  await host.check('[name=startType][value=speechcraft]');
+  await host.check('[name=startFormat][value=Hybrid]');
+  await host.click("#hostSolo");
   await check();
   await host.setViewportSize({width:1024,height:768});
   await T.pickWho(host,"Lead",["coord"]);
   await T.setCoordPin(host);
+  await host.click("#meetingDetails summary");
   await host.selectOption("#mWeek","Week 4 of 10");
   const saved=await record(host);
   T.assert.equal(saved.agenda.format,"Hybrid");

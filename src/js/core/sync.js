@@ -278,11 +278,11 @@ function renderConnBox(){
   if(NET.mode) box.querySelector(".conn-devices").liveHTML=live;
 }
 document.getElementById("connBtn").addEventListener("click",function(){ renderConnBox(); document.getElementById("connModal").classList.add("on"); document.getElementById("joinBtn")?.focus(); });
-document.getElementById("connBox").addEventListener("click",function(e){
+document.getElementById("connBox").addEventListener("click",async function(e){
   var t=e.target;
   if(t.closest("#hostBtn")){ startHost(makeCode()); renderConnBox(); }
   else if(t.closest("#joinBtn")){document.getElementById("connModal").classList.remove("on");W.code="";openWelcome("connect");document.getElementById("wCode")?.focus();}
-  else if(t.closest("#leaveBtn")){ if(confirm(NET.room?.wifi?"Leave this local meeting? Your data stays on this device. A synced backup device can take over.":"Leave this meeting on this device? The others stay connected, and you keep your data.")){ stopNet(false); renderConnBox(); } }
+  else if(t.closest("#leaveBtn")){ if(await askAction("Leave meeting",NET.room?.wifi?"Leave this local meeting? Your data stays on this device. A synced backup device can take over.":"Leave this meeting on this device? The others stay connected, and you keep your data.")){ stopNet(false); renderConnBox(); } }
   else if(t.closest("#copyCode,#copyLink")){
     var copyingCode=!!t.closest("#copyCode"), status=document.getElementById("connCopyStatus");
     Promise.resolve().then(function(){ return navigator.clipboard.writeText(copyingCode?fmtCode(NET.code):inviteLink(NET.code)); }).then(function(){

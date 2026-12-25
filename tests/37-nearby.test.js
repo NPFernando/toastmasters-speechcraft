@@ -43,6 +43,7 @@ module.exports = async browser => {
     return page;
   }
   const host=await device();
+  await host.click("#showHost");
   await host.click("#wifiHost");
   await host.click("#wNextWho");
   await T.pickWho(host,"Demo host",["coord"]);

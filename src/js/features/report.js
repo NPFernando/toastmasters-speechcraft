@@ -14,10 +14,11 @@ function hasData(k){
 }
 function renderRepPick(){
   var picker=document.getElementById("repPick"), focused=document.activeElement?.dataset.rep;
-  var html=REPSECS.map(function(r){
-    return '<label><input type="checkbox" data-rep="'+r.id+'"'+(L.rep[r.id]!==false?' checked':'')+(hasData(r.id)?'':' disabled')+'> '+r.name+(hasData(r.id)?'':' <span style="color:#999">(no data)</span>')+'</label>';
-  }).join("");
-  if(picker.repHTML===html&&picker.querySelector("[data-rep]")) return;
+  var choices=REPSECS.filter(function(r){return hasData(r.id);});
+  var html=choices.length?'<strong>Include in report</strong>'+choices.map(function(r){
+    return '<label><input type="checkbox" data-rep="'+r.id+'"'+(L.rep[r.id]!==false?' checked':'')+'> '+r.name+'</label>';
+  }).join(""):'<strong>Meeting details</strong>';
+  if(picker.repHTML===html&&picker.querySelector("strong"))return;
   picker.repHTML=html;
   picker.innerHTML=html;
   if(focused) (picker.querySelector('[data-rep="'+focused+'"]:not(:disabled)')||document.getElementById("closeReport")).focus({preventScroll:true});
@@ -29,8 +30,8 @@ function refreshOpenMeetingReport(){
 function buildReport(){
   var t=now(), m=S.meta, h="";
   var inc=function(k){ return L.rep[k]!==false && hasData(k); };
-  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
-  h+='<h2>Meeting report'+(meetingKind()?' · '+esc(meetingLabel()):'')+'</h2><div class="sub">'+esc(GROUP)+(meetingWeek()?' · '+esc(meetingWeek()):'')+'</div>';
+  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
+  h+='<h2>Meeting report'+(meetingKind()?' · '+esc(meetingLabel()):'')+'</h2>'+(meetingWeek()?'<div class="sub">'+esc(meetingWeek())+'</div>':'');
   h+='<div class="mgrid"><div><span>Group</span>'+esc(GROUP)+'</div><div><span>Date</span>'+esc(fmtDate(m.date)||"—")+'</div><div><span>Format</span>'+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</div><div>'+(meetingWeek()?'<span>Week</span>'+esc(meetingWeek()):'')+'</div>'+
      AROLES.map(function(a){ var v=asList(a.k).join(", ")||S.people[a.k]||""; return v?'<div><span>'+a.n+'</span>'+esc(v)+'</div>':''; }).join("")+'</div>';
   if(S.wrap.on&&crewCloseWarnings().length)h+='<p>Provisional report. Meeting checks are still outstanding.</p>';
@@ -113,12 +114,12 @@ function buildReport(){
     if(S.guests.length){ h+='<table style="margin-top:4px"><thead><tr><th style="width:34px">#</th><th>Guest</th><th>From / how they heard</th><th class="c">Welcomed</th></tr></thead><tbody>'+S.guests.map(function(g,i){ return '<tr><td>'+(i+1)+'</td><td>'+esc(g.name)+'</td><td>'+esc(g.from||"—")+'</td><td class="c">'+(g.welcomed?'✓':'—')+'</td></tr>'; }).join("")+'</tbody></table>'; }
     else h+='<div class="none">No guests recorded.</div>'; }
   if(inc("attend")){ var pr=S.attend.filter(function(a){return a.mid===S.mid&&a.present;}).map(function(a){return a.name;}); h+='<h4>✅ Attendance</h4><div>'+pr.length+' present: '+esc(pr.join(", "))+'</div>'; }
-  if(!REPSECS.some(function(r){return inc(r.id);})) h+='<div class="none" style="margin-top:14px">Nothing selected. Tick a section above that has data.</div>';
+  if(!REPSECS.some(function(r){return inc(r.id);})) h+='<div class="none" style="margin-top:14px">'+(REPSECS.some(function(r){return hasData(r.id);})?'Select a section above to include it in the report.':'No results yet. Timings, attendance and other reports will appear here as people add them.')+'</div>';
   h+='<div class="sign"><span>'+esc(myName()?ROLES.find(function(r){return r.id===L.role;}).name+": "+myName():"")+'</span><span>Generated '+new Date().toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"})+'</span></div>';
   document.getElementById("report").innerHTML=h;
 }
-document.getElementById("openReport").addEventListener("click",function(){
-  if(anyRunning()&&!confirm("A speaker is still being timed. Open the report anyway? (They will show as 'Still running'.)")) return;
+document.getElementById("openReport").addEventListener("click",async function(){
+  if(anyRunning()&&!await askAction("Open live report","A speaker is still being timed. Open the report anyway? (They will show as 'Still running'.)")) return;
   renderRepPick(); buildReport(); document.getElementById("reportWrap").dataset.kind="report"; document.getElementById("reportWrap").classList.add("on");
 });
 document.getElementById("repPick").addEventListener("change",function(e){ var k=e.target.dataset.rep; if(!k) return; L.rep[k]=e.target.checked; saveL(); buildReport(); });

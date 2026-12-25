@@ -1,0 +1,104 @@
+/* Welcome actions share one visual language across the browser and WebView. */
+function welcomeIcon(name){
+  var paths={
+    menu:"M4 6h16M4 12h16M4 18h16",
+    qr:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3M14 21h3M21 21h-1",
+    wifi:"M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20v-1",
+    plus:"M12 4v16M4 12h16",right:"M9 5l7 7-7 7",back:"M20 12H4M11 5l-7 7 7 7",
+    calendar:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
+    clock:"M12 4a9 9 0 1 0 .01 0M12 8v5l3 2M10 2h4",
+    people:"M10 11a4 4 0 1 0-.01 0M3 21v-2a7 6 0 0 1 14 0v2M17 4q5 4 0 7M19 14q3 1 3 6",
+    book:"M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
+    screen:"M3 4h18v13H3zM12 17v4M8 21h8",
+    image:"M3 3h18v18H3zM3 17l6-6 5 5 3-3 4 4M16 9a1.5 1.5 0 1 0-.01 0",
+    close:"M6 6l12 12M18 6L6 18",check:"M4 12l5 5 11-11",
+    help:"M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.2"
+  };
+  return '<svg aria-hidden="true" class="mcIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
+}
+function entryRow(id,icon,title,hint){
+  return '<button class="entryRow" id="'+id+'">'+welcomeIcon(icon)+'<span>'+title+(hint?'<small>'+hint+'</small>':'')+'</span>'+welcomeIcon("right")+'</button>';
+}
+function hostChoices(name,title,choices){
+  return '<fieldset><legend>'+title+'</legend>'+choices.map(function(c,i){
+    return '<label class="hostChoice"><input type="radio" name="'+name+'" value="'+c[0]+'"'+(!i?' checked':'')+'>'+
+      welcomeIcon(c[1])+'<span>'+c[2]+'<small>'+c[3]+'</small></span>'+welcomeIcon("check")+'</label>';
+  }).join("")+'</fieldset>';
+}
+function hostPanel(setup){
+  var types=[["general","calendar","General meeting","Use a flexible agenda"],["club","people",meetingTypes.club,"Club roles, speeches and voting"],
+    ["speechcraft","book",meetingTypes.speechcraft,"Track a week in your programme"],["workshop","screen",meetingTypes.workshop,"Presentations and group activities"]];
+  var formats=[["In person","people","In person","Everyone is in the room"],["Online","screen","Online","Everyone joins remotely"],["Hybrid","wifi","Hybrid","In the room and online"]];
+  return '<section id="hostPanel" hidden><button id="backJoin" class="linkbtn">'+welcomeIcon("back")+' Back to join</button>'+
+    '<h3 tabindex="-1">'+(setup?'Start a meeting':'Host this meeting')+'</h3>'+
+    (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+hostChoices("startFormat","How will people attend?",formats)+'</div>':
+    '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p>Hosting shares the current meeting. Change its type or format in Coordinator settings.</p>')+
+    '<div class="hostActions"><p class="saved" id="hostHint" role="status"></p>'+
+    (localJoinAvailable()?'<button class="btn primary" id="wifiHost">Host on local Wi-Fi</button>':'')+
+    '<button class="btn'+(localJoinAvailable()?'':' primary')+'" id="wHost">Start with an online code</button>'+
+    '<button class="btn" id="hostSolo">Use this device only</button></div></section>';
+}
+function updateHostHint(){
+  var hint=document.getElementById("hostHint");
+  if(!hint)return;
+  var format=document.querySelector('[name=startFormat]:checked')?.value||S.agenda.format||(S.agenda.onlineLink?"Online":"In person");
+  var local=document.getElementById("wifiHost"),online=document.getElementById("wHost");
+  if(local)local.hidden=format==="Online";
+  online.classList.toggle("primary",!local||format==="Online");
+  hint.textContent=format==="Online"?"Share the code with remote participants. Internet required.":
+    !local?"An online code needs internet. For local Wi-Fi hosting, use Android or the laptop launcher.":
+    format==="Hybrid"?"Start on Wi-Fi, then share online from the coordinator’s connection panel. Or use an online code for everyone.":
+    "On the same Wi-Fi? Host locally without internet. An online code needs internet.";
+}
+function showHost(open){
+  var panel=document.getElementById("hostPanel");
+  if(!panel)return;
+  document.getElementById("joinPanel").hidden=open;
+  panel.hidden=!open;
+  updateHostHint();
+  document.getElementById("welcome").scrollTop=0;
+  (open?panel.querySelector("h3"):document.getElementById("showHost")).focus({preventScroll:true});
+}
+function welcomeDialog(title,html,trigger){
+  var d=document.createElement("dialog");
+  d.className="mcDialog";
+  d.setAttribute("aria-labelledby","entryTitle");
+  d.innerHTML='<div class="dialogHead"><h2 id="entryTitle">'+title+'</h2><button type="button" class="iconBtn" aria-label="Close">'+welcomeIcon("close")+'</button></div>'+html;
+  d.querySelector(".iconBtn").onclick=()=>d.close();
+  d.onclose=()=>{d.remove();if(trigger.isConnected&&!document.querySelector("dialog[open]")&&!trigger.closest("[inert]"))trigger.focus();};
+  document.body.appendChild(d);d.showModal();return d;
+}
+function showEntryMenu(trigger){
+  var d=welcomeDialog("Menu",'<h3>Appearance</h3><div class="seg" role="group" aria-label="Appearance">'+
+    ["auto","light","dark"].map(key=>'<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>').join("")+'</div>'+
+    '<div class="dialogActions"><button id="guideMenu" class="btn">Quick guide</button><button class="btn" id="wReport">Report a problem</button><a href="'+REPO_URL+'" target="_blank" rel="noopener">Source code</a><a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues</a></div>',trigger);
+  var manual=document.getElementById("manualConnection");
+  if(manual&&!document.getElementById("joinPanel").hidden){
+    var help=document.createElement("button");help.className="btn";help.textContent="Trouble joining on Wi-Fi?";
+    d.querySelector(".dialogActions").prepend(help);
+    help.onclick=()=>{
+      d.addEventListener("close",()=>{manual.hidden=false;manual.querySelector("details").open=true;document.getElementById("wifiIP").focus();},{once:true});
+      d.close();
+    };
+  }
+  applyDisplay();
+  d.querySelector("#guideMenu").onclick=()=>{d.close();showGuide(trigger);};
+  d.querySelector("#wReport").onclick=()=>{d.close();openFb();};
+}
+function showGuide(trigger){
+  var d=welcomeDialog("Quick guide",'<div id="guideStep" aria-live="polite"></div><div class="dialogActions"><button class="btn primary" id="guideNext"></button><button class="btn" id="guidePrev">Back</button></div>',trigger);
+  var steps=[
+    ["Join or host",localJoinAvailable()?"To host, choose Start a meeting. To join, enter the host’s code, scan their QR or find the meeting on this Wi-Fi. Compare the six digits with the host before joining locally.":"To host, choose Start a meeting. To join, enter the host’s online code or scan a QR invitation. To find nearby meetings, use the Android app or laptop launcher."],
+    ["Choose your role","Use the name on the agenda. Pick all your roles, such as Timer and Evaluator. For voting and feedback without a speaking role, choose Participant."],
+    ["Keep your work","Check the connection and saved status before leaving. If a save fails, keep the app open while it retries. Practise uses separate sample data."]
+  ];
+  var at=0,next=d.querySelector("#guideNext"),prev=d.querySelector("#guidePrev");
+  function drawStep(){
+    d.querySelector("#guideStep").innerHTML='<div class="eyebrow">Step '+(at+1)+' of 3</div><h3>'+steps[at][0]+'</h3><p>'+steps[at][1]+'</p>';
+    next.textContent=at===2?"Done":"Next";prev.hidden=!at;
+    if(!at)next.focus();
+  }
+  prev.onclick=()=>{at--;drawStep();};
+  next.onclick=()=>{if(at===2)d.close();else{at++;drawStep();}};
+  drawStep();
+}

@@ -32,11 +32,11 @@ function reviewHybrid(){
   if(isMainCoord()){startHybrid();return;}
   // Approval applies only to this invitation. Never unlock coordinator tools here.
   var d=room.hybridApproval=document.createElement("dialog");
-  d.style.cssText="width:min(92vw,420px);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:18px";
+  d.className="mcDialog";
   d.setAttribute("aria-labelledby","approveTitle");
   d.innerHTML='<form><h2 id="approveTitle">Approve online sharing</h2><p>Ask the coordinator to enter their PIN on this device. Anyone with the new code can join and edit the meeting. Public signalling helps devices connect.</p>'+
     '<label class="f">Coordinator PIN<input type="password" inputmode="numeric" autocomplete="off" required></label><p role="alert"></p>'+
-    '<div class="row"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
+    '<div class="dialogActions"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
   var input=d.querySelector("input"),error=d.querySelector("[role=alert]");
   d.querySelector("[type=button]").onclick=()=>d.close();
   d.onkeydown=e=>{
@@ -55,9 +55,9 @@ function reviewHybrid(){
   };
   document.body.appendChild(d);d.showModal();
 }
-function startHybrid(){
+async function startHybrid(){
   if(!canShare(NET.room)||!coordUnlocked()||!isMainCoord())return;
-  if(!confirm("Share this meeting online? Anyone with the separate online code can join and edit the shared meeting. Public signalling helps devices connect. Keep the code private."))return;
+  if(!await askAction("Share online","Share this meeting online? Anyone with the separate online code can join and edit the shared meeting. Public signalling helps devices connect. Keep the code private."))return;
   openHybrid();
 }
 function openHybrid(){

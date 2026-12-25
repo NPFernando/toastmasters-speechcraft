@@ -49,13 +49,13 @@ function fRec(kind,name){ return counterRow(kind,name); }
 var fUndo=null;
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target, b;
     if((b=t.closest("[data-focus]"))){ L.focus=b.dataset.focus==="on"; saveL(); renderAll(); window.scrollTo(0,0); return; }
     if(!inFocus()) return;
     if((b=t.closest("[data-ftab]"))){ L.tab=b.dataset.ftab; saveL(); renderAll(); return; }
-    if((b=t.closest("[data-fstart]"))){ if(okToStart()) startRow(L.tab||"tt",b.dataset.fstart); return; }
-    if(t.closest("[data-fstartnew]")){ if(!okToStart()) return; var sid=L.tab||"tt", nm=(document.getElementById("fNewName").value||"").trim(), r=newRow(sid,nm); S.rows[sid].push(r); if(nm) remember(nm); startRow(sid,r.id); return; }
+    if((b=t.closest("[data-fstart]"))){ if(await okToStart()) startRow(L.tab||"tt",b.dataset.fstart); return; }
+    if(t.closest("[data-fstartnew]")){ if(!await okToStart()) return; var sid=L.tab||"tt", nm=(document.getElementById("fNewName").value||"").trim(), r=newRow(sid,nm); S.rows[sid].push(r); if(nm) remember(nm); startRow(sid,r.id); return; }
     if((b=t.closest("[data-fsel]"))){ L.fsel=b.dataset.fsel; if(selectPerson(b.dataset.fsel,L.role)) commit(); else { saveL(); renderAll(); } return; }
     if((b=t.closest("[data-fah]"))){ var who=focusWho(); if(!who) return; var rec=fRec("ah",who), w=b.dataset.fah; rec.c[w]=(rec.c[w]||0)+1; tick(rec); fUndo={id:rec.id,w:w}; commit(); return; }
     if(t.closest("[data-fundo]")){ if(!fUndo) return; var r2=S.ahRows.find(function(x){return x.id===fUndo.id;}); if(r2&&r2.c[fUndo.w]>0){ r2.c[fUndo.w]--; tick(r2); commit(); } fUndo=null; return; }

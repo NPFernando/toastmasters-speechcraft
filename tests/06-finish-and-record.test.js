@@ -10,14 +10,14 @@ module.exports = async (b) => {
   await T.coTab(C, "after"); await C.click("#finStart");
   await T.eventually(async () => /The Coordinator is finishing the meeting/.test(await M.innerText("#finSheet")), "Timer gets the finish prompt");
   T.assert.match(await M.innerText("#finSheet"), /No times recorded/, "simple check shown");
-  await M.click("[data-findone=timer]");
+  await M.click("[data-findone=timer]"); await T.acceptDecision(M,"Send as done");
   await T.eventually(async () => /Timer\s+Misfar\s+✓ Complete/.test(await C.innerText("#endCard")), "Coordinator sees Timer complete");
   T.assert.match(await C.innerText("#endCard"), /Ah-Counter\s+Afraa\s+Waiting/);
-  const [dl] = await Promise.all([C.waitForEvent("download"), C.click("#endSave")]);
+  const [dl] = await Promise.all([C.waitForEvent("download"), C.click("#endSave").then(()=>T.acceptDecision(C,"Save provisional backup"))]);
   const file = path.join(os.tmpdir(), "sc-record-" + Date.now() + ".json"); await dl.saveAs(file);
   const fresh = await T.device(b, { url: T.FILE });
   await fresh.click("#wSolo"); await T.pickWho(fresh, "Naveen", ["coord"]);
-  await fresh.setInputFiles("#restoreFile", file);
+  await fresh.setInputFiles("#restoreFile", file); await T.acceptDecision(fresh,"Restore backup");
   await fresh.fill("#pinIn", "2468"); await fresh.click("#pinUnlock");
   await T.eventually(async () => (await fresh.inputValue("[data-rp=timer]")) === "Misfar", "record restores the role players");
   fs.unlinkSync(file);

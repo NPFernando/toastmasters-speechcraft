@@ -6,7 +6,7 @@ function laptopAddress(){
 }
 function wifiMenu(){
   if(!wifiAvailable())return "";
-  return '<div style="margin:8px 0">'+
+  return '<div id="manualConnection" hidden>'+
     '<details><summary style="cursor:pointer;padding:10px 0">Connect by local address</summary>'+
     '<label class="f">Host address<input class="t" id="wifiIP" placeholder="192.168.1.20" autocomplete="off" maxlength="15"></label>'+
     '<button class="btn" id="wifiJoin">Ask to join</button></details></div>';
@@ -24,6 +24,9 @@ function nearbyResult(line){
   if(!list||NET.mode){nearbyBusy=false;pendingCode="";return;}
   if(line==="done"){
     nearbyBusy=false;clearTimeout(nearbyTimeout);
+    if(!nearbyRooms.size){
+      var manual=document.getElementById("manualConnection");if(manual)manual.hidden=false;
+    }
     if(!nearbyRooms.size)list.textContent="No meetings found. Check that everyone is on the same Wi-Fi and the host is open.";
     finishLookup();return;
   }
@@ -53,7 +56,7 @@ window.addEventListener("message",function(e){
   if(packagedPortal&&typeof e.data==="string"&&e.data.startsWith("wifi:found:"))nearbyResult(e.data.slice(11));
 });
 document.getElementById("wbox").addEventListener("click",function(e){
-  if(e.target.id==="wifiFind")findNearby();
+  if(e.target.closest("#wifiFind"))findNearby();
   var ip=e.target.dataset.nearby;
   if(ip&&nearbyRooms.has(ip))askNearby(ip,nearbyRooms.get(ip));
 });
@@ -92,9 +95,10 @@ async function wifiReviewRequest(encoded,room,wire,raw,label,at){
     var key=await crypto.subtle.importKey("spki",pub,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
     if(NET.room!==room||key.algorithm.modulusLength!==2048)return;
     var dialog=document.createElement("dialog");
-    dialog.style.cssText="border:0;border-radius:16px;width:min(310px,80vw);padding:20px;background:Canvas;color:CanvasText";
-    dialog.innerHTML='<h3>Join request</h3><p>Check that the other device shows this number before allowing access.</p>'+
-      '<div class="code">'+tag+'</div><div class="row"><button class="btn" id="wifiDeny">Decline</button><button class="btn primary" id="wifiAccept">Allow</button></div>';
+    dialog.className="mcDialog";
+    dialog.setAttribute("aria-labelledby","requestTitle");
+    dialog.innerHTML='<h2 id="requestTitle">Join request</h2><p>Only allow this device if both screens show the same number.</p>'+
+      '<div class="code">'+tag+'</div><div class="dialogActions"><button class="btn" id="wifiDeny">Decline</button><button class="btn primary" id="wifiAccept">Allow</button></div>';
     document.body.appendChild(dialog);room.dialog=dialog;dialog.showModal();
     var allow=await new Promise(function(resolve){
       dialog.onclose=()=>resolve(dialog.returnValue==="yes");

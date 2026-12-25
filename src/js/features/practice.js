@@ -51,9 +51,9 @@ function practiceBarHTML(){
 (function(){
   var bar=document.getElementById("practiceBar");
   if(PRACTICE){ bar.innerHTML=practiceBarHTML(); bar.classList.add("on"); document.body.classList.add("practice"); }
-  bar.addEventListener("click",function(e){
+  bar.addEventListener("click",async function(e){
     if(e.target.closest("#prLeave")){ try{ stopNet(true); }catch(err){} location.href=practiceUrl(false); }
-    else if(e.target.closest("#prReset")){ if(!confirm("Start the practice meeting over with fresh sample data?")) return; resetting=true; try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }
+    else if(e.target.closest("#prReset")){ if(!await askAction("Restart practice","Start the practice meeting over with fresh sample data?")) return; resetting=true; try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }
   });
   var pb=document.getElementById("practiceBtn"); if(pb) pb.addEventListener("click",function(){ if(PRACTICE) return; location.href=practiceUrl(true); });
 })();

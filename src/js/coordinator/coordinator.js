@@ -82,7 +82,7 @@ function refreshHealth(){ try{ var el=document.querySelector("#view .health"); i
 function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" role="status">🧪 <b>Dry run</b> — test data. The organiser clears it with “Finish dry run & clean up”.</div>':''; }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target, b;
     if((b=t.closest("[data-arec-dl]"))){ var r=recLoad()[+b.dataset.arecDl]; if(!r) return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([r.data],{type:"application/json"})); a.download="Meeting-record-auto-"+new Date(r.at).toISOString().slice(0,16).replace(/[:T]/g,"-")+".json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
     if((b=t.closest("[data-arec-rs]"))){ var r2=recLoad()[+b.dataset.arecRs]; if(!r2) return; try{ restoreData(JSON.parse(r2.data)); }catch(x){ alert("That copy couldn't be read."); } return; }
@@ -100,11 +100,11 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
       return;
     }
     if(t.closest("#remCopy")){ copyText(remindersText()); setSaved("Reminders copied — paste them in the group chat"); return; }
-    if(t.closest("#dryStart")){ if(!confirm("Start a dry run?\n\nThis meeting is marked as a test on every connected device. When you finish, one tap clears it.")) return; S.meta.test=true; tick(S.meta); commit(); return; }
+    if(t.closest("#dryStart")){ if(!await askAction("Start dry run","Start a dry run?\n\nThis meeting is marked as a test on every connected device. When you finish, one tap clears it.")) return; S.meta.test=true; tick(S.meta); commit(); return; }
     if(t.closest("#dryEnd")){
-      if(!confirmCrewClose())return;
+      if(!await confirmCrewClose())return;
       var tm=S.members.list.filter(function(m){return m.test;});
-      if(!confirm("Finish the dry run and clean up?\n\n• Clears this meeting’s speakers, times, topics, counts, feedback and votes on every connected device\n• Removes today’s test attendance"+(tm.length?"\n• Removes "+tm.length+" test member"+(tm.length===1?"":"s")+" ("+tm.map(function(m){return m.name;}).join(", ")+")":"")+"\n\nMembers, PIN, agenda, role players and settings are kept.")) return;
+      if(!await askAction("Finish dry run","Finish the dry run and clean up?\n\n• Clears this meeting’s speakers, times, topics, counts, feedback and votes on every connected device\n• Removes today’s test attendance"+(tm.length?"\n• Removes "+tm.length+" test member"+(tm.length===1?"":"s")+" ("+tm.map(function(m){return m.name;}).join(", ")+")":"")+"\n\nMembers, PIN, agenda, role players and settings are kept.")) return;
       var mid=S.mid;
       S.attend.forEach(function(a){ if(a.mid===mid){ a.void=true; a.present=false; a.u=Math.max(now(),(a.u||0)+1); } });
       S.members.list=S.members.list.filter(function(m){return !m.test;});
@@ -112,7 +112,7 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
       agendaNames().forEach(function(name){ if(!memberRec(name)) excludeAgendaMember(name); });
       tick(S.members);
       var keepAssign=clone(S.agenda.assign), keepAssigns=clone(S.assigns||[]), keepMeta={date:S.meta.date,week:S.meta.week}, keepNo=S.agenda.no, keepNext=S.agenda.next;
-      newMeetingCore(false,true);
+      if(!await newMeetingCore(false,true))return;
       S.agenda.assign=keepAssign; S.agenda.no=keepNo; S.agenda.next=keepNext; S.assigns=keepAssigns; S.meta.date=keepMeta.date; S.meta.week=keepMeta.week; delete S.meta.test; tick(S.meta); tick(S.agenda); applyAgenda(); commit();
       setSaved("Dry run cleared — ready for the real meeting"); return;
     }

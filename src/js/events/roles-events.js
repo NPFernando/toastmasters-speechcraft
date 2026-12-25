@@ -1,7 +1,7 @@
 /* ---------- events for stage 2 ---------- */
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target;
     var access=t.closest("#draftAccess");
     if(access){
@@ -24,14 +24,14 @@
     if(t.closest("#openVote")){ openVote(); return; }
     if(t.closest("#showWinners")){ maybeShowWinners(true); return; }
     if(t.closest("[data-new-voting-round]")&&L.role==="ge"){startVotingRound();return;}
-    var vs=t.closest("[data-vote-set]"); if(vs){ var s=vs.dataset.voteSet; if(s==="shown"&&!confirm("Reveal the winners on every screen now?")) return; setVoteState(s); if(s==="shown") maybeShowWinners(true); return; }
+    var vs=t.closest("[data-vote-set]"); if(vs){ var s=vs.dataset.voteSet; if(s==="shown"&&!await askAction("Reveal winners","Reveal the winners on every screen now?")) return; setVoteState(s); if(s==="shown") maybeShowWinners(true); return; }
     if(t.closest("#geReport")){ document.getElementById("openReport").click(); return; }
     var ck=t.closest("[data-checkin]"); if(ck){ var n=ck.dataset.checkin; setPresent(n,!present(n)); if(L.role==="member"&&!myName()) setMyName(n); return; }
     if(L.role==="seval"||L.role==="tteval"){
       var es=t.closest("[data-evsel]"); if(es){ L.evSel=L.evSel||{}; L.evSel[evKind()]=es.dataset.evsel; var changed=selectPerson(es.dataset.evsel,L.role); if(es.dataset.turn) L.evSel.tt=es.dataset.turn; saveL(); if(changed) commit(); else renderAll(); return; }
       if(t.closest("#evAdd")){ var v=(document.getElementById("evAddIn").value||"").trim(); if(v){ clearDeviceDraft("evAddIn"); L.evSel=L.evSel||{}; L.evSel[evKind()]=v; if(selectPerson(v,L.role)) commit(); else { saveL(); renderAll(); } } return; }
       var rb=t.closest("[data-rate]"); if(rb){ var dr=evDraft(); if(!dr) return; dr.d.rate=dr.d.rate||{}; dr.d.rate[rb.dataset.rate]=(dr.d.rate[rb.dataset.rate]===+rb.dataset.v)?0:+rb.dataset.v; if(dr.d.submitted) dr.d.changed=true; else markWriting(dr.id); saveL(); syncEvaluationDraft(dr.id,dr.d,"rate."+rb.dataset.rate); renderAll(); return; }
-      if(t.closest("#assignMe")){ var sa=(L.evSel||{})[evKind()]; if(!myName()){ alert("Type your name in Your name at the top first."); return; } var cur=anyEvaluatorOf(evKind(),sa); if(cur&&nkey(cur)!==nkey(myName())&&!confirm((evKind()==="tt"?ttTargetName(sa):sa)+" is assigned to "+cur+". Assign to you instead?")) return; if(evKind()==="tt") setTTAssign(sa,myName()); else setAssign(sa,myName()); return; }
+      if(t.closest("#assignMe")){ var sa=(L.evSel||{})[evKind()]; if(!myName()){ alert("Type your name in Your name at the top first."); return; } var cur=anyEvaluatorOf(evKind(),sa); if(cur&&nkey(cur)!==nkey(myName())&&!await askAction("Take assignment",(evKind()==="tt"?ttTargetName(sa):sa)+" is assigned to "+cur+". Assign to you instead?")) return; if(evKind()==="tt") setTTAssign(sa,myName()); else setAssign(sa,myName()); return; }
       if(t.closest("#unassignMe")){ var us=(L.evSel||{})[evKind()]; if(evKind()==="tt") setTTAssign(us,""); else setAssign(us,""); return; }
       if(t.closest("#evSubmit")){ var ds=evDraft(); if(!ds) return; var dd2=ds.d; if(!(dd2.c1||dd2.r||dd2.c2)){ alert("Write at least one Commend or Recommend before submitting."); return; } if(!myName()){ alert("Type your name in Your name at the top first, so the speaker knows who evaluated them."); return; } t.disabled=true; submitDraft(ds.id).then(function(){ syncEvaluationDraft(ds.id,ds.d); renderAll(); }); return; }
     }
@@ -39,7 +39,7 @@
       if(t.closest("#rrStart")){ rrStart((document.getElementById("rrQ")||{}).value); return; }
       if(t.closest("#rrRandom")){ rrRandom(); return; }
       if(t.closest("#rrEdit")){ var cq=rrById(S.rrcur.id); if(!cq) return; var nt=prompt("Round Robin question (the same for everyone):",cq.text); if(nt&&nt.trim()){ cq.text=nt.trim(); tick(cq); commit(); } return; }
-      if(t.closest("#rrReset")){ if(confirm("Finish this Round Robin? The question is cleared so you can start a new one. Times already recorded are kept.")){ S.rrcur.id=null; S.rrcur.last=""; tick(S.rrcur); commit(); } return; }
+      if(t.closest("#rrReset")){ if(await askAction("Finish Round Robin","Finish this Round Robin? The question is cleared so you can start a new one. Times already recorded are kept.")){ S.rrcur.id=null; S.rrcur.last=""; tick(S.rrcur); commit(); } return; }
       var rf=t.closest("[data-rrforget]"); if(rf){ rrForget(rf.dataset.rrforget); return; }
       if(t.closest("#rrShow")){ L.stageMode="rr"; openStage(); return; }
       var rc=t.closest("[data-rrcall]"); if(rc){ rrCall(rc.dataset.rrcall); return; }

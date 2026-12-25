@@ -52,6 +52,6 @@ function castVote(cat,choice){
 }
 function tally(cat){var c={};effectiveVotes().forEach(function(v){if(v.cat===cat&&v.choice){var k=nkey(v.choice);c[k]=c[k]||{name:v.choice,n:0};c[k].n++;}});var list=Object.keys(c).map(function(k){return c[k];}).sort(function(a,b){return b.n-a.n;});var top=list.length?list[0].n:0;return {list:list,winners:list.filter(function(x){return x.n===top&&top>0;})};}
 function votersCount(){var s={};effectiveVotes().forEach(function(v){if(v.choice)s[v.participantId||v.voter||v.id.split('|').slice(2).join('|')]=1;});return Object.keys(s).length;}
-function startVotingRound(){if(!confirm('Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;S.vote.round=uid();S.vote.state='open';tick(S.vote);commit();}
+async function startVotingRound(){if(!await askAction("Start voting round",'Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;S.vote.round=uid();S.vote.state='open';tick(S.vote);commit();}
 function voteStateText(){ return {closed:"Voting not open yet",open:"🗳 Voting is open",done:"Voting closed — waiting for the Toastmaster to reveal",shown:"🏆 Winners revealed"}[S.vote.state]||""; }
 

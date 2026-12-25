@@ -25,7 +25,7 @@ module.exports = async (b) => {
   await T.eventually(async () => /2 online/.test(await C.innerText("#connTxt")), "two people online (Afraa's two devices count once)");
   await T.eventually(async () => /Online\s*2[\s\S]*Afraa.*2 devices/.test(await C.innerText("#dashboardOnline")), "dashboard updates without switching views");
   await A2.click("#connBtn");
-  await A2.click("#leaveBtn");
+  await A2.click("#leaveBtn"); await T.acceptDecision(A2,"Leave meeting");
   await T.eventually(async () => /Afraa/.test(await C.innerText("#dashboardOnline")) && !/2 devices/.test(await C.innerText("#dashboardOnline")), "dashboard updates when a device disconnects");
   await C.click("[data-nav=role]");
   for (const page of [C, A]) {

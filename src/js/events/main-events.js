@@ -24,9 +24,9 @@ liveEl.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.data
 document.addEventListener("change",function(e){ var d=e.target.dataset&&e.target.dataset.edit; if(d==="name"||d==="livename"||d==="tspeaker") remember(e.target.value); });
 
 var view=document.getElementById("view");
-function quickStart(){
+async function quickStart(){
   var sid=L.tab, q=document.getElementById("qname"), nx=firstQueued(sid);
-  if(!allowLiveAction("quick-timer")||!okToStart()) return;
+  if(!allowLiveAction("quick-timer")||!await okToStart()) return;
   clearDeviceDraft("qname");
   if(!q.value.trim()&&nx){ startRow(sid,nx.id); }
   else { var r=newRow(sid,q.value.trim()); var last=S.rows[sid].reduce(function(peak,row){return Math.max(peak,row.ord||0);},0); r.id="live|"+encodeURIComponent(JSON.stringify([S.mid,sid,last,nkey(r.name)])); remember(r.name); S.rows[sid].push(r); q.value=""; startRow(sid,r.id); }
@@ -38,7 +38,7 @@ function planSpeakers(){
   names.forEach(function(n){ S.rows[sid].push(newRow(sid,n)); addName(S,n); });
   q.value=""; clearDeviceDraft("qname"); commit(); var q2=document.getElementById("qname"); if(q2) q2.focus();
 }
-view.addEventListener("click",function(e){
+view.addEventListener("click",async function(e){
   var t=e.target;
   /* timer */
   var tb=t.closest("[data-tab]"); if(tb){ L.tab=tb.dataset.tab; saveL(); renderAll(); return; }
@@ -51,7 +51,7 @@ view.addEventListener("click",function(e){
   var b=t.closest("[data-act]");
   if(b && b.closest("tr")){
     var sid=L.tab, id=b.closest("tr").dataset.id, act=b.dataset.act, r=findRow(sid,id);
-    if(act==="start"){ if(okToStart()) startRow(sid,id); }
+    if(act==="start"){ if(await okToStart()) startRow(sid,id); }
     else if(act==="stop") stopRow(sid,id);
     else if(act==="pause") pauseRow(sid,id);
     else if(act==="resume") resumeRow(sid,id);

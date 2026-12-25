@@ -12,7 +12,7 @@ module.exports=async b=>{
  await E.click('[data-nav=now]');await E.selectOption('#handoverTarget','tmod');await E.click('#handoverSend');T.assert.equal((await read(E)).handovers[0].state,'pending');
  await E.click('#homeBtn');await E.click('#wChange');await T.pickWho(E,'Host',['tmod']);await E.click('[data-handover-accept]');T.assert.equal((await read(E)).handovers[0].state,'accepted');
  // Follow-up actions survive a new meeting, observations and handovers do not.
- await E.evaluate(()=>document.getElementById('newMeeting').click());s=await read(E);T.assert.equal(s.actions.length,1);T.assert.equal(s.geobs.length,0);T.assert.equal(s.handovers.length,0);
+ await E.evaluate(()=>document.getElementById('newMeeting').click()); await T.acceptDecision(E,"Prepare next meeting");if(await E.isVisible("dialog.decision[open]"))await T.acceptDecision(E,"Continue despite warnings");s=await read(E);T.assert.equal(s.actions.length,1);T.assert.equal(s.geobs.length,0);T.assert.equal(s.handovers.length,0);
  await E.evaluate(()=>document.getElementById('guidesBtn').click());const [dl]=await Promise.all([E.waitForEvent('download'),E.click('[data-reference-pack]')]);
  const f=path.join(os.tmpdir(),'sc-offline-'+Date.now()+'.html');await dl.saveAs(f);const html=fs.readFileSync(f,'utf8');T.assert(html.includes('Educational Presenter / Keynote'));T.assert(html.includes('Official manuals are linked'));fs.unlinkSync(f);
  // Two phones claiming the same voting name share one ballot per category.

@@ -73,7 +73,7 @@ function progressHTML(){
 }
 function progPrint(){
   var ms=progMeetings(), ppl=progPeople(ms), tm=document.querySelector(".logo img").src;
-  document.getElementById("report").innerHTML='<div class="rlogos"><img src="'+tm+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>Member progress</h2><div class="sub">'+esc(GROUP)+' · '+ms.length+' meetings</div>'+progTableHTML(ms,ppl,true);
+  document.getElementById("report").innerHTML='<div class="rlogos"><img src="'+tm+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>Member progress</h2><div class="sub">'+esc(GROUP)+' · '+ms.length+' meetings</div>'+progTableHTML(ms,ppl,true);
   document.getElementById("repPick").innerHTML='<b style="font-size:14px">Member progress</b>';
   var w=document.getElementById("reportWrap"); w.dataset.kind="progress"; w.classList.add("on");
 }

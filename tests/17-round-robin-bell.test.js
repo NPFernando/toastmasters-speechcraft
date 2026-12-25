@@ -28,7 +28,7 @@ module.exports = async (b) => {
   await T.eventually(async () => /✓ 1 done/.test(await R.innerText(".rrstat")) && /✓ Eshan Rodrigo/.test(await R.innerText("#view")), "RRM sees them done");
   await R.fill("#rrGuest", "Previous question guest"); await R.click("#rrGuestAdd");
   await T.eventually(async () => /Previous question guest/.test(await M.innerText("#qstart")), "old turn is queued before closing");
-  await R.click("#rrReset");
+  await R.click("#rrReset"); await T.acceptDecision(R,"Finish Round Robin");
   await R.fill("#rrQ", "What did you learn?"); await R.click("#rrStart");
   await R.fill("#rrGuest", "Current question guest"); await R.click("#rrGuestAdd");
   await T.eventually(async () => /Current question guest/.test(await M.innerText("#qstart")), "only the new question can start next");

@@ -3,12 +3,13 @@ const fs = require("fs");
 const T = require("./lib");
 module.exports = async (b) => {
   const C = await T.device(b);
-  await C.selectOption("#startType","speechcraft");
+  await C.click("#showHost");
+  await C.check('[name=startType][value=speechcraft]');
   const code = await T.host(C, "Naveen", ["coord"]);
   await T.setCoordPin(C);
   await T.addMembers(C, ["SC Laurel Senanayake", "SC Rashmi Maneesha", "SC Nimega Dilshara"]);
   const meetingDate = await C.evaluate(() => new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString().slice(0, 10));
-  await C.fill("#mDate", meetingDate); await C.press("#mDate", "Tab");
+  await C.click("#meetingDetails summary"); await C.fill("#mDate", meetingDate); await C.press("#mDate", "Tab");
   await T.setRole(C, "tmod", "SC Nimega Dilshara"); await T.setRole(C, "keynote", "TM Nalin De Abrew");
   await C.fill("[data-rpadd-in=speakers]", "SC Laurel Senanayake"); await C.click("[data-rpadd=speakers]");
   await C.fill("[data-rpadd-in=sevals]", "SC Rashmi Maneesha"); await C.click("[data-rpadd=sevals]");
@@ -19,9 +20,9 @@ module.exports = async (b) => {
   const full = await nItems();
   await C.click(".agrow:last-child [data-itdel]"); await C.click(".agrow:last-child [data-itdel]");
   C._answer = "Short week"; await C.click("#tplSave");
-  await C.selectOption("#tplSel", "std"); await T.eventually(async () => (await nItems()) === full, "standard template restores all items");
-  await C.selectOption("#tplSel", { label: "Short week · " + (full - 2) + " items" }); await T.eventually(async () => (await nItems()) === full - 2, "saved template loads");
-  await C.selectOption("#tplSel", "std");
+  await C.selectOption("#tplSel", "std"); await T.acceptDecision(C,"Apply agenda"); await T.eventually(async () => (await nItems()) === full, "standard template restores all items");
+  await C.selectOption("#tplSel", { label: "Short week · " + (full - 2) + " items" }); await T.acceptDecision(C,"Apply agenda"); await T.eventually(async () => (await nItems()) === full - 2, "saved template loads");
+  await C.selectOption("#tplSel", "std"); await T.acceptDecision(C,"Apply agenda");
   // speaker sees next week's reminder and can add it to their calendar
   const L = await T.device(b, { phone: true });
   await T.join(L, code, "SC Laurel Senanayake", ["speaker"]);

@@ -1,9 +1,9 @@
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.25.0 · Meeting Companion";
+var APP_VERSION="3.26.1 · Speaking Club Companion";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+
-  '<p style="margin:8px 0 4px"><b>Meeting Companion</b> · '+esc(GROUP)+' · Fernando Family Labs</p>'+
+  '<p style="margin:8px 0 4px"><b>Speaking Club Companion</b> · '+esc(GROUP)+' · Fernando Family Labs</p>'+
   '<div class="saved">Version '+APP_VERSION+'</div>'+
   '<p class="note">One page for every meeting role: Coordinator, Toastmaster, General Evaluator, Timer, Table Topics Master, Round Robin Master, Ah-Counter, Grammarian, evaluators, speakers and members. Devices connect with a 6-letter meeting code.</p>'+
   '<ul class="note" style="padding-left:18px;margin:4px 0">'+
@@ -23,12 +23,12 @@ document.getElementById("homeBtn").addEventListener("click",function(){ closeAbo
 document.getElementById("homeMi").addEventListener("click",function(){ closeAbout(); openWelcome("connect"); });
 document.querySelector(".brand h1").addEventListener("click",function(){ openWelcome("connect"); });
 document.getElementById("aboutBtn").addEventListener("click",openAbout);
-document.getElementById("aboutModal").addEventListener("click",function(e){
+document.getElementById("aboutModal").addEventListener("click",async function(e){
   var t=e.target;
   if(t.id==="aboutModal"||t.closest("#aboutClose")){ closeAbout(); return; }
   if(t.closest("#cleanDevice")){
-    if(!confirm("Reset this device?\n\nEverything saved in this browser for this app is deleted: the meeting, member list, Coordinator PIN, your role, drafts and feedback keys."+(NET.mode?"\n\nThis device leaves the meeting. The other devices keep their data.":""))) return;
-    if(!confirm("Are you sure? This can't be undone.")) return;
+    if(!await askAction("Review device reset","Reset this device?\n\nEverything saved in this browser for this app is deleted: the meeting, member list, Coordinator PIN, your role, drafts and feedback keys."+(NET.mode?"\n\nThis device leaves the meeting. The other devices keep their data.":""))) return;
+    if(!await askAction("Reset this device","Are you sure? This can't be undone.")) return;
     resetting=true; try{ stopNet(true); }catch(err){}
     [KEY,LKEY,OLDKEY,OLDNAMES,FKEY,PKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} });
     resetting=true; S=blank(); L={role:"timer"};

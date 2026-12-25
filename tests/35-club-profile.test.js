@@ -35,7 +35,7 @@ module.exports = async (browser) => {
   await fresh.fill("#roleSearch","Timer");
   T.assert.equal(await fresh.locator("[data-wrole]:visible").count(),1);
   await T.coTab(host,"agenda");
-  await host.selectOption("#tplSel","online");
+  await host.selectOption("#tplSel","online"); await T.acceptDecision(host,"Apply agenda");
   await T.eventually(async () => (await profile(phone)).format==="Online","online template shared");
   T.assert.equal((await profile(phone)).clubName,"Example Club");
   T.noErrors(host,phone,fresh);

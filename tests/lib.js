@@ -42,10 +42,11 @@ async function pickWho(p, name, roles) {
   if (name) await p.fill("#wName", name);
   for (const r of roles) await p.click(`[data-wrole=${r}]`);
   await p.click("#wNext");
-  await p.click("[data-tipsdone]", { timeout: 1500 }).catch(() => {});
+  await p.waitForSelector("#welcome",{state:"hidden"});
 }
 /* ① host a meeting, ② name + roles; returns the meeting code */
 async function host(p, name, roles) {
+  if(!await p.isVisible("#wHost")) await p.click("#showHost");
   await p.click("#wHost");
   await p.waitForSelector("#wbox .code");
   const code = (await p.textContent("#wbox .code")).trim();
@@ -76,4 +77,14 @@ async function eventually(fn, msg, ms = 10000) {
 function noErrors(...pages) { for (const p of pages) assert.deepStrictEqual(p._errors, [], "page errors"); }
 function stored(p) { return p.evaluate(() => localStorage.getItem("speechcraftMeeting.v2") || ""); }
 
-module.exports = { chromium, browserType, BROWSER, IS_WEBKIT, assert, sleep, ROOT, FILE, URL, startRelay, device, host, join, solo, pickWho, setCoordPin, coTab, addMembers, setRole, eventually, noErrors, stored };
+async function acceptDecision(page,label,{reload=false}={}){
+  const dialog=page.locator("dialog.decision[open]");
+  await dialog.waitFor({timeout:5000});
+  const button=dialog.locator("[data-accept]");
+  assert.equal(await button.innerText(),label);
+  if(reload) return Promise.all([page.waitForEvent("load"),button.click()]);
+  await button.click();
+  await page.waitForFunction(text=>document.querySelector("dialog.decision[open] [data-accept]")?.textContent!==text,label);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+}
+module.exports = { acceptDecision, chromium, browserType, BROWSER, IS_WEBKIT, assert, sleep, ROOT, FILE, URL, startRelay, device, host, join, solo, pickWho, setCoordPin, coTab, addMembers, setRole, eventually, noErrors, stored };

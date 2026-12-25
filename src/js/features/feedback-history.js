@@ -22,7 +22,7 @@ function histMeetings(name){ var H=histLoad(),id=personFor(name);
   var m=Object.assign({},H[nkey(name)]?.meetings,id?H["id:"+id]?.meetings:null); return Object.keys(m).map(function(id){ return Object.assign({mid:id},m[id]); }).sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }); }
 function openHistory(name){
   var ms=histMeetings(name), unlocked=hasPriv(name), kx=keyRec(name)&&keyRec(name).pub.x;
-  var h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>My feedback — '+esc(name)+'</h2><div class="sub">'+ms.length+' meeting'+(ms.length===1?'':'s')+' on this device</div>';
+  var h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>My feedback — '+esc(name)+'</h2><div class="sub">'+ms.length+' meeting'+(ms.length===1?'':'s')+' on this device</div>';
   if(!ms.length) h+='<div class="none" style="margin-top:12px">Nothing saved yet. Each meeting where you speak or get feedback is added here automatically.</div>';
   ms.forEach(function(m,i){
     h+='<h3>'+esc(m.week||"Meeting")+' · '+esc(fmtDate(m.date))+'</h3>'+(m.title?'<div>Speech: <b>“'+esc(m.title)+'”</b></div>':'');

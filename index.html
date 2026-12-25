@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meeting Companion</title>
+<title>Speaking Club Companion</title>
 <style>
 :root{
   --bg:#eef1f2; --card:#ffffff; --ink:#18262f; --muted:#5b6a70; --line:#d5dbdd;
@@ -790,6 +790,144 @@ body.dialog-open #app{isolation:isolate}
   }
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 }
+@media screen {
+  #wbox [hidden],.mcDialog [hidden]{display:none!important}
+  .mcIcon{width:1.2em;height:1.2em;flex:none;vertical-align:middle;pointer-events:none}
+  .iconBtn,.entryRow,#wbox .entryGroup summary,.dialogHead,.codeField,.hostChoice,.joinActions .btn,#wJoin,#pickQR,#backJoin,#entryGuide{display:flex;align-items:center;gap:10px}
+  .iconBtn,.entryRow,.entryGroup summary{font:inherit;color:var(--ink);background:none;cursor:pointer}
+  .iconBtn{justify-content:center;flex:none;border:1px solid var(--line);width:44px;height:44px;border-radius:50%}
+  #wbox .familyBar h2{font-size:clamp(1rem,4.55vw,1.85rem)}
+  #wbox .familyMark{width:1.7em;height:1.7em}
+  .codeField{background:var(--input);border:1px solid var(--line);border-radius:15px;padding:5px;gap:4px}
+  .codeField:focus-within{outline:2px solid var(--brand)}
+  #wbox #wCode{border:none;outline:0;box-shadow:none;padding:8px;background:none}
+  #wbox #wJoin{min-height:44px;padding:8px 14px;border-radius:11px}
+  #wbox .joinActions .btn{border-radius:32px;justify-content:center;gap:6px;padding:9px;font-size:.94rem}
+  #wbox .joinActions #wifiFind{background:var(--card);color:var(--ink);border-color:var(--line)}
+  #wbox .entryGroup{border:0;border-radius:0;margin:0;padding:0}
+  .entryList{border-top:1px solid var(--line)}
+  .entryRow,#wbox .entryGroup summary{width:100%;text-align:left;padding:15px 2px;gap:13px;border:0;border-bottom:1px solid var(--line);font-weight:600}
+  .entryRow span,.entryGroup summary span,.hostChoice span{flex:1;min-width:0}
+  .entryRow small,.entryGroup small,.hostChoice small,.mcDialog small{display:block;color:var(--muted);margin-top:4px;font-size:.85rem;font-weight:400;line-height:1.35}
+  .entryRow svg:first-child,.entryGroup summary svg:first-child,.hostChoice .mcIcon{color:var(--mar)}
+  .entryGroup[open] summary svg:last-child{transform:rotate(90deg)}
+  .entryGroup summary::-webkit-details-marker{display:none}
+  #wbox #entryGuide{margin-top:12px;color:var(--brand)}
+  #wbox #hostPanel{max-width:840px;margin:auto}
+  #hostPanel h3,.mcDialog h2,.mcDialog h3,#hostPanel legend{font:normal 1.6rem/1.12 var(--display);letter-spacing:-.03em;margin:0}
+  #hostPanel h3{font-size:clamp(2rem,6vw,3rem);margin:10px 0 20px}
+  .hostChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  .hostChoices fieldset{padding:0;margin:0;min-width:0;border:0}
+  #hostPanel legend{font-size:1.4rem;padding:0 0 4px}
+  .hostChoice{position:relative;margin-top:9px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px;cursor:pointer;font-weight:600}
+  .hostChoice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .hostChoice:focus-within{outline:3px solid var(--brand);outline-offset:2px}
+  .hostChoice:has(:checked){box-shadow:inset 0 0 0 1px var(--mar);border-color:var(--mar)}
+  .hostChoice input:not(:checked)~svg:last-child{visibility:hidden}
+  .hostActions,.dialogActions{display:grid;gap:10px;margin-top:18px;grid-template-columns:minmax(0,1fr)}
+  .hostActions .btn,.dialogActions .btn{width:100%;min-height:48px;justify-content:center}
+  #hostHint{margin:0 0 4px;font-size:.94rem}
+  .mcDialog{width:min(420px,calc(100vw - 24px));max-width:none;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(16px,5vw,24px);border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 12px 42px #081b3540}
+  .mcDialog::backdrop{background:rgb(8 27 43 / .57)}
+  .dialogHead{justify-content:space-between;gap:6px}
+  .mcDialog h2{font-size:1.75rem}
+  .mcDialog h3,.mcDialog .eyebrow{margin:20px 0 10px}
+  .mcDialog p{line-height:1.5;color:var(--muted);margin:12px 0}
+  .mcDialog p[role=alert]{color:var(--ink)}
+  .mcDialog .code{background:var(--bg);color:var(--ink);font:600 clamp(1.6rem,8vw,2.4rem) monospace;padding:15px;text-align:center;border-radius:14px;letter-spacing:.12em}
+  .mcDialog video{display:block;width:100%;max-height:34dvh;object-fit:contain;border-radius:14px;background:#071623}
+  .mcDialog input{max-width:100%;min-width:0}
+  .mcDialog input[type=password]{font-size:1.25rem;padding:12px;border:1px solid var(--line);background:var(--input);color:var(--ink);border-radius:12px}
+  .mcDialog small{text-align:center;margin-top:12px}
+  .mcDialog a,.mcDialog .linkbtn{color:var(--brand);padding:10px 0}
+  .mcDialog .seg button{flex:1 0 auto}
+  @media(max-width:779px){.hostChoices{grid-template-columns:minmax(0,1fr)}#wbox .entryGrid{gap:0}#wbox .familyBar{margin-bottom:16px;padding-bottom:12px}}
+  @media(max-width:340px){#wbox .familyBar h2{font-size:.93rem}#wbox .familyMark{width:1.45em;height:1.45em}#wbox .joinActions .btn{font-size:.84rem}#wbox .familyBar{gap:4px}}
+  @media(hover:hover){.entryRow:hover,.entryGroup summary:hover,.hostChoice:hover,.iconBtn:hover{background:var(--chip)}}
+  @media(prefers-reduced-motion:no-preference){.mcDialog[open],#hostPanel:not([hidden]){animation:coastEnter .18s ease-out}}
+}
+@media screen {
+  #wbox .rgh{font-size:.8rem;letter-spacing:.06em;margin:20px 0 10px}
+  #wbox #wGrid .rolegrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+  #wGrid .rolecard .rdesc{display:block;font-size:.84rem;line-height:1.32}
+  #wGrid .rolecard{flex-direction:row;align-items:center;gap:10px;padding:12px 32px 12px 12px}
+  #wGrid .rolecard .tick{top:calc(50% - 10px)}
+  #wGrid .rolecard .ic{flex:0 0 25px}
+  #wGrid .rolecard.active{border-color:var(--mar)}
+  #wbox .wfoot.sticky{background:var(--bg);padding-inline:0}
+  #wbox .wfoot.sticky .big1{white-space:normal;overflow-wrap:anywhere}
+  #wbox .steps{align-items:center;margin-bottom:6px;font-size:.9rem}
+  #wbox .steps button{min-height:44px}
+  #welcome:has(#wGrid){padding-bottom:0;scroll-padding-bottom:100px}
+  #wbox:has(#wGrid) .familyCredit{display:none}
+  #wbox .wfoot.sticky{border-radius:0}
+  #wGrid .rolecard:focus-visible{scroll-margin-block:12px}
+  #reportWrap .reportShell{border-radius:20px;overflow:hidden}
+  #reportWrap .reportBar{color:var(--ink);background:var(--card);padding:16px;gap:12px}
+  #reportWrap .reportBar label{white-space:normal;margin:0;min-height:44px;display:inline-flex;align-items:center;gap:5px}
+  #reportWrap .reportBar .btn{color:var(--ink);background:var(--input);border-color:var(--line);min-height:46px}
+  #reportWrap .reportBar .btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+  #repPick{display:flex;gap:0 14px;flex-wrap:wrap;align-items:center}
+  #repPick strong{flex-basis:100%}
+  #repPick input{accent-color:var(--brand);height:18px;width:18px}
+  #report .mgrid div span{min-width:0;display:block;font-size:12px;color:#465764}
+  #report .mgrid div:empty{display:none}
+  #report .mgrid{gap:10px 16px}
+  #report .none{color:#435969;line-height:1.5;font-style:normal}
+  #report h2{font:normal 1.6rem var(--display)}
+  #reportWrap .reportBar>div:last-child{flex-wrap:wrap;max-width:100%}
+  @media(max-width:540px){
+    #reportWrap .reportBar>div:last-child{width:100%}
+    #reportWrap #printReport{flex:1}
+    #wbox .wfoot.sticky{gap:8px}
+    #wbox .wfoot.sticky .big1{flex:1 1 120px}
+  }
+}
+
+/* Shared role workspace */
+@media screen{
+ .meetingDetails{margin:10px 0;border-block:1px solid var(--line)}
+ .meetingDetails summary,.roleTools summary,.taskLink{cursor:pointer;color:var(--brand);font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+ .meetingDetails summary{justify-content:space-between;color:var(--ink);padding:6px 4px}
+ .meetingDetails .editMeeting{color:var(--brand);white-space:nowrap}
+ .editMeeting::after,.roleTools summary::after{content:" ＋"}
+ details[open]>summary .editMeeting::after,.roleTools[open] summary::after{content:" −"}
+ .meetingDetails .meta{margin:0 0 8px}
+ .meetingDetails #clubGroup{overflow-wrap:anywhere}
+ body:is(.v-now,.v-agenda,.focus) .meetingDetails{display:none}
+ #roles{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px}
+ #roles .rtabs{flex:1 1 auto;margin:0;width:auto}
+ #roles .rtab{min-height:44px}
+ .roleTools{max-width:100%;min-width:0}
+ .roleTools[open]{flex-basis:100%}
+ .roleTools small{display:block;margin:8px 0;color:var(--muted)}
+ .roleTools summary{font-size:.9rem}
+ #roleTasks:not([hidden]){margin:0 0 12px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+ .taskTop,.taskLinks{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
+ .taskTop{justify-content:space-between}
+ .taskTop strong{font:normal 1.4rem/1.12 var(--display)}
+ .taskLink{border:0;background:none;padding:4px 2px;font-family:inherit;font-weight:600;font-size:.94rem;color:var(--brand);text-decoration:underline;text-underline-offset:4px}
+ .taskSteps{border-top:1px solid var(--line);line-height:1.5}
+ .taskSteps li{margin-bottom:8px}
+ .decision #decisionText{white-space:pre-line}
+ .decision fieldset{border:1px solid var(--line);border-radius:14px;min-width:0;padding:8px}
+ .decision label{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px;cursor:pointer}
+ .decision input{flex:none;width:18px;height:18px;accent-color:var(--brand)}
+ .decision label:has(:checked){background:var(--chip);border-radius:10px}
+ .wback h3{font:normal 1.5rem var(--display);margin:8px 0}
+ .mcDialog .dialogActions button{overflow-wrap:anywhere}
+ @media(min-width:780px){
+   #roleTasks:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:6px}
+   .taskSteps{flex-basis:100%}
+ }
+ @media(max-width:540px){
+   #roles .rtabs{gap:4px}
+   .roleTools summary{font-size:.83rem}
+   .taskTop strong{font-size:1.22rem}
+   #roleTasks:not([hidden]){padding:4px 10px}
+   #meetingSummary{font-size:.9rem}
+ }
+}
 .logo.co[hidden],img[src=""]{display:none!important}
 .clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
 .clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}
@@ -806,7 +944,7 @@ body.dialog-open #app{isolation:isolate}
 <meta name="theme-color" content="#004165">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Meeting Companion">
+<meta name="apple-mobile-web-app-title" content="Speaking Club Companion">
 </head>
 <body>
 <div class="wrap" id="app">
@@ -814,7 +952,7 @@ body.dialog-open #app{isolation:isolate}
   <header class="top">
     <div class="brand">
       <div class="logo"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMjQiIGZpbGw9IiMxNjQ3MzUiLz48Y2lyY2xlIGN4PSIyNCIgY3k9IjE2IiByPSI2IiBmaWxsPSIjZmZjMjgzIi8+PHBhdGggZD0iTTcgMjhxMTAtMTIgMjYgNk0xNyAzN3ExNS0xOCAyNC0xMCIgc3Ryb2tlPSIjZmZmOWViIiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9IjMiLz48L3N2Zz4NCg==" alt="Fernando Family Labs"></div>
-      <h1>Meeting Companion<small id="clubCaption">Fernando Family Labs</small></h1>
+      <h1>Speaking Club Companion<small id="clubCaption">Fernando Family Labs</small></h1>
       <div class="logo co" hidden><img alt="Club logo"></div>
     </div>
     <div class="hbtns">
@@ -834,7 +972,7 @@ body.dialog-open #app{isolation:isolate}
             <h3 id="moreRecords">Meeting records</h3>
             <button class="mi" id="backupBtn">⤓ Download meeting record</button>
             <button class="mi" id="restoreBtn">⤒ Import meeting record</button>
-            <button class="mi more-caution" id="newMeeting">🆕 Start a new meeting<small>Clears the current meeting. Keeps members and settings.</small></button>
+            <button class="mi more-caution" id="newMeeting">Prepare next meeting<small>Review what to carry over before starting.</small></button>
           </section>
           <section class="moregroup" aria-labelledby="moreHelp">
             <h3 id="moreHelp">Help and practice</h3>
@@ -862,7 +1000,9 @@ body.dialog-open #app{isolation:isolate}
   </header>
   <nav class="bnav" id="bnav" aria-label="Sections"></nav>
 
-  <div class="card meta">
+  <details class="meetingDetails" id="meetingDetails">
+    <summary><span id="meetingSummary"></span><span class="editMeeting">Details</span></summary>
+    <div class="card meta">
     <div class="f">Group<span class="fixedval" id="clubGroup">Meeting</span></div>
     <label class="f"><span id="weekLabel">Week (optional)</span><select class="t" id="mWeek">
       <option value="">Select week…</option>
@@ -874,6 +1014,7 @@ body.dialog-open #app{isolation:isolate}
     <label class="f"><span id="myNameLbl">Your name</span><input class="t" id="myName" placeholder="Your name" list="roster" autocomplete="off"></label>
   </div>
 
+  </details>
   <nav class="roles" id="roles"></nav>
   <div id="floorIncoming"></div>
   <div id="agendaLine" class="agline"></div>
@@ -883,6 +1024,7 @@ body.dialog-open #app{isolation:isolate}
   <div id="timerDemoDisplay" role="status"></div>
   <div id="nudge" role="status" aria-live="polite"></div>
   <div id="companion" class="companion"></div>
+  <section id="roleTasks" aria-label="Role shortcuts"></section>
   <main id="view"></main>
   <div id="voteBar" class="votebar"></div>
   <div id="finSheet"></div>
@@ -11941,10 +12083,12 @@ function endTiming(r,at){
   tick(r);
 }
 function stopRow(sid,id){ var r=findRow(sid,id); if(!r||r.start==null||r.end!=null) return; endTiming(r,now()); commit(); wake(); }
-function okToStart(){
+async function okToStart(){
   var run=runningList(); if(!run.length) return true;
   var who=run.map(function(x){return displayName(x.r,x.i)+" ("+x.s.name+", "+fmt(elapsed(x.r,now()))+")";}).join(", ");
-  if(!confirm(who+" is still being timed.\n\nOK = stop them and start the next speaker\nCancel = keep timing them")) return false;
+  if(!await askAction("Stop and start next",who+" is still being timed.\n\nCancel keeps their timer running.")) return false;
+  var current=runningList();
+  if(current.length!==run.length||current.some((x,i)=>x.r!==run[i].r))return false;
   var t=now(); run.forEach(function(x){ endTiming(x.r,t); });
   return true;
 }
@@ -12135,12 +12279,12 @@ function clubList(){
 function clubChooser(){
   if(NS===".practice") return "";
   var list=[{id:"",name:"Original workspace"}].concat(clubList());
-  return '<details class="clubSetup"><summary>My meetings</summary><p class="saved">Each group keeps its own meetings on this device. Switch groups before joining. Use Coordinator → After for saved copies.</p>'+
+  return '<details class="clubSetup entryGroup"><summary>'+welcomeIcon("book")+'<span>My meetings<small>Switch groups or find saved records</small></span>'+welcomeIcon("right")+'</summary><p class="saved">Each group keeps its own meetings on this device. Switch groups before joining. Use Coordinator → After for saved copies.</p>'+
     list.map(function(c){
       return '<button class="btn" data-club-open="'+c.id+'" '+(NS.slice(1)===c.id?"disabled":"")+'>'+esc(c.name)+(NS.slice(1)===c.id?" · current":"")+'</button>';
     }).join(" ")+' <button class="linkbtn" id="clubAdd">+ New group workspace</button></details>';
 }
-document.addEventListener("click",function(e){
+document.addEventListener("click",async function(e){
   if(e.target.id==="clubRemove"&&coordUnlocked()) putClubLogo("");
   var id=e.target.dataset.clubOpen;
   if(e.target.id==="clubAdd"){
@@ -12152,7 +12296,7 @@ document.addEventListener("click",function(e){
     }
   }
   if(id===undefined||!e.target.closest("#wbox")) return;
-  if(NET.room&&!confirm("Leave this connection and switch workspaces? Your meeting stays on this device.")) return;
+  if(NET.room&&!await askAction("Switch workspace","Leave this connection and switch workspaces? Your meeting stays on this device.")) return;
   var url=new URL(location.href); url.hash="";
   if(id) url.searchParams.set("as",id); else url.searchParams.delete("as");
   location.assign(url.href);
@@ -12265,7 +12409,7 @@ function renderAll(){
   if(curView()!=="now" && (curView()!=="role" || L.role!=="gram" || inFocus()) && S.gram.wotd){
     v.insertAdjacentHTML("afterbegin",'<section class="card" id="publishedWord"><h2 class="sec" style="margin-top:0">📝 Word of the Day · '+esc(S.gram.wotd)+'</h2>'+wordOfDayDetailsHTML()+'</section>');
   }
-  var tp=tipsHTML(); if(tp) v.insertAdjacentHTML("afterbegin",tp);
+  renderTasks();
   var db=dryBannerHTML(); if(db) v.insertAdjacentHTML("afterbegin",db);
   if(curView()==="role" && !inFocus() && L.role!=="coord" && !(S.run&&S.run.cur)){ var up=upcomingHTML(false); if(up) v.insertAdjacentHTML("afterbegin",up); }
   if(L.role==="speaker"||L.role==="member"){ try{ histCapture(L.role==="speaker"?myName():(L.cardName||"")); }catch(e){} }
@@ -12286,6 +12430,7 @@ function renderMeta(){
   if(document.activeElement!==d) d.value=S.meta.date||"";
   if(document.activeElement!==n) n.value=myName();
   var r=ROLES.find(function(x){return x.id===L.role;});
+  document.getElementById("meetingSummary").textContent=[myName()||L.me,GROUP,meetingWeek(),d.value].filter(Boolean).join(" · ");
   document.getElementById("myNameLbl").textContent="Your name ("+r.name+")";
 }
 /* Identify phones rather than narrow windows: tablets retain the transfer shortcut. */
@@ -12307,8 +12452,16 @@ function renderRoles(){
     sub='<span class="dotg"></span><b>'+ppl.length+' online</b> · '+online.join(" · ");
   } else if(NET.mode){ sub='<span class="doty"></span>'+esc(NET.msg||"Connecting…"); }
   else sub=team.length?'Team: '+team.join(" · ")+' · <i>not connected</i>':'Your role on this device · not connected';
-  document.getElementById("roles").innerHTML=roleTabsHTML()+linkBarHTML()+'<div class="me">'+r.icon+' <b>'+r.name+'</b>'+(myName()?' · '+esc(myName()):'')+
-    '<small>'+sub+'</small></div>'+(isPhoneDevice()?'':'<button class="btn sm" data-open-phone title="Show a QR code to open your role on your phone">📱 Open on phone</button>')+(FOCUS_ROLES[L.role]?'<button class="btn sm" data-focus="on" title="Show only what this role needs right now">🎯 Focus</button>':'')+(TIPS[L.role]?'<button class="btn sm" data-tips title="Show the tips for this role again">💡 Tips</button>':'')+'<button class="btn sm" data-change-role>Change role</button>';
+  var bar=document.getElementById("roles"),open=bar.querySelector("details.roleTools")?.open;
+  var html=roleTabsHTML()+linkBarHTML()+
+    '<details class="roleTools"><summary>Role options</summary><div class="row">'+
+    (isPhoneDevice()?'':'<button class="btn sm" data-open-phone>Open on phone</button>')+
+    (FOCUS_ROLES[L.role]?'<button class="btn sm" data-focus="on">Focus</button>':'')+
+    '<button class="btn sm" data-change-role>Change role</button></div><small>'+sub+'</small></details>';
+  if(bar.roleHTML!==html){
+    bar.innerHTML=html;bar.roleHTML=html;
+    if(open)bar.querySelector("details.roleTools").open=true;
+  }
 }
 /* the speaker's own live card: big clock and the Timer's signal colour on their device */
 function myNameKeys(){ var a=[myName(),L.me]; Object.keys(L.myNames||{}).forEach(function(k){ a.push(L.myNames[k]); }); return uniq(a.filter(function(n){return n&&String(n).trim();}).map(nkey)); }
@@ -13040,13 +13193,13 @@ function coorgHTML(){
 }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target, b;
     if(L.role!=="coord") return;
     if(t.closest("#coUnlock")){ var v=document.getElementById("coCode").value; tryCoCode(v).then(function(ok){ if(!ok){ if(!coActive().length){ L.pendingCo=cleanCode(v); saveL(); showToastMsg("Waiting for the meeting data… join the meeting so the invite can be checked"); } else alert("That invite code doesn’t match. Ask the Coordinator for a new one."); } }); return; }
     if(!coordUnlocked()) return;
-    if(t.closest("#coInvite")){ var n=(document.getElementById("coName").value||"").trim(); if(!n){ document.getElementById("coName").focus(); return; } if(coActive().some(function(c){return nkey(c.name)===nkey(n);})&&!confirm(n+" already has access. Create a new invite for them?")) return; clearDeviceDraft("coName"); createInvite(n); return; }
-    if((b=t.closest("[data-corevoke]"))){ var c=coRec(b.dataset.corevoke); if(c&&confirm("Remove "+c.name+"’s access to the meeting set-up?")){ c.revoked=true; tick(c); if(lastInvite&&lastInvite.id===c.id) lastInvite=null; commit(); } return; }
+    if(t.closest("#coInvite")){ var n=(document.getElementById("coName").value||"").trim(); if(!n){ document.getElementById("coName").focus(); return; } if(coActive().some(function(c){return nkey(c.name)===nkey(n);})&&!await askAction("Create new invite",n+" already has access. Create a new invite for them?")) return; clearDeviceDraft("coName"); createInvite(n); return; }
+    if((b=t.closest("[data-corevoke]"))){ var c=coRec(b.dataset.corevoke); if(c&&await askAction("Remove access","Remove "+c.name+"’s access to the meeting set-up?")){ c.revoked=true; tick(c); if(lastInvite&&lastInvite.id===c.id) lastInvite=null; commit(); } return; }
     if((b=t.closest("[data-cocopy]"))){ if(lastInvite) copyText(coLink(lastInvite.code)); return; }
     if(t.closest("[data-codone]")){ lastInvite=null; renderAll(); return; }
   });
@@ -13203,7 +13356,7 @@ function refreshHealth(){ try{ var el=document.querySelector("#view .health"); i
 function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" role="status">🧪 <b>Dry run</b> — test data. The organiser clears it with “Finish dry run & clean up”.</div>':''; }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target, b;
     if((b=t.closest("[data-arec-dl]"))){ var r=recLoad()[+b.dataset.arecDl]; if(!r) return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([r.data],{type:"application/json"})); a.download="Meeting-record-auto-"+new Date(r.at).toISOString().slice(0,16).replace(/[:T]/g,"-")+".json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
     if((b=t.closest("[data-arec-rs]"))){ var r2=recLoad()[+b.dataset.arecRs]; if(!r2) return; try{ restoreData(JSON.parse(r2.data)); }catch(x){ alert("That copy couldn't be read."); } return; }
@@ -13221,11 +13374,11 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
       return;
     }
     if(t.closest("#remCopy")){ copyText(remindersText()); setSaved("Reminders copied — paste them in the group chat"); return; }
-    if(t.closest("#dryStart")){ if(!confirm("Start a dry run?\n\nThis meeting is marked as a test on every connected device. When you finish, one tap clears it.")) return; S.meta.test=true; tick(S.meta); commit(); return; }
+    if(t.closest("#dryStart")){ if(!await askAction("Start dry run","Start a dry run?\n\nThis meeting is marked as a test on every connected device. When you finish, one tap clears it.")) return; S.meta.test=true; tick(S.meta); commit(); return; }
     if(t.closest("#dryEnd")){
-      if(!confirmCrewClose())return;
+      if(!await confirmCrewClose())return;
       var tm=S.members.list.filter(function(m){return m.test;});
-      if(!confirm("Finish the dry run and clean up?\n\n• Clears this meeting’s speakers, times, topics, counts, feedback and votes on every connected device\n• Removes today’s test attendance"+(tm.length?"\n• Removes "+tm.length+" test member"+(tm.length===1?"":"s")+" ("+tm.map(function(m){return m.name;}).join(", ")+")":"")+"\n\nMembers, PIN, agenda, role players and settings are kept.")) return;
+      if(!await askAction("Finish dry run","Finish the dry run and clean up?\n\n• Clears this meeting’s speakers, times, topics, counts, feedback and votes on every connected device\n• Removes today’s test attendance"+(tm.length?"\n• Removes "+tm.length+" test member"+(tm.length===1?"":"s")+" ("+tm.map(function(m){return m.name;}).join(", ")+")":"")+"\n\nMembers, PIN, agenda, role players and settings are kept.")) return;
       var mid=S.mid;
       S.attend.forEach(function(a){ if(a.mid===mid){ a.void=true; a.present=false; a.u=Math.max(now(),(a.u||0)+1); } });
       S.members.list=S.members.list.filter(function(m){return !m.test;});
@@ -13233,7 +13386,7 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
       agendaNames().forEach(function(name){ if(!memberRec(name)) excludeAgendaMember(name); });
       tick(S.members);
       var keepAssign=clone(S.agenda.assign), keepAssigns=clone(S.assigns||[]), keepMeta={date:S.meta.date,week:S.meta.week}, keepNo=S.agenda.no, keepNext=S.agenda.next;
-      newMeetingCore(false,true);
+      if(!await newMeetingCore(false,true))return;
       S.agenda.assign=keepAssign; S.agenda.no=keepNo; S.agenda.next=keepNext; S.assigns=keepAssigns; S.meta.date=keepMeta.date; S.meta.week=keepMeta.week; delete S.meta.test; tick(S.meta); tick(S.agenda); applyAgenda(); commit();
       setSaved("Dry run cleared — ready for the real meeting"); return;
     }
@@ -13393,7 +13546,7 @@ function agActivityHTML(it){
 }
 function buildAgendaDoc(){
   var A=S.agenda, tm=clubLogo()||document.querySelector(".logo img").src;
-  var h='<div class="agdoc"><div class="aghead"><img src="'+tm+'" alt="Meeting Companion"><div><div class="agt1">'+esc(meetingLabel())+'</div><div class="agt2">'+esc(A.title||GROUP)+'</div><div class="agt3">Agenda'+(A.no?' - No '+esc(A.no):'')+'</div>'+(A.theme?'<div class="agt3">Meeting theme · '+esc(A.theme)+'</div>':'')+'</div></div>';
+  var h='<div class="agdoc"><div class="aghead"><img src="'+tm+'" alt="Speaking Club Companion"><div><div class="agt1">'+esc(meetingLabel())+'</div><div class="agt2">'+esc(A.title||GROUP)+'</div><div class="agt3">Agenda'+(A.no?' - No '+esc(A.no):'')+'</div>'+(A.theme?'<div class="agt3">Meeting theme · '+esc(A.theme)+'</div>':'')+'</div></div>';
   h+='<div class="agmeta">'+clubAccess()+'<b>Date:</b> '+esc(agDateLong(S.meta.date)||"—")+(A.venue?'<br><b>Venue:</b> '+esc(A.venue):'')+(meetingWeek()?'<br><b>Week:</b> '+esc(meetingWeek()):'')+'</div>';
   h+='<div class="aggrid"><div>'+((meetingKind()==="club"||meetingKind()==="speechcraft")?'<div class="agbox"><b>Club Mission</b><div class="agmission">'+CLUB_MISSION+'</div></div>':'')+'<div class="agbox"><b class="rpt">Role Players</b>';
   AG_SIDE.forEach(function(a){ var v=asList(a[0]); if(!v.length) return; h+='<div class="agrp"><div class="agrpn">'+a[1]+'</div>'+v.map(function(n){return '<div>'+esc(n)+'</div>';}).join("")+'</div>'; });
@@ -13537,7 +13690,7 @@ function castVote(cat,choice){
 }
 function tally(cat){var c={};effectiveVotes().forEach(function(v){if(v.cat===cat&&v.choice){var k=nkey(v.choice);c[k]=c[k]||{name:v.choice,n:0};c[k].n++;}});var list=Object.keys(c).map(function(k){return c[k];}).sort(function(a,b){return b.n-a.n;});var top=list.length?list[0].n:0;return {list:list,winners:list.filter(function(x){return x.n===top&&top>0;})};}
 function votersCount(){var s={};effectiveVotes().forEach(function(v){if(v.choice)s[v.participantId||v.voter||v.id.split('|').slice(2).join('|')]=1;});return Object.keys(s).length;}
-function startVotingRound(){if(!confirm('Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;S.vote.round=uid();S.vote.state='open';tick(S.vote);commit();}
+async function startVotingRound(){if(!await askAction("Start voting round",'Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;S.vote.round=uid();S.vote.state='open';tick(S.vote);commit();}
 function voteStateText(){ return {closed:"Voting not open yet",open:"🗳 Voting is open",done:"Voting closed — waiting for the Toastmaster to reveal",shown:"🏆 Winners revealed"}[S.vote.state]||""; }
 
 /* ---------- evaluator (Speech / Table Topics) ---------- */
@@ -13846,7 +13999,7 @@ function memberHTML(){
   return h+'</section>';
 }
 function buildCard(name){
-  var t=now(), h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
+  var t=now(), h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
   h+='<h2>Speaker feedback — '+esc(name)+'</h2>'+(speechTitle(name)?'<div style="font-size:15px;margin-top:2px">Speech: <b>“'+esc(speechTitle(name))+'”</b>'+(evaluatorOf(name)?' · Evaluator: '+esc(evaluatorOf(name)):'')+'</div>':'')+'<div class="sub">'+esc(GROUP)+(meetingWeek()?' · '+esc(meetingWeek()):'')+' · '+esc(fmtDate(S.meta.date)||"")+'</div>';
   var tm=timesFor(name);
   h+='<h4>⏱ Times</h4>'+(tm.length?'<table><thead><tr><th>Session</th><th class="c">Time</th><th>Result</th></tr></thead><tbody>'+tm.map(function(x){ return '<tr><td>'+x.s.name+'</td><td class="c">'+fmt(x.sec)+'</td><td>'+esc(x.st.text)+'</td></tr>'; }).join("")+'</tbody></table>':'<div class="none">No timed speeches.</div>');
@@ -14266,7 +14419,7 @@ function feedbackPinsHTML(){
 /* ---------- events for stage 2 ---------- */
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target;
     var access=t.closest("#draftAccess");
     if(access){
@@ -14289,14 +14442,14 @@ function feedbackPinsHTML(){
     if(t.closest("#openVote")){ openVote(); return; }
     if(t.closest("#showWinners")){ maybeShowWinners(true); return; }
     if(t.closest("[data-new-voting-round]")&&L.role==="ge"){startVotingRound();return;}
-    var vs=t.closest("[data-vote-set]"); if(vs){ var s=vs.dataset.voteSet; if(s==="shown"&&!confirm("Reveal the winners on every screen now?")) return; setVoteState(s); if(s==="shown") maybeShowWinners(true); return; }
+    var vs=t.closest("[data-vote-set]"); if(vs){ var s=vs.dataset.voteSet; if(s==="shown"&&!await askAction("Reveal winners","Reveal the winners on every screen now?")) return; setVoteState(s); if(s==="shown") maybeShowWinners(true); return; }
     if(t.closest("#geReport")){ document.getElementById("openReport").click(); return; }
     var ck=t.closest("[data-checkin]"); if(ck){ var n=ck.dataset.checkin; setPresent(n,!present(n)); if(L.role==="member"&&!myName()) setMyName(n); return; }
     if(L.role==="seval"||L.role==="tteval"){
       var es=t.closest("[data-evsel]"); if(es){ L.evSel=L.evSel||{}; L.evSel[evKind()]=es.dataset.evsel; var changed=selectPerson(es.dataset.evsel,L.role); if(es.dataset.turn) L.evSel.tt=es.dataset.turn; saveL(); if(changed) commit(); else renderAll(); return; }
       if(t.closest("#evAdd")){ var v=(document.getElementById("evAddIn").value||"").trim(); if(v){ clearDeviceDraft("evAddIn"); L.evSel=L.evSel||{}; L.evSel[evKind()]=v; if(selectPerson(v,L.role)) commit(); else { saveL(); renderAll(); } } return; }
       var rb=t.closest("[data-rate]"); if(rb){ var dr=evDraft(); if(!dr) return; dr.d.rate=dr.d.rate||{}; dr.d.rate[rb.dataset.rate]=(dr.d.rate[rb.dataset.rate]===+rb.dataset.v)?0:+rb.dataset.v; if(dr.d.submitted) dr.d.changed=true; else markWriting(dr.id); saveL(); syncEvaluationDraft(dr.id,dr.d,"rate."+rb.dataset.rate); renderAll(); return; }
-      if(t.closest("#assignMe")){ var sa=(L.evSel||{})[evKind()]; if(!myName()){ alert("Type your name in Your name at the top first."); return; } var cur=anyEvaluatorOf(evKind(),sa); if(cur&&nkey(cur)!==nkey(myName())&&!confirm((evKind()==="tt"?ttTargetName(sa):sa)+" is assigned to "+cur+". Assign to you instead?")) return; if(evKind()==="tt") setTTAssign(sa,myName()); else setAssign(sa,myName()); return; }
+      if(t.closest("#assignMe")){ var sa=(L.evSel||{})[evKind()]; if(!myName()){ alert("Type your name in Your name at the top first."); return; } var cur=anyEvaluatorOf(evKind(),sa); if(cur&&nkey(cur)!==nkey(myName())&&!await askAction("Take assignment",(evKind()==="tt"?ttTargetName(sa):sa)+" is assigned to "+cur+". Assign to you instead?")) return; if(evKind()==="tt") setTTAssign(sa,myName()); else setAssign(sa,myName()); return; }
       if(t.closest("#unassignMe")){ var us=(L.evSel||{})[evKind()]; if(evKind()==="tt") setTTAssign(us,""); else setAssign(us,""); return; }
       if(t.closest("#evSubmit")){ var ds=evDraft(); if(!ds) return; var dd2=ds.d; if(!(dd2.c1||dd2.r||dd2.c2)){ alert("Write at least one Commend or Recommend before submitting."); return; } if(!myName()){ alert("Type your name in Your name at the top first, so the speaker knows who evaluated them."); return; } t.disabled=true; submitDraft(ds.id).then(function(){ syncEvaluationDraft(ds.id,ds.d); renderAll(); }); return; }
     }
@@ -14304,7 +14457,7 @@ function feedbackPinsHTML(){
       if(t.closest("#rrStart")){ rrStart((document.getElementById("rrQ")||{}).value); return; }
       if(t.closest("#rrRandom")){ rrRandom(); return; }
       if(t.closest("#rrEdit")){ var cq=rrById(S.rrcur.id); if(!cq) return; var nt=prompt("Round Robin question (the same for everyone):",cq.text); if(nt&&nt.trim()){ cq.text=nt.trim(); tick(cq); commit(); } return; }
-      if(t.closest("#rrReset")){ if(confirm("Finish this Round Robin? The question is cleared so you can start a new one. Times already recorded are kept.")){ S.rrcur.id=null; S.rrcur.last=""; tick(S.rrcur); commit(); } return; }
+      if(t.closest("#rrReset")){ if(await askAction("Finish Round Robin","Finish this Round Robin? The question is cleared so you can start a new one. Times already recorded are kept.")){ S.rrcur.id=null; S.rrcur.last=""; tick(S.rrcur); commit(); } return; }
       var rf=t.closest("[data-rrforget]"); if(rf){ rrForget(rf.dataset.rrforget); return; }
       if(t.closest("#rrShow")){ L.stageMode="rr"; openStage(); return; }
       var rc=t.closest("[data-rrcall]"); if(rc){ rrCall(rc.dataset.rrcall); return; }
@@ -14415,9 +14568,9 @@ liveEl.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.data
 document.addEventListener("change",function(e){ var d=e.target.dataset&&e.target.dataset.edit; if(d==="name"||d==="livename"||d==="tspeaker") remember(e.target.value); });
 
 var view=document.getElementById("view");
-function quickStart(){
+async function quickStart(){
   var sid=L.tab, q=document.getElementById("qname"), nx=firstQueued(sid);
-  if(!allowLiveAction("quick-timer")||!okToStart()) return;
+  if(!allowLiveAction("quick-timer")||!await okToStart()) return;
   clearDeviceDraft("qname");
   if(!q.value.trim()&&nx){ startRow(sid,nx.id); }
   else { var r=newRow(sid,q.value.trim()); var last=S.rows[sid].reduce(function(peak,row){return Math.max(peak,row.ord||0);},0); r.id="live|"+encodeURIComponent(JSON.stringify([S.mid,sid,last,nkey(r.name)])); remember(r.name); S.rows[sid].push(r); q.value=""; startRow(sid,r.id); }
@@ -14429,7 +14582,7 @@ function planSpeakers(){
   names.forEach(function(n){ S.rows[sid].push(newRow(sid,n)); addName(S,n); });
   q.value=""; clearDeviceDraft("qname"); commit(); var q2=document.getElementById("qname"); if(q2) q2.focus();
 }
-view.addEventListener("click",function(e){
+view.addEventListener("click",async function(e){
   var t=e.target;
   /* timer */
   var tb=t.closest("[data-tab]"); if(tb){ L.tab=tb.dataset.tab; saveL(); renderAll(); return; }
@@ -14442,7 +14595,7 @@ view.addEventListener("click",function(e){
   var b=t.closest("[data-act]");
   if(b && b.closest("tr")){
     var sid=L.tab, id=b.closest("tr").dataset.id, act=b.dataset.act, r=findRow(sid,id);
-    if(act==="start"){ if(okToStart()) startRow(sid,id); }
+    if(act==="start"){ if(await okToStart()) startRow(sid,id); }
     else if(act==="stop") stopRow(sid,id);
     else if(act==="pause") pauseRow(sid,id);
     else if(act==="resume") resumeRow(sid,id);
@@ -14545,7 +14698,7 @@ document.addEventListener("fullscreenchange",function(){ if(!document.fullscreen
 (function(){
   var V=document.getElementById("view");
   function agChanged(){ tick(S.agenda); }
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target;
     if(t.closest("#agPrint")){ openAgendaPrint(); return; }
     if(L.role==="tmod"){
@@ -14594,16 +14747,16 @@ document.addEventListener("fullscreenchange",function(){ if(!document.fullscreen
     if(t.closest("#memAdd")){
       var inp=document.getElementById("memIn"), names=inp.value.split(/[,;\n]+/).map(function(x){return x.trim();}).filter(Boolean), added=0;
       var mk=(document.getElementById("memKind")||{}).value||"auto";
-      names.forEach(function(n){ var id=uid();
+      for(let n of names){ var id=uid();
         if(memberRec(n)){
-          if(!confirm(n+" is already listed. Add a different person with the same name?"))return;
+          if(!await askAction("Add another person",n+" is already listed. Add a different person with the same name?"))continue;
           n+=" #"+id.slice(-5).toUpperCase();
         }
         S.members.list.push(Object.assign({id:id,name:n,kind:mk==="auto"?guessKind(n):mk},S.meta.test?{test:true}:{})); added++;
-      });
+      }
       if(names.length) clearDeviceDraft("memIn"); if(added){ tick(S.members); commit(); } var again=document.getElementById("memIn"); if(again){ again.value=""; again.focus(); } return;
     }
-    var kr=t.closest("[data-keyreset]"); if(kr){ var nm=kr.dataset.keyreset; if(!confirm("Reset "+nm+"'s feedback PIN?\n\nThey can set a new one, but feedback encrypted for the old PIN can't be read any more.")) return; var rec=S.keys.find(function(k){return k.id==="k|"+nkey(nm);}); if(rec){ rec.pub=null; rec.wrapped=""; tick(rec); commit(); } return; }
+    var kr=t.closest("[data-keyreset]"); if(kr){ var nm=kr.dataset.keyreset; if(!await askAction("Reset feedback PIN","Reset "+nm+"'s feedback PIN?\n\nThey can set a new one, but feedback encrypted for the old PIN can't be read any more.")) return; var rec=S.keys.find(function(k){return k.id==="k|"+nkey(nm);}); if(rec){ rec.pub=null; rec.wrapped=""; tick(rec); commit(); } return; }
     var md=t.closest("[data-mdel]"); if(md){ removeMember(md.dataset.mdel); return; }
     var ra=t.closest("[data-rpadd]"); if(ra){
       var k=ra.dataset.rpadd, box=document.querySelector('[data-rpadd-in="'+k+'"]'), v=(box.value||"").trim(); if(!v) return;
@@ -14655,13 +14808,13 @@ document.addEventListener("fullscreenchange",function(){ if(!document.fullscreen
 function addDaysISO(iso,d){ var m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return ""; var x=new Date(+m[1],+m[2]-1,+m[3]+d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
 function nextWeek(w){ var m=String(w).match(/^Week (\d+) of (\d+)$/); if(!m) return ""; return +m[1]<+m[2]?"Week "+(+m[1]+1)+" of "+m[2]:"Graduation"; }
 function bumpNum(t){ var m=String(t).match(/^(.*?)(\d+)(\D*)$/); if(!m) return t; var n=String(+m[2]+1); while(n.length<m[2].length) n="0"+n; return m[1]+n+m[3]; }
-function confirmCrewClose(){
+async function confirmCrewClose(){
   var outstanding=crewCloseWarnings();
-  if(outstanding.length&&!confirm(outstanding.join("\n")+"\nStart another meeting anyway? Offline changes may be missing."))return false;
+  if(outstanding.length&&!await askAction("Continue despite warnings",outstanding.join("\n")+"\nStart another meeting anyway? Offline changes may be missing."))return false;
   return true;
 }
-function newMeetingCore(carry,checked){
-  if(!checked&&!confirmCrewClose())return;
+async function newMeetingCore(carry,checked){
+  if(!checked&&!await confirmCrewClose())return;
   if(!PRACTICE&&!autoSaveRecord("Before new meeting",true)){ alert("Could not back up this meeting. Start cancelled."); return; }
   var keep={people:S.people,peopleU:S.peopleU,limits:S.limits,fill:S.fill,members:S.members,pin:S.pin,agenda:S.agenda};
   var n=blank(); n.previousMid=S.mid; n.people=keep.people; n.peopleU=keep.peopleU; n.limits=keep.limits; n.fill=keep.fill; n.members=keep.members; n.pin=keep.pin; n.attend=S.attend; n.keys=S.keys; n.coorg=S.coorg; n.ideas=S.ideas; n.tpls=S.tpls; n.actions=clone(S.actions); n.voterPeople=clone(S.voterPeople);
@@ -14677,13 +14830,31 @@ function newMeetingCore(carry,checked){
     L.rolesMid=n.mid;
     saveRoleChoices((L.roles||[L.role]).filter(r=>r!==L.coverView),true);
   }
-  L.workflowDraft={mid:n.mid,fields:{}}; L.ahSel=null; L.gramSel=null; saveL(); lastSig={}; commit(); wake();
+  L.workflowDraft={mid:n.mid,fields:{}}; L.ahSel=null; L.gramSel=null; saveL(); lastSig={}; commit(); wake(); return true;
 }
-document.getElementById("newMeeting").addEventListener("click",function(){
-  if(!confirm("Start a new meeting?\n\nThis clears speakers, times, topics, counts and this week's role players"+(NET.mode?" on all connected devices":"")+". The member list, agenda layout, time limits and word lists are kept.")) return;
-  var carry=confirm("Carry this week over as next week's draft?\n\nOK = keep the role players and speaker/evaluator pairs to edit, and move the date, week and meeting number on\nCancel = start with empty role players");
-  newMeetingCore(carry);
-});
+async function prepareNextMeeting(){
+  var wasHome=document.getElementById("welcome").classList.contains("on");
+  if(anyRunning()){await showMeetingNotice("Timing in progress","Finish the current speech before preparing the next meeting.");return;}
+  if(S.pin.hash&&!coordUnlocked()){
+    await showMeetingNotice("Coordinator access","Resume the meeting and unlock Coordinator before preparing the next one.");return;
+  }
+  var nextDate=S.agenda.next||addDaysISO(S.meta.date,7);
+  var action=await askAction("Prepare next meeting",
+    (S.agenda.title||GROUP)+" · "+S.meta.date+"\n"+
+    (PRACTICE?"Practice data will be replaced.":"A local backup must be saved before replacing this meeting.")+
+    " Timings, notes and votes start fresh. Members, settings and agenda layout stay."+
+    (NET.mode?" This also replaces the current meeting on connected devices.":""),
+    {choices:'<fieldset><legend>Role assignments</legend>'+
+      '<label><input type="radio" name="carry" value="keep" checked> Carry over roles and speech pairs'+(nextDate?' · '+esc(nextDate):'')+'</label>'+
+      '<label><input type="radio" name="carry" value="clear"> Clear assignments and start with today’s date</label></fieldset>'});
+  if(!action||!await confirmCrewClose())return;
+  if(anyRunning()||(S.pin.hash&&!coordUnlocked())){setSaved("Meeting changed. Check timing and coordinator access.");return;}
+  if(await newMeetingCore(action==="keep",true)){
+    if(wasHome)openWelcome("connect");
+    setSaved("Next meeting prepared");
+  }
+}
+document.getElementById("newMeeting").addEventListener("click",prepareNextMeeting);
 document.getElementById("backupBtn").addEventListener("click",function(){
   var data={app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:S};
   var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
@@ -14701,7 +14872,7 @@ document.getElementById("restoreFile").addEventListener("change",function(){
   };
   rd.readAsText(f);
 });
-function restoreData(data){ (function(){
+async function restoreData(data){
     var st=null;
     if(data&&data.app==="speechcraft-meeting"&&data.state) st=data.state;
     else if(data&&data.app==="speechcraft-timer"&&data.state){ var o=data.state; st=blank(); st.meta.week=(o.meta&&o.meta.session)||""; st.meta.date=(o.meta&&o.meta.date)||todayISO(); st.people.timer=(o.meta&&o.meta.timer)||""; if(o.limits) st.limits=Object.assign(st.limits,o.limits); ["tt","ps","rr"].forEach(function(k){ st.rows[k]=((o.rows&&o.rows[k])||[]).map(function(r,i){return Object.assign({},r,{id:String(r.id),ord:i+1,u:1});}); }); st.names=data.names||[]; }
@@ -14709,11 +14880,11 @@ function restoreData(data){ (function(){
     st=normalize(st);
     var cnt=0; SESSIONS.forEach(function(s){ cnt+=st.rows[s.id].length; });
     var when=data.savedAt?new Date(data.savedAt).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"}):"unknown date";
-    if(!confirm("Restore backup saved "+when+" ("+(st.meta.week||"no week set")+", "+cnt+" timed speakers, "+st.topics.length+" topics)?\n\nThis replaces the current meeting"+(NET.mode?" on all connected devices":"")+". Saved names are merged.")) return;
+    if(!await askAction("Restore backup","Restore backup saved "+when+" ("+(st.meta.week||"no week set")+", "+cnt+" timed speakers, "+st.topics.length+" topics)?\n\nThis replaces the current meeting"+(NET.mode?" on all connected devices":"")+". Saved names are merged.")) return;
     if(!PRACTICE&&!autoSaveRecord("Before restore",true)){ alert("Could not back up this meeting. Restore cancelled."); return; }
     var names=S.names; st.mid=uid(); st.midU=now(); S=st; names.forEach(function(n){ addName(S,n); });
-    lastSig={}; commit(); wake(); setSaved("Meeting record restored");
-  })(); }
+    lastSig={}; commit(); wake(); return true; setSaved("Meeting record restored");
+}
 
 /* ---------- report ---------- */
 function fmtDate(iso){ if(!iso) return ""; var p=iso.split("-"); if(p.length!==3) return iso; return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-AU",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); }
@@ -14731,10 +14902,11 @@ function hasData(k){
 }
 function renderRepPick(){
   var picker=document.getElementById("repPick"), focused=document.activeElement?.dataset.rep;
-  var html=REPSECS.map(function(r){
-    return '<label><input type="checkbox" data-rep="'+r.id+'"'+(L.rep[r.id]!==false?' checked':'')+(hasData(r.id)?'':' disabled')+'> '+r.name+(hasData(r.id)?'':' <span style="color:#999">(no data)</span>')+'</label>';
-  }).join("");
-  if(picker.repHTML===html&&picker.querySelector("[data-rep]")) return;
+  var choices=REPSECS.filter(function(r){return hasData(r.id);});
+  var html=choices.length?'<strong>Include in report</strong>'+choices.map(function(r){
+    return '<label><input type="checkbox" data-rep="'+r.id+'"'+(L.rep[r.id]!==false?' checked':'')+'> '+r.name+'</label>';
+  }).join(""):'<strong>Meeting details</strong>';
+  if(picker.repHTML===html&&picker.querySelector("strong"))return;
   picker.repHTML=html;
   picker.innerHTML=html;
   if(focused) (picker.querySelector('[data-rep="'+focused+'"]:not(:disabled)')||document.getElementById("closeReport")).focus({preventScroll:true});
@@ -14746,8 +14918,8 @@ function refreshOpenMeetingReport(){
 function buildReport(){
   var t=now(), m=S.meta, h="";
   var inc=function(k){ return L.rep[k]!==false && hasData(k); };
-  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
-  h+='<h2>Meeting report'+(meetingKind()?' · '+esc(meetingLabel()):'')+'</h2><div class="sub">'+esc(GROUP)+(meetingWeek()?' · '+esc(meetingWeek()):'')+'</div>';
+  h+='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
+  h+='<h2>Meeting report'+(meetingKind()?' · '+esc(meetingLabel()):'')+'</h2>'+(meetingWeek()?'<div class="sub">'+esc(meetingWeek())+'</div>':'');
   h+='<div class="mgrid"><div><span>Group</span>'+esc(GROUP)+'</div><div><span>Date</span>'+esc(fmtDate(m.date)||"—")+'</div><div><span>Format</span>'+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</div><div>'+(meetingWeek()?'<span>Week</span>'+esc(meetingWeek()):'')+'</div>'+
      AROLES.map(function(a){ var v=asList(a.k).join(", ")||S.people[a.k]||""; return v?'<div><span>'+a.n+'</span>'+esc(v)+'</div>':''; }).join("")+'</div>';
   if(S.wrap.on&&crewCloseWarnings().length)h+='<p>Provisional report. Meeting checks are still outstanding.</p>';
@@ -14830,12 +15002,12 @@ function buildReport(){
     if(S.guests.length){ h+='<table style="margin-top:4px"><thead><tr><th style="width:34px">#</th><th>Guest</th><th>From / how they heard</th><th class="c">Welcomed</th></tr></thead><tbody>'+S.guests.map(function(g,i){ return '<tr><td>'+(i+1)+'</td><td>'+esc(g.name)+'</td><td>'+esc(g.from||"—")+'</td><td class="c">'+(g.welcomed?'✓':'—')+'</td></tr>'; }).join("")+'</tbody></table>'; }
     else h+='<div class="none">No guests recorded.</div>'; }
   if(inc("attend")){ var pr=S.attend.filter(function(a){return a.mid===S.mid&&a.present;}).map(function(a){return a.name;}); h+='<h4>✅ Attendance</h4><div>'+pr.length+' present: '+esc(pr.join(", "))+'</div>'; }
-  if(!REPSECS.some(function(r){return inc(r.id);})) h+='<div class="none" style="margin-top:14px">Nothing selected. Tick a section above that has data.</div>';
+  if(!REPSECS.some(function(r){return inc(r.id);})) h+='<div class="none" style="margin-top:14px">'+(REPSECS.some(function(r){return hasData(r.id);})?'Select a section above to include it in the report.':'No results yet. Timings, attendance and other reports will appear here as people add them.')+'</div>';
   h+='<div class="sign"><span>'+esc(myName()?ROLES.find(function(r){return r.id===L.role;}).name+": "+myName():"")+'</span><span>Generated '+new Date().toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"})+'</span></div>';
   document.getElementById("report").innerHTML=h;
 }
-document.getElementById("openReport").addEventListener("click",function(){
-  if(anyRunning()&&!confirm("A speaker is still being timed. Open the report anyway? (They will show as 'Still running'.)")) return;
+document.getElementById("openReport").addEventListener("click",async function(){
+  if(anyRunning()&&!await askAction("Open live report","A speaker is still being timed. Open the report anyway? (They will show as 'Still running'.)")) return;
   renderRepPick(); buildReport(); document.getElementById("reportWrap").dataset.kind="report"; document.getElementById("reportWrap").classList.add("on");
 });
 document.getElementById("repPick").addEventListener("change",function(e){ var k=e.target.dataset.rep; if(!k) return; L.rep[k]=e.target.checked; saveL(); buildReport(); });
@@ -15124,11 +15296,11 @@ function renderConnBox(){
   if(NET.mode) box.querySelector(".conn-devices").liveHTML=live;
 }
 document.getElementById("connBtn").addEventListener("click",function(){ renderConnBox(); document.getElementById("connModal").classList.add("on"); document.getElementById("joinBtn")?.focus(); });
-document.getElementById("connBox").addEventListener("click",function(e){
+document.getElementById("connBox").addEventListener("click",async function(e){
   var t=e.target;
   if(t.closest("#hostBtn")){ startHost(makeCode()); renderConnBox(); }
   else if(t.closest("#joinBtn")){document.getElementById("connModal").classList.remove("on");W.code="";openWelcome("connect");document.getElementById("wCode")?.focus();}
-  else if(t.closest("#leaveBtn")){ if(confirm(NET.room?.wifi?"Leave this local meeting? Your data stays on this device. A synced backup device can take over.":"Leave this meeting on this device? The others stay connected, and you keep your data.")){ stopNet(false); renderConnBox(); } }
+  else if(t.closest("#leaveBtn")){ if(await askAction("Leave meeting",NET.room?.wifi?"Leave this local meeting? Your data stays on this device. A synced backup device can take over.":"Leave this meeting on this device? The others stay connected, and you keep your data.")){ stopNet(false); renderConnBox(); } }
   else if(t.closest("#copyCode,#copyLink")){
     var copyingCode=!!t.closest("#copyCode"), status=document.getElementById("connCopyStatus");
     Promise.resolve().then(function(){ return navigator.clipboard.writeText(copyingCode?fmtCode(NET.code):inviteLink(NET.code)); }).then(function(){
@@ -15145,7 +15317,7 @@ function laptopAddress(){
 }
 function wifiMenu(){
   if(!wifiAvailable())return "";
-  return '<div style="margin:8px 0">'+
+  return '<div id="manualConnection" hidden>'+
     '<details><summary style="cursor:pointer;padding:10px 0">Connect by local address</summary>'+
     '<label class="f">Host address<input class="t" id="wifiIP" placeholder="192.168.1.20" autocomplete="off" maxlength="15"></label>'+
     '<button class="btn" id="wifiJoin">Ask to join</button></details></div>';
@@ -15163,6 +15335,9 @@ function nearbyResult(line){
   if(!list||NET.mode){nearbyBusy=false;pendingCode="";return;}
   if(line==="done"){
     nearbyBusy=false;clearTimeout(nearbyTimeout);
+    if(!nearbyRooms.size){
+      var manual=document.getElementById("manualConnection");if(manual)manual.hidden=false;
+    }
     if(!nearbyRooms.size)list.textContent="No meetings found. Check that everyone is on the same Wi-Fi and the host is open.";
     finishLookup();return;
   }
@@ -15192,7 +15367,7 @@ window.addEventListener("message",function(e){
   if(packagedPortal&&typeof e.data==="string"&&e.data.startsWith("wifi:found:"))nearbyResult(e.data.slice(11));
 });
 document.getElementById("wbox").addEventListener("click",function(e){
-  if(e.target.id==="wifiFind")findNearby();
+  if(e.target.closest("#wifiFind"))findNearby();
   var ip=e.target.dataset.nearby;
   if(ip&&nearbyRooms.has(ip))askNearby(ip,nearbyRooms.get(ip));
 });
@@ -15231,9 +15406,10 @@ async function wifiReviewRequest(encoded,room,wire,raw,label,at){
     var key=await crypto.subtle.importKey("spki",pub,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
     if(NET.room!==room||key.algorithm.modulusLength!==2048)return;
     var dialog=document.createElement("dialog");
-    dialog.style.cssText="border:0;border-radius:16px;width:min(310px,80vw);padding:20px;background:Canvas;color:CanvasText";
-    dialog.innerHTML='<h3>Join request</h3><p>Check that the other device shows this number before allowing access.</p>'+
-      '<div class="code">'+tag+'</div><div class="row"><button class="btn" id="wifiDeny">Decline</button><button class="btn primary" id="wifiAccept">Allow</button></div>';
+    dialog.className="mcDialog";
+    dialog.setAttribute("aria-labelledby","requestTitle");
+    dialog.innerHTML='<h2 id="requestTitle">Join request</h2><p>Only allow this device if both screens show the same number.</p>'+
+      '<div class="code">'+tag+'</div><div class="dialogActions"><button class="btn" id="wifiDeny">Decline</button><button class="btn primary" id="wifiAccept">Allow</button></div>';
     document.body.appendChild(dialog);room.dialog=dialog;dialog.showModal();
     var allow=await new Promise(function(resolve){
       dialog.onclose=()=>resolve(dialog.returnValue==="yes");
@@ -15255,9 +15431,9 @@ function joinPanel(){
     '<h3>Join a <em>meeting</em></h3><p class="saved">'+
     (localJoinAvailable()?'Enter a code or find a meeting on this Wi-Fi.':'Enter an online code or scan an invitation.')+
     '</p></div><span class="coastArt"></span></div>'+
-    '<div class="row"><input class="t" id="wCode" placeholder="Meeting code" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;font-weight:600;font-size:16px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join</button></div>'+
-    '<div class="joinActions"><button class="btn" id="scanInvite">Scan QR</button>'+
-    (localJoinAvailable()?'<button class="btn" id="wifiFind">Find nearby meetings</button>':'')+'</div>'+
+    '<div class="codeField"><input class="t" id="wCode" placeholder="Meeting code" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;font-weight:600;font-size:16px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join '+welcomeIcon("right")+'</button></div>'+
+    '<div class="joinActions"><button class="btn" id="scanInvite">'+welcomeIcon("qr")+' Scan QR</button>'+
+    (localJoinAvailable()?'<button class="btn" id="wifiFind" aria-label="Find nearby meetings">'+welcomeIcon("wifi")+' Find nearby</button>':'')+'</div>'+
     '<div id="joinHint" class="saved" role="status" style="margin-top:6px"></div>'+
     '<div id="nearbyList" aria-live="polite"></div>'+wifiMenu()+'</div>';
 }
@@ -15266,7 +15442,7 @@ function joinHint(text){
   if(el)el.textContent=text;
 }
 function joinOnline(code){
-  if(NET.room)return;
+  if(NET.room||!onlineSupported())return;
   pendingCode="";
   W.code=code;W.auto=false;W.advance=true;startJoin(code);renderWelcome();
 }
@@ -15284,6 +15460,7 @@ function finishLookup(){
   var input=document.getElementById("wCode");
   if(!code||!input||cleanCode(input.value)!==code||NET.room)return;
   var matches=Array.from(nearbyRooms).filter(([ip,label])=>label.slice(1)===code);
+  var manual=document.getElementById("manualConnection");if(manual&&matches.length!==1)manual.hidden=false;
   if(matches.length===1){askNearby(...matches[0]);return;}
   if(matches.length){joinHint("Several meetings use this code. Check the host address and choose below.");return;}
   joinHint("No nearby match. Check the host’s Wi-Fi or use the online code.");
@@ -15328,28 +15505,46 @@ function scanFrame(q,source,w,h){
   }else if(invite.practice!==PRACTICE)joinHint("Switch between practice and real meetings before scanning this code.");
   else {
     document.getElementById("wCode").value=fmtCode(invite.code);
-    if(confirm("Join online meeting "+fmtCode(invite.code)+"?"))joinOnline(invite.code);
+    var d=welcomeDialog("Join online?",'<p>Check the meeting code with your host before joining.</p>'+
+      '<div class="code">'+esc(fmtCode(invite.code))+'</div><div class="dialogActions"><button class="btn primary" id="confirmQR">Join meeting</button><button class="btn" id="cancelQR">Cancel</button></div>',document.getElementById("scanInvite"));
+    d.querySelector("#cancelQR").onclick=()=>d.close();
+    d.querySelector("#confirmQR").onclick=()=>{d.close();joinOnline(invite.code);};
   }
   return true;
 }
 async function startScan(){
   if(scanner||NET.room)return;
   var dialog=document.createElement("dialog");
-  dialog.style.cssText="width:min(92vw,420px);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:18px";
+  dialog.className="mcDialog scanner";
   dialog.setAttribute("aria-labelledby","scanTitle");
-  dialog.innerHTML='<h2 id="scanTitle">Scan meeting QR</h2><p role="status">Point your camera at the host’s code. Images stay on this device.</p>'+
-    '<video muted playsinline style="width:100%;max-height:42vh" hidden></video><label class="f">Or choose a QR image<input style="max-width:100%" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="btn" id="scanClose">Cancel</button>';
-  var q=scanner={dialog,canvas:document.createElement("canvas"),status:dialog.querySelector("p")};
-  var video=dialog.querySelector("video");
-  dialog.querySelector("button").onclick=stopScan;
+  dialog.setAttribute("aria-describedby","scanMessage");
+  dialog.innerHTML='<div class="dialogHead"><h2 id="scanTitle">Scan meeting QR</h2>'+
+    '<button class="iconBtn" id="scanClose" aria-label="Close scanner">'+welcomeIcon("close")+'</button></div>'+
+    '<p id="scanMessage" role="status"></p><video muted playsinline hidden></video>'+
+    '<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="QR image" hidden>'+
+    '<div class="dialogActions"><button class="btn primary" id="pickQR">'+welcomeIcon("image")+' Choose QR image</button>'+
+    '<button class="btn" id="scanCode">Enter meeting code</button>'+
+    '<button class="linkbtn" id="retryQR" hidden>Try camera again</button></div>'+
+    '<small>Images stay on this device.</small>';
+  var q=scanner={dialog,canvas:document.createElement("canvas"),status:dialog.querySelector("p"),attempt:0};
+  var video=dialog.querySelector("video"),fileInput=dialog.querySelector("input"),retry=dialog.querySelector("#retryQR");
+  dialog.querySelector("#scanClose").onclick=stopScan;
+  dialog.querySelector("#scanCode").onclick=()=>{stopScan();document.getElementById("wCode")?.focus();};
   dialog.oncancel=stopScan;
-  dialog.querySelector("input").onclick=()=>{
+  dialog.querySelector("#pickQR").onclick=()=>fileInput.click();
+  retry.onclick=tryCamera;
+  function releasePreview(){
+    q.attempt++;clearTimeout(q.timer);
     q.stream?.getTracks().forEach(t=>t.stop());
-    q.stream=null;clearTimeout(q.timer);video.hidden=true;
-    q.status.textContent="Choose a QR image. To use the camera again, cancel and reopen Scan QR.";
+    q.stream=null;video.srcObject=null;video.hidden=true;retry.hidden=false;
+  }
+  fileInput.onclick=()=>{
+    releasePreview();
+    q.status.textContent="Choose an image of the host’s QR code, or try the camera again.";
   };
   dialog.querySelector("input").onchange=async e=>{
     var file=e.target.files[0];if(!file)return;
+    releasePreview();var attempt=q.attempt;
     e.target.value="";
     if(file.size>10000000){q.status.textContent="Choose a QR image under 10 MB.";return;}
     var img=new Image();
@@ -15363,24 +15558,34 @@ async function startScan(){
       });
       if(scanner!==q)return;
       await img.decode();
+      if(q.attempt!==attempt||scanner!==q)return;
       if(!scanFrame(q,img,img.naturalWidth,img.naturalHeight))q.status.textContent="No meeting QR found. Use a clearer image or enter the code.";
-    }catch(err){q.status.textContent="Could not open the image. Try a PNG or JPEG.";}
+    }catch(err){if(q.attempt===attempt)q.status.textContent="Could not open the image. Try a PNG or JPEG.";}
   };
   document.body.appendChild(dialog);dialog.showModal();
-  try{
-    var stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});
-    if(scanner!==q){stream.getTracks().forEach(t=>t.stop());return;}
-    q.stream=stream;video.muted=true;video.srcObject=stream;video.hidden=false;await video.play();
-    function pollQR(){
-      if(scanner!==q)return;
-      if(video.readyState>=2&&scanFrame(q,video,video.videoWidth,video.videoHeight))return;
-      q.timer=setTimeout(pollQR,300);
+  async function tryCamera(){
+    releasePreview();retry.hidden=true;
+    var attempt=q.attempt;
+    q.status.textContent="Allow camera access to scan the host’s QR code.";
+    try{
+      var stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}});
+      if(scanner!==q||q.attempt!==attempt||document.hidden){stream.getTracks().forEach(t=>t.stop());return;}
+      q.stream=stream;video.muted=true;video.srcObject=stream;video.hidden=false;await video.play();
+      if(scanner!==q||q.attempt!==attempt)return;
+      q.status.textContent="Point your camera at the host’s QR code.";
+      function pollQR(){
+        if(scanner!==q||q.attempt!==attempt)return;
+        if(video.readyState>=2&&scanFrame(q,video,video.videoWidth,video.videoHeight))return;
+        q.timer=setTimeout(pollQR,300);
+      }
+      pollQR();
+    }catch(err){
+      if(scanner!==q||q.attempt!==attempt)return;
+      releasePreview();
+      q.status.textContent="Camera unavailable. Choose a saved QR image or enter the meeting code.";
     }
-    pollQR();
-  }catch(err){
-    q.stream?.getTracks().forEach(t=>t.stop());video.hidden=true;
-    q.status.textContent="Camera unavailable. Choose a QR image, or cancel and enter the code.";
   }
+  tryCamera();
 }
 window.addEventListener("pagehide",stopScan);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&scanner?.stream)stopScan();});
@@ -15420,11 +15625,11 @@ function reviewHybrid(){
   if(isMainCoord()){startHybrid();return;}
   // Approval applies only to this invitation. Never unlock coordinator tools here.
   var d=room.hybridApproval=document.createElement("dialog");
-  d.style.cssText="width:min(92vw,420px);max-height:90vh;overflow:auto;border:0;border-radius:16px;padding:18px";
+  d.className="mcDialog";
   d.setAttribute("aria-labelledby","approveTitle");
   d.innerHTML='<form><h2 id="approveTitle">Approve online sharing</h2><p>Ask the coordinator to enter their PIN on this device. Anyone with the new code can join and edit the meeting. Public signalling helps devices connect.</p>'+
     '<label class="f">Coordinator PIN<input type="password" inputmode="numeric" autocomplete="off" required></label><p role="alert"></p>'+
-    '<div class="row"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
+    '<div class="dialogActions"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
   var input=d.querySelector("input"),error=d.querySelector("[role=alert]");
   d.querySelector("[type=button]").onclick=()=>d.close();
   d.onkeydown=e=>{
@@ -15443,9 +15648,9 @@ function reviewHybrid(){
   };
   document.body.appendChild(d);d.showModal();
 }
-function startHybrid(){
+async function startHybrid(){
   if(!canShare(NET.room)||!coordUnlocked()||!isMainCoord())return;
-  if(!confirm("Share this meeting online? Anyone with the separate online code can join and edit the shared meeting. Public signalling helps devices connect. Keep the code private."))return;
+  if(!await askAction("Share online","Share this meeting online? Anyone with the separate online code can join and edit the shared meeting. Public signalling helps devices connect. Keep the code private."))return;
   openHybrid();
 }
 function openHybrid(){
@@ -15754,7 +15959,7 @@ function wifiAddress(ip){
 function wifiInvite(){
   var c=NET.room;
   return '<div class="wcard"><b>Local Wi-Fi · '+(PRACTICE?"Practice":"Meeting")+'</b>'+
-    (NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><div class="localInvite" style="max-width:220px;margin:auto">'+qrSvg("speechcraft:wifi:"+c.label+":"+c.ip)+'</div><p>Scan this QR in Meeting Companion or choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
+    (NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><div class="localInvite" style="max-width:220px;margin:auto">'+qrSvg("speechcraft:wifi:"+c.label+":"+c.ip)+'</div><p>Scan this QR in Speaking Club Companion or choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
     c.tag?'<p>Show this number to the host</p><div class="code">'+esc(c.tag)+'</div>':'')+
     '<div role="status">'+esc(NET.msg||syncStatusLabel())+' · '+onlinePeople().length+' online</div></div>';
 }
@@ -15985,6 +16190,110 @@ document.getElementById("wbox").addEventListener("click",function(e){
   var key=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
   W.advance=false; W.auto=false; wifiStart(true,ip,key); renderWelcome();
 });
+/* Welcome actions share one visual language across the browser and WebView. */
+function welcomeIcon(name){
+  var paths={
+    menu:"M4 6h16M4 12h16M4 18h16",
+    qr:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3M14 21h3M21 21h-1",
+    wifi:"M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20v-1",
+    plus:"M12 4v16M4 12h16",right:"M9 5l7 7-7 7",back:"M20 12H4M11 5l-7 7 7 7",
+    calendar:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4",
+    clock:"M12 4a9 9 0 1 0 .01 0M12 8v5l3 2M10 2h4",
+    people:"M10 11a4 4 0 1 0-.01 0M3 21v-2a7 6 0 0 1 14 0v2M17 4q5 4 0 7M19 14q3 1 3 6",
+    book:"M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15",
+    screen:"M3 4h18v13H3zM12 17v4M8 21h8",
+    image:"M3 3h18v18H3zM3 17l6-6 5 5 3-3 4 4M16 9a1.5 1.5 0 1 0-.01 0",
+    close:"M6 6l12 12M18 6L6 18",check:"M4 12l5 5 11-11",
+    help:"M12 2a10 10 0 1 0 .01 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.2"
+  };
+  return '<svg aria-hidden="true" class="mcIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
+}
+function entryRow(id,icon,title,hint){
+  return '<button class="entryRow" id="'+id+'">'+welcomeIcon(icon)+'<span>'+title+(hint?'<small>'+hint+'</small>':'')+'</span>'+welcomeIcon("right")+'</button>';
+}
+function hostChoices(name,title,choices){
+  return '<fieldset><legend>'+title+'</legend>'+choices.map(function(c,i){
+    return '<label class="hostChoice"><input type="radio" name="'+name+'" value="'+c[0]+'"'+(!i?' checked':'')+'>'+
+      welcomeIcon(c[1])+'<span>'+c[2]+'<small>'+c[3]+'</small></span>'+welcomeIcon("check")+'</label>';
+  }).join("")+'</fieldset>';
+}
+function hostPanel(setup){
+  var types=[["general","calendar","General meeting","Use a flexible agenda"],["club","people",meetingTypes.club,"Club roles, speeches and voting"],
+    ["speechcraft","book",meetingTypes.speechcraft,"Track a week in your programme"],["workshop","screen",meetingTypes.workshop,"Presentations and group activities"]];
+  var formats=[["In person","people","In person","Everyone is in the room"],["Online","screen","Online","Everyone joins remotely"],["Hybrid","wifi","Hybrid","In the room and online"]];
+  return '<section id="hostPanel" hidden><button id="backJoin" class="linkbtn">'+welcomeIcon("back")+' Back to join</button>'+
+    '<h3 tabindex="-1">'+(setup?'Start a meeting':'Host this meeting')+'</h3>'+
+    (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+hostChoices("startFormat","How will people attend?",formats)+'</div>':
+    '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p>Hosting shares the current meeting. Change its type or format in Coordinator settings.</p>')+
+    '<div class="hostActions"><p class="saved" id="hostHint" role="status"></p>'+
+    (localJoinAvailable()?'<button class="btn primary" id="wifiHost">Host on local Wi-Fi</button>':'')+
+    '<button class="btn'+(localJoinAvailable()?'':' primary')+'" id="wHost">Start with an online code</button>'+
+    '<button class="btn" id="hostSolo">Use this device only</button></div></section>';
+}
+function updateHostHint(){
+  var hint=document.getElementById("hostHint");
+  if(!hint)return;
+  var format=document.querySelector('[name=startFormat]:checked')?.value||S.agenda.format||(S.agenda.onlineLink?"Online":"In person");
+  var local=document.getElementById("wifiHost"),online=document.getElementById("wHost");
+  if(local)local.hidden=format==="Online";
+  online.classList.toggle("primary",!local||format==="Online");
+  hint.textContent=format==="Online"?"Share the code with remote participants. Internet required.":
+    !local?"An online code needs internet. For local Wi-Fi hosting, use Android or the laptop launcher.":
+    format==="Hybrid"?"Start on Wi-Fi, then share online from the coordinator’s connection panel. Or use an online code for everyone.":
+    "On the same Wi-Fi? Host locally without internet. An online code needs internet.";
+}
+function showHost(open){
+  var panel=document.getElementById("hostPanel");
+  if(!panel)return;
+  document.getElementById("joinPanel").hidden=open;
+  panel.hidden=!open;
+  updateHostHint();
+  document.getElementById("welcome").scrollTop=0;
+  (open?panel.querySelector("h3"):document.getElementById("showHost")).focus({preventScroll:true});
+}
+function welcomeDialog(title,html,trigger){
+  var d=document.createElement("dialog");
+  d.className="mcDialog";
+  d.setAttribute("aria-labelledby","entryTitle");
+  d.innerHTML='<div class="dialogHead"><h2 id="entryTitle">'+title+'</h2><button type="button" class="iconBtn" aria-label="Close">'+welcomeIcon("close")+'</button></div>'+html;
+  d.querySelector(".iconBtn").onclick=()=>d.close();
+  d.onclose=()=>{d.remove();if(trigger.isConnected&&!document.querySelector("dialog[open]")&&!trigger.closest("[inert]"))trigger.focus();};
+  document.body.appendChild(d);d.showModal();return d;
+}
+function showEntryMenu(trigger){
+  var d=welcomeDialog("Menu",'<h3>Appearance</h3><div class="seg" role="group" aria-label="Appearance">'+
+    ["auto","light","dark"].map(key=>'<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>').join("")+'</div>'+
+    '<div class="dialogActions"><button id="guideMenu" class="btn">Quick guide</button><button class="btn" id="wReport">Report a problem</button><a href="'+REPO_URL+'" target="_blank" rel="noopener">Source code</a><a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues</a></div>',trigger);
+  var manual=document.getElementById("manualConnection");
+  if(manual&&!document.getElementById("joinPanel").hidden){
+    var help=document.createElement("button");help.className="btn";help.textContent="Trouble joining on Wi-Fi?";
+    d.querySelector(".dialogActions").prepend(help);
+    help.onclick=()=>{
+      d.addEventListener("close",()=>{manual.hidden=false;manual.querySelector("details").open=true;document.getElementById("wifiIP").focus();},{once:true});
+      d.close();
+    };
+  }
+  applyDisplay();
+  d.querySelector("#guideMenu").onclick=()=>{d.close();showGuide(trigger);};
+  d.querySelector("#wReport").onclick=()=>{d.close();openFb();};
+}
+function showGuide(trigger){
+  var d=welcomeDialog("Quick guide",'<div id="guideStep" aria-live="polite"></div><div class="dialogActions"><button class="btn primary" id="guideNext"></button><button class="btn" id="guidePrev">Back</button></div>',trigger);
+  var steps=[
+    ["Join or host",localJoinAvailable()?"To host, choose Start a meeting. To join, enter the host’s code, scan their QR or find the meeting on this Wi-Fi. Compare the six digits with the host before joining locally.":"To host, choose Start a meeting. To join, enter the host’s online code or scan a QR invitation. To find nearby meetings, use the Android app or laptop launcher."],
+    ["Choose your role","Use the name on the agenda. Pick all your roles, such as Timer and Evaluator. For voting and feedback without a speaking role, choose Participant."],
+    ["Keep your work","Check the connection and saved status before leaving. If a save fails, keep the app open while it retries. Practise uses separate sample data."]
+  ];
+  var at=0,next=d.querySelector("#guideNext"),prev=d.querySelector("#guidePrev");
+  function drawStep(){
+    d.querySelector("#guideStep").innerHTML='<div class="eyebrow">Step '+(at+1)+' of 3</div><h3>'+steps[at][0]+'</h3><p>'+steps[at][1]+'</p>';
+    next.textContent=at===2?"Done":"Next";prev.hidden=!at;
+    if(!at)next.focus();
+  }
+  prev.onclick=()=>{at--;drawStep();};
+  next.onclick=()=>{if(at===2)d.close();else{at++;drawStep();}};
+  drawStep();
+}
 /* ---------- welcome: pick role, then host / join ---------- */
 var W={step:"role",role:null,code:""};
 var ROLE_DESC={keynote:"Educational topic, objectives, introduction, materials and presentation timing",president:"Opens and closes the meeting, welcomes guests by name",saa:"Room set-up, greets members and guests, packs up",speaker:"Your speech title, time limits, result and private feedback",ge:"Calls for reports, tracks evaluations, opens voting",rrm:"Round Robin questions; queues each person on the Timer",seval:"Commend / Recommend / Commend for prepared speakers",tteval:"Commend / Recommend / Commend for Table Topics speakers",member:"Check in, vote, send notes, see your feedback card",coord:"Sets up the agenda, role players and members (PIN)",tmod:"Runs the meeting: Now / Next, on time or behind",timer:"Times every speaker and shows the signals",ttm:"Runs Table Topics and calls the speakers",ah:"Counts filler words for each speaker",gram:"Word of the Day, great phrases and slips"};
@@ -16032,7 +16341,11 @@ function refreshWelcome(){
   }
   if(document.getElementById("qrModal").classList.contains("on")) renderPhoneQR();
 }
-var ROLE_GROUPS=[["Running the meeting",["coord","president","tmod","ge","saa"]],["Timing & reports",["timer","ttm","rrm","ah","gram"]],["Speakers & evaluators",["keynote","speaker","seval","tteval"]],["Audience",["member"]]];
+var ROLE_GROUPS=[
+  ["Common roles",["speaker","member","timer","coord"]],
+  ["Evaluations and reports",["seval","tteval","ge","ah","gram"]],
+  ["Leading the meeting",["tmod","keynote","ttm","rrm","president","saa"]]
+];
 function wName(){ return W.name!=null?W.name:(L.setup?(L.me||myName()||""):(L.me||"")); }
 function roleCardHTML(r,today){
   var on=(W.sel||[]).indexOf(r.id)>=0, holder=S.people[r.id]||assigned(r.id)||"", nm=wName();
@@ -16077,18 +16390,16 @@ function welcomeBack0(){
   if(!L.setup||(NET.mode==="join"&&!NET.synced)) return "";
   var nm=L.me||myName(), rs=myRoles().map(roleObj).filter(Boolean); if(!nm&&!rs.length) return "";
   var last=L.lastCode&&!NET.mode?L.lastCode:"";
-  return '<div class="wcard wback"><div class="wbh">👋 Welcome back'+(nm?', <b>'+esc(nm)+'</b>':'')+'</div><div class="saved">'+rs.map(function(r){return r.icon+' '+r.name;}).join(" + ")+'</div>'+
-    '<div class="row" style="margin-top:10px">'+(NET.mode?'<button class="btn primary big1" id="wDone">Continue →</button>':(last?'<button class="btn primary big1" id="wRejoin">↻ Rejoin '+fmtCode(last)+'</button>':'')+'<button class="btn'+(last?'':' primary')+'" id="wSolo2">Continue'+(last?' offline':'')+'</button>')+'<button class="linkbtn" id="wChange">Change name or role</button></div></div>';
+  return '<div class="wcard wback"><div class="eyebrow">Current meeting</div><h3>'+esc(S.agenda.title||GROUP)+' · '+esc(S.meta.date)+'</h3><div class="wbh">Welcome back'+(nm?', <b>'+esc(nm)+'</b>':'')+'</div><div class="saved">'+rs.map(function(r){return r.icon+' '+r.name;}).join(" + ")+'</div>'+
+    '<div class="row" style="margin-top:10px">'+(NET.mode?'<button class="btn primary big1" id="wDone">Resume meeting →</button>':(last?'<button class="btn primary big1" id="wRejoin">↻ Rejoin '+fmtCode(last)+'</button>':'')+'<button class="btn'+(last?'':' primary')+'" id="wSolo2">Resume meeting'+(last?' offline':'')+'</button>')+'<button class="linkbtn" id="wChange">Change name or role</button></div></div>';
 }
 function renderWelcome(){
   if(W.step==="guest"){ renderGuestWelcome(); return; }
   var co=clubLogo(), who=W.step==="role";
-  var h='<div class="familyBar"><h2><span class="familyMark"></span>Meeting <em>Companion</em></h2>'+
-    '<span class="seg" role="group" aria-label="Appearance">'+["auto","light","dark"].map(function(key){
-      return '<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>';
-    }).join("")+'</span></div>'+
+  var h='<div class="familyBar"><h2><span class="familyMark"></span>Speaking Club <em>Companion</em></h2>'+
+    '<button type="button" id="entryMenu" class="iconBtn" aria-label="Meeting menu" aria-haspopup="dialog">'+welcomeIcon("menu")+'</button></div>'+
     (co||S.agenda.clubName?'<div class="groupLine"><img class="co" src="'+co+'" alt="">'+esc(GROUP)+'</div>':'');
-  if(!W.add && (who||NET.mode)) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">① Join the meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">② Who are you?</span></div>';
+  if(!W.add && (who||NET.mode)) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">Meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">Name and roles</span></div>';
   if(!who){
     if(!W.fresh) h+=welcomeBackHTML();
     if(NET.mode){
@@ -16096,23 +16407,21 @@ function renderWelcome(){
       h+='<div class="wfoot sticky"><button class="linkbtn" id="wLeave">'+(NET.mode==="host"?"Cancel this meeting":"Use a different code")+'</button><button class="btn primary big1" id="wNextWho"'+(NET.mode==="host"||NET.status==="on"&&NET.synced?'':' disabled')+'>Next →</button></div>';
     } else {
       var setup=!L.setup&&!S.pin.hash&&!S.agenda.u&&!S.meta.week;
-      h+='<div class="entryGrid">'+joinPanel()+
-        '<div class="wcard hostCard"><b class="t">Host a meeting</b>'+
-        (setup?typePicker('id="startType"')+
-          '<label class="f">Format<select class="t" id="startFormat"><option>In person</option><option>Online</option><option>Hybrid</option></select></label>':
-          '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p class="saved">Change the meeting type and format in Coordinator settings.</p>')+
-        '<button class="btn" id="wHost">Start with an online code</button>'+
-        (localJoinAvailable()?'<button class="btn" id="wifiHost">Host on local Wi-Fi</button>':'')+'</div></div>'+
-         clubChooser()+'<div class="wfoot"><span class="row"><button class="linkbtn" id="wSolo">Work offline</button>'+(PRACTICE?'':'<button class="linkbtn" id="wPractice">Practise</button>')+'</span><span class="saved">🔒 Only online codes need internet</span></div>';
+      h+='<div id="joinPanel" class="entryGrid">'+joinPanel()+'<div class="entryList">'+
+        entryRow("showHost","plus",setup?"Start a meeting":"Host this meeting",setup?"Club meeting, Speechcraft or workshop":esc(GROUP+" · "+S.meta.date))+
+        (!setup&&!PRACTICE?entryRow("prepareNext","calendar","Prepare next meeting","Review the draft and backup options"):"")+
+        clubChooser()+
+        entryRow("wSolo","calendar","Work offline","Use this meeting on one device")+
+        (PRACTICE?'':entryRow("wPractice","clock","Practise with sample data",""))+
+        '<button class="linkbtn" id="entryGuide" aria-haspopup="dialog">'+welcomeIcon("help")+' Quick guide</button></div></div>'+hostPanel(setup);
     }
   } else {
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
     if(W.add) h+='<div class="wcard" style="margin-bottom:8px"><b>＋ Add a role</b><div class="saved">Pick the extra role you’re doing today. Your other roles stay open.</div></div>';
     else h+=wNamesHTML();
-    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
+    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
-  if(!who) h+='<details><summary>Help &amp; feedback</summary><div class="wlinks"><button class="linkbtn" id="wReport">💬 Report a problem or idea</button><a class="linkbtn" href="'+REPO_URL+'" target="_blank" rel="noopener">Open on GitHub ↗</a><a class="linkbtn" href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues &amp; ideas ↗</a></div></details>';
   document.getElementById("wbox").innerHTML=h+'<div class="familyCredit">Fernando Family <em>Labs</em></div>';
   applyDisplay(); crewHint();
 }
@@ -16151,17 +16460,17 @@ function wFinish(){
 var wbox=document.getElementById("wbox");
 // Apply explicit host choices only to a new workspace, never when joining.
 wbox.addEventListener("click",function(e){
-  var type=document.getElementById("startType");
+  var type=document.querySelector('[name=startType]:checked');
   if(e.target.id==="wHost"&&typeof RTCPeerConnection!=="function")return;
-  if(!type||!e.target.closest("#wHost,#wifiHost,#wSolo")||NET.mode||S.agenda.u||S.pin.hash)return;
-  var format=document.getElementById("startFormat");
-  if(type.value==="general" && !format.dataset.changed)return;
+  if(!type||!e.target.closest("#wHost,#wifiHost,#hostSolo")||NET.mode||S.agenda.u||S.pin.hash)return;
+  var format=document.querySelector('[name=startFormat]:checked');
+  if(type.value==="general" && format.value==="In person")return;
   S.agenda.meetingType=type.value;
   S.agenda.format=format.value;
   tick(S.agenda);commitQuiet();refreshClub();
 },true);
 wbox.addEventListener("change",function(e){
-  if(e.target.id==="startFormat") e.target.dataset.changed="1";
+  if(e.target.name==="startFormat")updateHostHint();
 });
 // Keep the original click target until a pointer gesture has completed.
 wbox.addEventListener("pointerdown",function(e){
@@ -16191,7 +16500,6 @@ wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filte
 wbox.addEventListener("click",function(e){
   var t=e.target, b;
   if(t.closest("#wPractice")){ location.href=practiceUrl(true); return; }
-  if(t.closest("#wReport")){ openFb(); return; }
   if((b=t.closest("[data-wrole]"))){ var r=b.dataset.wrole; W.sel=W.sel||[]; var i=W.sel.indexOf(r); if(i>=0) W.sel.splice(i,1); else W.sel.push(r); wRefreshWho(); return; }
   if((b=t.closest("[data-wname]"))){ W.name=b.dataset.wname; var ni=document.getElementById("wName"); if(ni) ni.value=""; var td=uniq(agendaRolesFor(W.name).concat(selectedRoles(W.name))); if(!W.add) W.sel=td.slice(); wRefreshWho(); return; }
   if(t.closest("#wSelToday")){ W.sel=uniq((W.sel||[]).concat(agendaRolesFor(wName().trim()),selectedRoles(wName()))); wRefreshWho(); return; }
@@ -16200,10 +16508,15 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wToJoin")||t.closest("#wToJoin2")){ if(W.add) return; W.step="connect"; renderWelcome(); return; }
   if(t.closest("#wCancel")){ W.add=false; closeWelcome(); return; }
   if(t.closest("#wJoin")){lookupCode(document.getElementById("wCode").value);return;}
-  if(t.closest("#wHost")){ startHost(makeCode()); renderWelcome(); return; }
+  if(t.closest("#wHost")){ if(!onlineSupported())return; startHost(makeCode()); renderWelcome(); return; }
   if(t.closest("#wRejoin")){ var lc=L.lastCode; W.code=lc; if(L.lastHost) startHost(lc); else startJoin(lc); W.auto=true; renderWelcome(); return; }
   if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }
-  if(t.closest("#wSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }
+  if(t.closest("#entryMenu")){showEntryMenu(t.closest("button"));return;}
+  if(t.closest("#entryGuide")){showGuide(t.closest("button"));return;}
+  if(t.closest("#prepareNext")){prepareNextMeeting();return;}
+  if(t.closest("#showHost")){showHost(true);return;}
+  if(t.closest("#backJoin")){showHost(false);return;}
+  if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }
   if(t.closest("#wDone")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; closeWelcome(); return; }
   if(t.closest("#wLeave")){ stopNet(false); W.code=""; W.step="connect"; document.getElementById("welcome").classList.add("on"); renderWelcome(); return; }
   if(t.closest("#wCopyCode")){ try{ navigator.clipboard.writeText(fmtCode(NET.code)); t.textContent="Copied ✓"; }catch(err){} return; }
@@ -17143,24 +17456,24 @@ function renderFin(){
 }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     if(L.role!=="coord"||!coordUnlocked()) return;
     if(e.target.closest("#endSave")){
-      if(S.wrap.on&&crewCloseWarnings().length&&!confirm("Checks are outstanding. Save a provisional backup anyway?"))return;
+      if(S.wrap.on&&crewCloseWarnings().length&&!await askAction("Save provisional backup","Checks are outstanding. Save a provisional backup anyway?"))return;
       document.getElementById("backupBtn").click();
     }
     else if(e.target.closest("#endImport")) document.getElementById("restoreBtn").click();
     else if(e.target.closest("#finStart")){ autoSaveRecord("Finish meeting"); resetChecks();S.wrap.on=true; S.wrap.at=now(); tick(S.wrap); commit(); window.scrollTo(0,0); }
-    else if(e.target.closest("#finStop")){ if(!confirm("Stop asking roles to finish? Their prompts close; answers so far are kept.")) return; S.wrap.on=false; tick(S.wrap); commit(); }
+    else if(e.target.closest("#finStop")){ if(!await askAction("Stop finish requests","Stop asking roles to finish? Their prompts close; answers so far are kept.")) return; S.wrap.on=false; tick(S.wrap); commit(); }
   });
   var F=document.getElementById("finSheet");
-  F.addEventListener("click",function(e){
+  F.addEventListener("click",async function(e){
     var t=e.target;
     if(t.closest("#finHide")){ L.finMin=S.wrap.at; saveL(); renderFin(); return; }
     if(t.closest("#finOpen")){ L.finMin=0; saveL(); renderFin(); return; }
     var d=t.closest("[data-findone]");
     if(d){ var r=d.dataset.findone, w=finChecks(r);
-      if(w.length && !confirm(finRoleName(r)+":\n\n• "+w.join("\n• ")+"\n\nSend as done anyway? The Coordinator will see these notes.")) return;
+      if(w.length && !await askAction("Send as done",finRoleName(r)+":\n\n• "+w.join("\n• ")+"\n\nSend as done anyway? The Coordinator will see these notes.")) return;
       var n=finNameFor(r), f=upsert(["fin"],finId(r,n),{role:r,name:n}); f.role=r; f.name=n; f.state="done"; f.coveredBy=n!==L.me&&dutyActive(r)?L.me:""; f.issues=w; f.at=now(); tick(f); commit();
       if(myFinRoles().every(function(x){ var g=finRec(x,finNameFor(x)); return g&&g.state==="done"; })){ L.finMin=S.wrap.at; saveL(); renderFin(); showToastMsg(recoveryFailures.size?"Save failed. Keep this app open.":"Saved here. Keep this meeting open for sync."); }
       return; }
@@ -17413,13 +17726,13 @@ function fRec(kind,name){ return counterRow(kind,name); }
 var fUndo=null;
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target, b;
     if((b=t.closest("[data-focus]"))){ L.focus=b.dataset.focus==="on"; saveL(); renderAll(); window.scrollTo(0,0); return; }
     if(!inFocus()) return;
     if((b=t.closest("[data-ftab]"))){ L.tab=b.dataset.ftab; saveL(); renderAll(); return; }
-    if((b=t.closest("[data-fstart]"))){ if(okToStart()) startRow(L.tab||"tt",b.dataset.fstart); return; }
-    if(t.closest("[data-fstartnew]")){ if(!okToStart()) return; var sid=L.tab||"tt", nm=(document.getElementById("fNewName").value||"").trim(), r=newRow(sid,nm); S.rows[sid].push(r); if(nm) remember(nm); startRow(sid,r.id); return; }
+    if((b=t.closest("[data-fstart]"))){ if(await okToStart()) startRow(L.tab||"tt",b.dataset.fstart); return; }
+    if(t.closest("[data-fstartnew]")){ if(!await okToStart()) return; var sid=L.tab||"tt", nm=(document.getElementById("fNewName").value||"").trim(), r=newRow(sid,nm); S.rows[sid].push(r); if(nm) remember(nm); startRow(sid,r.id); return; }
     if((b=t.closest("[data-fsel]"))){ L.fsel=b.dataset.fsel; if(selectPerson(b.dataset.fsel,L.role)) commit(); else { saveL(); renderAll(); } return; }
     if((b=t.closest("[data-fah]"))){ var who=focusWho(); if(!who) return; var rec=fRec("ah",who), w=b.dataset.fah; rec.c[w]=(rec.c[w]||0)+1; tick(rec); fUndo={id:rec.id,w:w}; commit(); return; }
     if(t.closest("[data-fundo]")){ if(!fUndo) return; var r2=S.ahRows.find(function(x){return x.id===fUndo.id;}); if(r2&&r2.c[fUndo.w]>0){ r2.c[fUndo.w]--; tick(r2); commit(); } fUndo=null; return; }
@@ -17439,8 +17752,47 @@ var fUndo=null;
   V.addEventListener("change",function(e){ if(inFocus()&&e.target.id==="fselNew"){ var v=(e.target.value||"").trim(); if(v){ L.fsel=v; remember(v); if(selectPerson(v,L.role)) commit(); else { saveL(); renderAll(); } } } });
 })();
 document.getElementById("roles").addEventListener("click",function(e){ if(e.target.closest("[data-focus]")){ L.focus=true; L.view="role"; saveL(); renderAll(); window.scrollTo(0,0); } });
+/* A dismissed question never commits. Never apply a choice to a different meeting. */
+function askAction(action,message,options){
+  options=options||{};
+  if(document.querySelector("dialog.decision[open]"))return Promise.resolve(false);
+  var mid=S.mid, role=L.role, room=NET.room, opener=document.activeElement;
+  var dialog=document.createElement("dialog");
+  dialog.className="mcDialog decision";
+  dialog.setAttribute("aria-labelledby","decisionTitle");
+  dialog.setAttribute("aria-describedby","decisionText");
+  dialog.innerHTML='<h2 id="decisionTitle">'+esc(options.title||action)+'</h2>'+
+    '<p id="decisionText"></p>'+(options.choices||"")+
+    '<div class="dialogActions"><button type="button" class="btn" autofocus data-cancel>Cancel</button>'+
+    '<button type="button" class="btn primary" data-accept>'+esc(action)+'</button></div>';
+  dialog.querySelector("p").textContent=message;
+  document.body.appendChild(dialog);
+  return new Promise(function(resolve){
+    var choice=false;
+    dialog.querySelector("[data-cancel]").onclick=()=>dialog.close();
+    dialog.querySelector("[data-accept]").onclick=()=>{
+      choice=dialog.querySelector("input:checked")?.value||true;
+      dialog.close();
+    };
+    dialog.onkeydown=e=>{if(e.key==="Escape")e.stopPropagation();};
+    dialog.onclose=()=>{
+      dialog.remove();
+      if(opener?.isConnected&&!opener.closest("[inert]"))opener.focus({preventScroll:true});
+      if(choice&&(mid!==S.mid||role!==L.role||room!==NET.room)){
+        setSaved("Meeting changed. Review the action again.");choice=false;
+      }
+      resolve(choice);
+    };
+    dialog.showModal();
+  });
+}
+function showMeetingNotice(title,message){
+  var d=welcomeDialog(title,"<p></p>",document.activeElement||document.body);
+  d.querySelector("p").textContent=message;
+}
 /* ---------- first-time tips for each role ---------- */
 var TIPS={
+  keynote:["Confirm the topic and time with the host.","Share the introduction and materials before the session.","Ask the Timer to check the speaking limits before you begin."],
   coord:["Set your Coordinator PIN, then add the group's members once; they're remembered every week.","Fill in the role players and agenda. Everyone's screens update, and 📄 Print agenda makes the sheet.","At the end, tap 🏁 Finish meeting, then ⤓ Save meeting record."],
   president:["Your agenda times are at the top; tick each opening step as you go.","Add guests as they arrive (or the Sergeant at Arms will) and welcome them by name.","At the close, the award winners appear here once the Toastmaster reveals the votes."],
   saa:["Work through the 'Before the meeting' list while you set up the room.","Add each guest to the shared guest list; the President sees them straight away.","Tick 'After the meeting' when the room is packed up."],
@@ -17456,13 +17808,63 @@ var TIPS={
   tteval:["Pick each Table Topics speaker you're evaluating.","Write Commend · Recommend · Commend; it stays a private draft.","Tap Submit when you're done; only the speaker can read it."],
   member:["Tap In person / Online / Can't make it so the Coordinator knows.","Vote when voting opens, and send private notes to speakers.","Set a feedback PIN to read the feedback written for you."]
 };
-function tipsHTML(){
-  var r=L.role, t=TIPS[r]; if(!t||curView()!=="role"||inFocus()) return "";
-  L.tipsSeen=L.tipsSeen||{}; if(L.tipsSeen[r]&&!L.tipsOpen) return "";
-  return '<section class="card tips"><div class="finhead"><b>💡 '+esc(roleObj(r).name)+' in 3 steps</b><span class="row"><button class="btn sm" data-guide>📘 Full guide</button><button class="btn sm" data-tipsdone>Got it</button></span></div><ol>'+t.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol></section>';
+/* One set of real controls per role. Shortcuts focus them without performing an action. */
+var taskMap={
+  coord:["Plan the meeting","Check attendance and assignments before sharing the agenda.",["Setup","[data-cotab=setup]"],["Agenda","[data-cotab=agenda]"],["People","[data-cotab=people]"],["Records","[data-cotab=after]"]],
+  speaker:["Prepare your speech","Share your title and objectives. Your timer appears above when you speak.",["Title","[data-sp=title]"],["Feedback","#cardOpen,#fbPin,#fbPin1"]],
+  timer:["Time a speaker","Select the speech category first. Check the name and limits before starting.",["Speaker","#qname"],["Signals","#timerDemoStart"],["Results","#panelStats"]],
+  tmod:["Lead the agenda","Start the next item only when the room is ready.",["Run sheet","#runNext,#runStart"],["Agenda copy","#agPrint"]],
+  ge:["Coordinate evaluations","Check the evaluation team and call for each report.",["Notes","#geObservationText,textarea"],["Report","#geReport"],["Voting","#openVote"]],
+  ttm:["Run Table Topics","Select a topic and call a speaker. Their name goes to the Timer.",["Topics","textarea"],["Speaker","input[type=text],input[list]"]],
+  rrm:["Lead Round Robin","Start with a question. Queue each person when it is their turn.",["Question","#rrQ,#rrQText"],["Choose a speaker","#rrRandom"]],
+  ah:["Count filler words","Check the speaker before recording a word. Use minus to correct an extra tap.",["Counters","[data-plus]"],["Words","#wordAdd"]],
+  gram:["Record language highlights","Choose the speaker before recording usage and examples.",["Speaker","#gramSpeakerName"],["Phrases","#goodInput"],["Corrections","#slipInput"]],
+  member:["Take part","Confirm attendance and send feedback. Vote when the ballot opens.",["Feedback","#noteTo"],["Vote","#openVote"],["My notes","#cardName"]],
+  keynote:["Present a topic","Check the introduction, objectives and time limit with the host.",["Topic","[data-ag=ktopic],input"],["Timing","#keynoteQueue"]],
+  president:["Open and close","Welcome guests, follow the checklist and announce the results.",["Guests","#gName"],["Notes","#presNotes"]],
+  saa:["Prepare the room","Check the room or online setup, then welcome guests.",["Checklist","input[type=checkbox],.chk"],["Guests","#gName"]],
+  seval:["Evaluate a speech","Choose the assigned speaker. Keep the evaluation private until it is ready.",["Speaker","[data-assign],select"],["Draft","textarea"],["Submit review","#evSubmit"]],
+  tteval:["Evaluate Table Topics","Check the speaker for each topic before writing feedback.",["Speaker","[data-assign],select"],["Draft","textarea"],["Submit review","#evSubmit"]]
+};
+function taskContext(){
+  if(L.role==="coord"&&!coordUnlocked())return ["Coordinator access","Unlock with your PIN before changing the agenda or preparing another meeting.",["PIN","#pinIn,#pin1"]];
+  if(L.role==="timer"&&runningList().length)return ["Timing in progress","Keep the clock in view. Stop only when the speaker finishes.",["Live controls","#live [data-act=livestop]"]];
+  if(L.role==="speaker"&&document.querySelector("#nowStrip .mecard"))return ["Your turn","Watch the timing signals above. Finish when your speech is complete.",["Live controls","#nowStrip .mecard"]];
+  return taskMap[L.role];
 }
-document.getElementById("view").addEventListener("click",function(e){ if(e.target.closest("[data-tipsdone]")){ L.tipsSeen=L.tipsSeen||{}; L.tipsSeen[L.role]=1; L.tipsOpen=false; saveL(); renderAll(); } });
-document.getElementById("roles").addEventListener("click",function(e){ if(e.target.closest("[data-tips]")){ L.tipsOpen=true; saveL(); renderAll(); window.scrollTo(0,0); } });
+function taskTarget(selector){
+  return document.querySelector(selector.startsWith("#live ")||selector.startsWith("#nowStrip ")?selector:"#view :is("+selector+")");
+}
+function renderTasks(){
+  var root=document.getElementById("roleTasks");
+  var task=taskContext();
+  root.hidden=!task||curView()!=="role"||inFocus();
+  if(root.hidden)return;
+  var links=task.slice(2).map(function(pair,index){
+    return taskTarget(pair[1])?'<button class="taskLink" data-task="'+index+'">'+pair[0]+'</button>':"";
+  }).join("");
+  var html='<div class="taskTop"><strong>'+task[0]+'</strong><button class="taskLink" data-steps aria-expanded="'+!!L.tipsOpen+'">'+welcomeIcon("help")+' Guide</button></div>'+
+    (links?'<div class="taskLinks">'+links+'</div>':'')+
+    (L.tipsOpen?'<div class="taskSteps"><p>'+esc(task[1])+'</p><ol>'+TIPS[L.role].map(step=>'<li>'+esc(step)+'</li>').join("")+'</ol><button class="btn" data-tipsdone>Got it</button> <button class="btn" data-full-guide>Full guide</button></div>':'');
+  if(root.taskHTML!==html){root.innerHTML=html;root.taskHTML=html;}
+}
+document.getElementById("roleTasks").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.hasAttribute("data-full-guide")){openGuides([L.role]);return;}
+  if(b.hasAttribute("data-steps")||b.hasAttribute("data-tipsdone")){
+    L.tipsOpen=!L.tipsOpen;saveL();renderTasks();
+    document.querySelector("[data-steps]")?.focus({preventScroll:true});return;
+  }
+  var pair=taskContext()[+b.dataset.task+2];if(!pair)return;
+  var target=taskTarget(pair[1]);if(!target)return;
+  if(target.hasAttribute("data-cotab")){
+    target.click();
+    target=taskTarget(pair[1]);if(!target)return;
+  }
+  for(var p=target.parentElement;p;p=p.parentElement)if(p.tagName==="DETAILS")p.open=true;
+  if(target.tabIndex<0)target.tabIndex=-1;
+  target.focus({preventScroll:true});target.scrollIntoView({block:"center"});
+});
 /* ---------- practice meeting: a sample meeting in its own storage on this device ---------- */
 var PRACTICE=(NS===".practice");
 function practiceUrl(on){ var u=new URL(location.href); if(on){ if(/^\.club[a-z0-9]+$/.test(NS)) sessionStorage.setItem("speechcraft.return",NS.slice(1)); else if(!PRACTICE) sessionStorage.removeItem("speechcraft.return"); u.searchParams.set("as","practice"); } else { var back=sessionStorage.getItem("speechcraft.return"); if(/^club[a-z0-9]+$/.test(back||"")) u.searchParams.set("as",back); else u.searchParams.delete("as"); } u.hash=""; return u.toString(); }
@@ -17516,9 +17918,9 @@ function practiceBarHTML(){
 (function(){
   var bar=document.getElementById("practiceBar");
   if(PRACTICE){ bar.innerHTML=practiceBarHTML(); bar.classList.add("on"); document.body.classList.add("practice"); }
-  bar.addEventListener("click",function(e){
+  bar.addEventListener("click",async function(e){
     if(e.target.closest("#prLeave")){ try{ stopNet(true); }catch(err){} location.href=practiceUrl(false); }
-    else if(e.target.closest("#prReset")){ if(!confirm("Start the practice meeting over with fresh sample data?")) return; resetting=true; try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }
+    else if(e.target.closest("#prReset")){ if(!await askAction("Restart practice","Start the practice meeting over with fresh sample data?")) return; resetting=true; try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }
   });
   var pb=document.getElementById("practiceBtn"); if(pb) pb.addEventListener("click",function(){ if(PRACTICE) return; location.href=practiceUrl(true); });
 })();
@@ -17529,7 +17931,7 @@ function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navig
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 if(!packagedPortal && !wifiDesktop() && "serviceWorker" in navigator && window.isSecureContext && location.protocol!=="file:"){ window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
 window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); installEvt=e; updateInstallBtn(); });
-window.addEventListener("appinstalled",function(){ installEvt=null; updateInstallBtn(); showToastMsg("📲 Installed — open Meeting Companion from your home screen"); });
+window.addEventListener("appinstalled",function(){ installEvt=null; updateInstallBtn(); showToastMsg("📲 Installed — open Speaking Club Companion from your home screen"); });
 document.getElementById("installBtn").addEventListener("click",function(){
   if(installEvt){ installEvt.prompt(); installEvt.userChoice.then(function(){ installEvt=null; updateInstallBtn(); }); return; }
   if(isIOS()) alert("To install on iPhone or iPad:\n\n1. Tap the Share button (square with an arrow) in Safari\n2. Choose \u201cAdd to Home Screen\u201d\n3. Tap Add");
@@ -17544,7 +17946,7 @@ function checkForUpdate(){
     updShown=true; var el=document.createElement("div"); el.className="updbar"; el.setAttribute("role","status");
     el.innerHTML='🆕 A new version of the app is ready ('+esc(m[1].split(" ")[0])+'). <button class="btn sm" id="updNow">Update now</button><button class="linkbtn" id="updLater">Later</button>';
     document.body.appendChild(el);
-    el.addEventListener("click",function(e){ if(e.target.id==="updNow"){ if(anyRunning()&&!confirm("Someone is being timed. The timer keeps running after the update, but update now?")) return; location.reload(); } else if(e.target.id==="updLater"){ el.remove(); } });
+    el.addEventListener("click",async function(e){ if(e.target.id==="updNow"){ if(anyRunning()&&!await askAction("Update now","Someone is being timed. The timer keeps running after the update, but update now?")) return; location.reload(); } else if(e.target.id==="updLater"){ el.remove(); } });
   }).catch(function(){});
 }
 setTimeout(checkForUpdate,20000); setInterval(checkForUpdate,300000);
@@ -17624,7 +18026,7 @@ function progressHTML(){
 }
 function progPrint(){
   var ms=progMeetings(), ppl=progPeople(ms), tm=document.querySelector(".logo img").src;
-  document.getElementById("report").innerHTML='<div class="rlogos"><img src="'+tm+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>Member progress</h2><div class="sub">'+esc(GROUP)+' · '+ms.length+' meetings</div>'+progTableHTML(ms,ppl,true);
+  document.getElementById("report").innerHTML='<div class="rlogos"><img src="'+tm+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>Member progress</h2><div class="sub">'+esc(GROUP)+' · '+ms.length+' meetings</div>'+progTableHTML(ms,ppl,true);
   document.getElementById("repPick").innerHTML='<b style="font-size:14px">Member progress</b>';
   var w=document.getElementById("reportWrap"); w.dataset.kind="progress"; w.classList.add("on");
 }
@@ -17669,7 +18071,7 @@ function histMeetings(name){ var H=histLoad(),id=personFor(name);
   var m=Object.assign({},H[nkey(name)]?.meetings,id?H["id:"+id]?.meetings:null); return Object.keys(m).map(function(id){ return Object.assign({mid:id},m[id]); }).sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }); }
 function openHistory(name){
   var ms=histMeetings(name), unlocked=hasPriv(name), kx=keyRec(name)&&keyRec(name).pub.x;
-  var h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>My feedback — '+esc(name)+'</h2><div class="sub">'+ms.length+' meeting'+(ms.length===1?'':'s')+' on this device</div>';
+  var h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>My feedback — '+esc(name)+'</h2><div class="sub">'+ms.length+' meeting'+(ms.length===1?'':'s')+' on this device</div>';
   if(!ms.length) h+='<div class="none" style="margin-top:12px">Nothing saved yet. Each meeting where you speak or get feedback is added here automatically.</div>';
   ms.forEach(function(m,i){
     h+='<h3>'+esc(m.week||"Meeting")+' · '+esc(fmtDate(m.date))+'</h3>'+(m.title?'<div>Speech: <b>“'+esc(m.title)+'”</b></div>':'');
@@ -17765,6 +18167,7 @@ function autoLabel(root){
     if(e.key==="Escape"){
       if(document.fullscreenElement) return;
       e.preventDefault(); e.stopImmediatePropagation();
+      if(active.id==="welcome"&&document.querySelector("#hostPanel:not([hidden])")){showHost(false);return;}
       if(active.id==="welcome"){ document.getElementById("wCancel")?.click(); return; }
       if(active.id==="stage") closeStage();
       else if(active.id==="proj") closeProj();
@@ -17855,7 +18258,7 @@ function ideasHTML(){
 }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target, b, x;
     if(L.role!=="coord"||!coordUnlocked()) return;
     if(t.closest("#ideasCard > summary")){ L.ideasOpen=!document.getElementById("ideasCard").open; saveL(); return; }
@@ -17863,7 +18266,7 @@ function ideasHTML(){
     if((b=t.closest("[data-idgh]"))&&(x=find(b.dataset.idgh))){ window.open(ghIssueUrl(x),"_blank","noopener"); x.status="github"; tick(x); commit(); return; }
     if((b=t.closest("[data-iddone]"))&&(x=find(b.dataset.iddone))){ x.status="done"; tick(x); commit(); return; }
     if((b=t.closest("[data-idreopen]"))&&(x=find(b.dataset.idreopen))){ x.status="new"; tick(x); commit(); return; }
-    if((b=t.closest("[data-iddel]"))&&(x=find(b.dataset.iddel))){ if(!confirm("Remove “"+(x.title||"this item")+"” from the list?")) return; x.status="removed"; tick(x); commit(); return; }
+    if((b=t.closest("[data-iddel]"))&&(x=find(b.dataset.iddel))){ if(!await askAction("Remove item","Remove “"+(x.title||"this item")+"” from the list?")) return; x.status="removed"; tick(x); commit(); return; }
     if(t.closest("#ideasCopy")){ copyText(S.ideas.filter(function(z){return z.status!=="removed";}).map(function(z){ var T=FB_TYPES[z.type]||FB_TYPES.idea; return T.i+" "+T.n+" ["+z.status+"] "+(z.title||"")+(z.text?"\n"+z.text:"")+(z.steps?"\n"+z.steps:"")+"\n— "+[z.by||"Anonymous",z.role,z.device].filter(Boolean).join(" · "); }).join("\n\n")); return; }
   });
 })();
@@ -18023,7 +18426,7 @@ function roleDocsHTML(id){
 function guidePageHTML(id){
   var r=roleObj(id), g=ROLE_GUIDE[id]; if(!r||!g) return "";
   var li=function(a){ return '<ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>'; };
-  return '<div class="gpage"><div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Meeting Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>'+
+  return '<div class="gpage"><div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>'+
     '<h2>'+r.icon+' '+esc(r.name)+'</h2><div class="sub">'+esc(GROUP)+' · Role guide</div><p class="gwhat">'+esc(g.what)+'</p>'+
     '<div class="ggrid"><div><h4>Before the meeting</h4>'+li(g.before)+'</div><div><h4>During</h4>'+li(g.during)+'</div><div><h4>After</h4>'+li(g.after)+'</div><div><h4>In the app</h4>'+li(g.app)+'</div></div>'+
     roleDocsHTML(id)+'<div class="gfoot">Open the app: '+esc(SITE_URL)+' · choose '+r.icon+' '+esc(r.name)+'</div></div>';
@@ -18290,7 +18693,7 @@ function applyGuestCheckIn(g){
 }
 function renderGuestWelcome(){
   var tm=document.querySelector(".logo img").src, co=clubLogo(), on=NET.status==="on"&&NET.synced;
-  var h='<div class="wlogos"><img src="'+tm+'" alt="Meeting Companion"><img class="co" src="'+co+'" alt="Club logo"></div><h2>Welcome! 👋</h2><p class="lead">'+esc(GROUP)+(S.agenda.clubName?' · '+esc(meetingLabel()):'')+(meetingWeek()?' · '+esc(meetingWeek()):'')+'</p>';
+  var h='<div class="wlogos"><img src="'+tm+'" alt="Speaking Club Companion"><img class="co" src="'+co+'" alt="Club logo"></div><h2>Welcome! 👋</h2><p class="lead">'+esc(GROUP)+(S.agenda.clubName?' · '+esc(meetingLabel()):'')+(meetingWeek()?' · '+esc(meetingWeek()):'')+'</p>';
   if(W.guestDone){
     h+='<div class="wcard"><b>✓ You’re checked in, '+esc(W.guestDone.name)+'.</b><div class="saved" style="margin-top:4px">'+(W.guestDone.role==="keynote"?'You’re on today’s agenda as an educational presenter: add your topic and queue your presentation for the Timer.':W.guestDone.role==="speaker"?'You’re on today’s agenda as a speaker: your phone will show your time while you speak. Set a feedback PIN to read your evaluation privately.':'You can follow the meeting, vote for the awards and send encouraging notes to speakers.')+'</div></div><div class="wfoot"><span></span><button class="btn primary big1" id="gDone">Open the meeting →</button></div>';
   } else {
@@ -18335,19 +18738,19 @@ function tplHTML(){
 }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("change",function(e){
+  V.addEventListener("change",async function(e){
     if(e.target.id!=="tplSel"||L.role!=="coord"||!coordUnlocked()) return; var id=e.target.value; if(!id) return;
     var t=tplList().find(function(x){return x.id===id;}); e.target.value="";
-    if(!t||!confirm("Replace this meeting's agenda items with “"+t.name+"”?\n\nRole players are kept."+(t.format?" Format changes to "+t.format+".":"")+"")) return;
+    if(!t||!await askAction("Apply agenda","Replace this meeting's agenda items with “"+t.name+"”?\n\nRole players are kept."+(t.format?" Format changes to "+t.format+".":"")+"")) return;
     if(t.format) S.agenda.format=t.format;
     S.agenda.items=clone(t.items).map(function(it,i){ it.id=uid(); it.ord=i+1; return it; }); tick(S.agenda); applyAgenda(); commit(); showToastMsg("📋 Agenda set from “"+t.name+"”");
   });
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target; if(L.role!=="coord"||!coordUnlocked()) return;
     if(t.closest("#tplSave")){ var n=prompt("Name for this agenda template (e.g. Orientation, Graduation):",""); if(!n||!n.trim()) return; n=n.trim();
       var ex=S.tpls.find(function(x){return !x.removed&&nkey(x.name)===nkey(n);});
       var items=clone(itemsSorted()).map(function(it){ return {time:it.time,role:it.role,text:it.text,x:it.x||""}; });
-      if(ex){ if(!confirm("Replace the template “"+ex.name+"”?")) return; ex.items=items; tick(ex); } else S.tpls.push({id:"tpl|"+nkey(n),name:n,items:items,removed:false,ord:maxOrd(S.tpls)+1,u:now()});
+      if(ex){ if(!await askAction("Replace template","Replace the template “"+ex.name+"”?")) return; ex.items=items; tick(ex); } else S.tpls.push({id:"tpl|"+nkey(n),name:n,items:items,removed:false,ord:maxOrd(S.tpls)+1,u:now()});
       commit(); showToastMsg("💾 Saved template “"+n+"”"); return; }
     if(t.closest("#tplManage")){ var live=S.tpls.filter(function(x){return !x.removed;}); var n2=prompt("Type the name of the template to remove:\n\n"+live.map(function(x){return "• "+x.name;}).join("\n"),""); if(!n2) return;
       var r=live.find(function(x){return nkey(x.name)===nkey(n2);}); if(!r){ alert("No template called “"+n2+"”."); return; } r.removed=true; tick(r); commit(); return; }
@@ -18383,7 +18786,7 @@ function downloadICS(){
   var u=myUpcoming(); if(!u) return;
   var d=u.date.replace(/-/g,""), t=(u.start||"17:30").replace(":","")+"00", endMin=(hm2min(u.start||"17:30")||1050)+150, end=String(Math.floor(endMin/60)%24).padStart(2,"0")+String(endMin%60).padStart(2,"0")+"00";
   var body=u.parts.map(function(p){return p.t+(p.d?" — "+p.d:"");}).join("\n")+"\n\nOpen the app: "+SITE_URL;
-  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Meeting tools//Meeting Companion//EN","BEGIN:VEVENT","UID:"+S.mid+"-"+nkey(u.name).replace(/\W+/g,"")+"@speechcraft","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
+  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Meeting tools//Speaking Club Companion//EN","BEGIN:VEVENT","UID:"+S.mid+"-"+nkey(u.name).replace(/\W+/g,"")+"@speechcraft","DTSTAMP:"+new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,""),
     "DTSTART:"+d+"T"+t,"DTEND:"+d+"T"+end,"SUMMARY:"+icsEsc(meetingLabel()+" – "+u.parts.map(function(p){return p.t.split(" — ")[0];}).join(", ")),"LOCATION:"+icsEsc(u.venue),"DESCRIPTION:"+icsEsc(body),
     "BEGIN:VALARM","TRIGGER:-P1D","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(meetingLabel()+" tomorrow: "+u.parts[0].t),"END:VALARM",
     "BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(meetingLabel()+" in 1 hour"),"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
@@ -18473,11 +18876,11 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.25.0 · Meeting Companion";
+var APP_VERSION="3.26.1 · Speaking Club Companion";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+
-  '<p style="margin:8px 0 4px"><b>Meeting Companion</b> · '+esc(GROUP)+' · Fernando Family Labs</p>'+
+  '<p style="margin:8px 0 4px"><b>Speaking Club Companion</b> · '+esc(GROUP)+' · Fernando Family Labs</p>'+
   '<div class="saved">Version '+APP_VERSION+'</div>'+
   '<p class="note">One page for every meeting role: Coordinator, Toastmaster, General Evaluator, Timer, Table Topics Master, Round Robin Master, Ah-Counter, Grammarian, evaluators, speakers and members. Devices connect with a 6-letter meeting code.</p>'+
   '<ul class="note" style="padding-left:18px;margin:4px 0">'+
@@ -18497,12 +18900,12 @@ document.getElementById("homeBtn").addEventListener("click",function(){ closeAbo
 document.getElementById("homeMi").addEventListener("click",function(){ closeAbout(); openWelcome("connect"); });
 document.querySelector(".brand h1").addEventListener("click",function(){ openWelcome("connect"); });
 document.getElementById("aboutBtn").addEventListener("click",openAbout);
-document.getElementById("aboutModal").addEventListener("click",function(e){
+document.getElementById("aboutModal").addEventListener("click",async function(e){
   var t=e.target;
   if(t.id==="aboutModal"||t.closest("#aboutClose")){ closeAbout(); return; }
   if(t.closest("#cleanDevice")){
-    if(!confirm("Reset this device?\n\nEverything saved in this browser for this app is deleted: the meeting, member list, Coordinator PIN, your role, drafts and feedback keys."+(NET.mode?"\n\nThis device leaves the meeting. The other devices keep their data.":""))) return;
-    if(!confirm("Are you sure? This can't be undone.")) return;
+    if(!await askAction("Review device reset","Reset this device?\n\nEverything saved in this browser for this app is deleted: the meeting, member list, Coordinator PIN, your role, drafts and feedback keys."+(NET.mode?"\n\nThis device leaves the meeting. The other devices keep their data.":""))) return;
+    if(!await askAction("Reset this device","Are you sure? This can't be undone.")) return;
     resetting=true; try{ stopNet(true); }catch(err){}
     [KEY,LKEY,OLDKEY,OLDNAMES,FKEY,PKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} });
     resetting=true; S=blank(); L={role:"timer"};
@@ -18662,7 +19065,7 @@ function renderIncomingFloor(){
 }
 function downloadReferencePack(){
  var body=ROLES.map(function(r){return guidePageHTML(r.id);}).join('');
- var html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meeting Companion offline role reference pack</title><style>body{font:16px/1.5 system-ui;margin:2rem;max-width:960px}img{max-width:140px;max-height:70px}.gpage{break-before:page;margin:2rem 0;border-top:1px solid #aaa}a{overflow-wrap:anywhere}h2,h4{color:#004165}@media print{body{margin:0}}</style><h1>Meeting Companion offline role reference pack</h1><p>Generated '+esc(todayISO())+' · version '+esc(APP_VERSION)+'. Original portal summaries are available offline. Official manuals are linked for reference and are not reproduced in this pack. External links require internet; obtain permitted personal copies from the publisher before your meeting.</p>'+body+'</html>';
+ var html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Speaking Club Companion offline role reference pack</title><style>body{font:16px/1.5 system-ui;margin:2rem;max-width:960px}img{max-width:140px;max-height:70px}.gpage{break-before:page;margin:2rem 0;border-top:1px solid #aaa}a{overflow-wrap:anywhere}h2,h4{color:#004165}@media print{body{margin:0}}</style><h1>Speaking Club Companion offline role reference pack</h1><p>Generated '+esc(todayISO())+' · version '+esc(APP_VERSION)+'. Original portal summaries are available offline. Official manuals are linked for reference and are not reproduced in this pack. External links require internet; obtain permitted personal copies from the publisher before your meeting.</p>'+body+'</html>';
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='Meeting-offline-role-pack-'+todayISO()+'.html';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);
 }
 ROLE_GUIDE.keynote={what:'Delivers an educational presentation or keynote, separate from prepared speeches.',before:['Agree the topic, objectives, duration and introduction with the Toastmaster.','Prepare materials and check equipment.'],during:['Deliver the presentation within the agreed time.','Hand control back to the Toastmaster.'],after:['Share the agreed materials and receive feedback.'],app:['Enter topic, objectives, introduction and a materials reference.','Queue the presentation for the Timer.']};

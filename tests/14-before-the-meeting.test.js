@@ -8,10 +8,10 @@ module.exports = async (b) => {
   await T.eventually(async () => /Ready for the meeting\?[\s\S]*to check/.test(await C.innerText(".health")), "health check shows items to check");
   T.assert.match(await C.innerText(".health"), /Members[\s\S]*None yet/);
   // dry run: banner everywhere, test members marked
-  await C.click("#dryStart");
+  await C.click("#dryStart"); await T.acceptDecision(C,"Start dry run");
   await T.eventually(async () => /Dry run/.test(await C.innerText(".drybanner")), "dry-run banner on the organiser");
   await T.addMembers(C, ["SC Laurel Senanayake", "SC Rashmi Maneesha", "SC Nimega Dilshara"]);
-  await C.fill("#mDate", "2026-11-06"); await C.press("#mDate", "Tab");
+  await C.click("#meetingDetails summary"); await C.fill("#mDate", "2026-11-06"); await C.press("#mDate", "Tab");
   await T.setRole(C, "tmod", "SC Nimega Dilshara"); await T.setRole(C, "timer", "SC Rashmi Maneesha");
   await C.fill("[data-rpadd-in=speakers]", "SC Laurel Senanayake"); await C.click("[data-rpadd=speakers]");
   await C.fill("[data-rpadd-in=sevals]", "SC Rashmi Maneesha"); await C.click("[data-rpadd=sevals]");
@@ -36,7 +36,7 @@ module.exports = async (b) => {
   await T.eventually(async () => /Finish meeting ·/.test(await C.innerText("#view")), "automatic copy listed");
   // finish the dry run: data cleared on every device, test members gone, role players kept
   await T.coTab(C, "setup");
-  await C.click("#dryEnd");
+  await C.click("#dryEnd"); await T.acceptDecision(C,"Continue despite warnings"); await T.acceptDecision(C,"Finish dry run");
   await T.eventually(async () => !(await C.$(".drybanner")), "banner gone on the organiser");
   await T.eventually(async () => !(await P.$(".drybanner")), "banner gone on the phone");
   await T.eventually(async () => !(await P.$('#view [data-act="stop"], #view .done')), "timing cleared on the phone").catch(() => {});

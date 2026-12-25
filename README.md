@@ -1,6 +1,6 @@
-# Meeting Companion
+# Speaking Club Companion
 
-Meeting Companion brings the agenda, roles, timing and reports together for Toastmasters club meetings, Speechcraft sessions, workshops and general meetings. The web app and Android preview use the same interface.
+Speaking Club Companion brings the agenda, roles, timing and reports together for Toastmasters club meetings, Speechcraft sessions, workshops and general meetings. The web app and Android preview use the same interface.
 
 ### Choose a meeting
 

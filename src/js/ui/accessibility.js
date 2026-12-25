@@ -67,6 +67,7 @@ function autoLabel(root){
     if(e.key==="Escape"){
       if(document.fullscreenElement) return;
       e.preventDefault(); e.stopImmediatePropagation();
+      if(active.id==="welcome"&&document.querySelector("#hostPanel:not([hidden])")){showHost(false);return;}
       if(active.id==="welcome"){ document.getElementById("wCancel")?.click(); return; }
       if(active.id==="stage") closeStage();
       else if(active.id==="proj") closeProj();

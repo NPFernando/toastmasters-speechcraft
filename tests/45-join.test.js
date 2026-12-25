@@ -45,6 +45,7 @@ module.exports = async browser => {
     return page;
   }
   const host=await device();
+  await host.click("#showHost");
   await host.click("#wifiHost");
   await host.click("#wNextWho");
   await T.pickWho(host,"Demo host",["coord"]);
@@ -91,7 +92,7 @@ module.exports = async browser => {
   await T.eventually(async()=>(await T.stored(local)).includes("Local-only venue"),"code found without a separate search");
   T.assert.ok(await scanner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   host.on("dialog",d=>d.accept());
-  await host.click("#hybridStart");
+  await host.click("#hybridStart"); await T.acceptDecision(host,"Share online");
   const onlineCode=(await host.locator("#connBox section .code").innerText()).replace("-","");
   T.assert.notEqual(onlineCode,label.slice(1));
   const remote=await T.device(browser);

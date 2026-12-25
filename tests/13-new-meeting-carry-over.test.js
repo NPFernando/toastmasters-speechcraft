@@ -6,13 +6,13 @@ module.exports = async (b) => {
   await T.solo(C, "Naveen", ["coord"]);
   await T.setCoordPin(C);
   await T.addMembers(C, ["SC Laurel Senanayake", "SC Rashmi Maneesha"]);
-  await C.fill("#mDate", "2026-11-06"); await C.press("#mDate", "Tab");
+  await C.click("#meetingDetails summary"); await C.fill("#mDate", "2026-11-06"); await C.press("#mDate", "Tab");
   await C.selectOption("#mWeek", "Week 6 of 10");
   await C.fill("[data-ag=no]", "05"); await C.press("[data-ag=no]", "Tab");
   await T.setRole(C, "tmod", "SC Rashmi Maneesha");
   await C.click("#moreBtn").catch(() => {});
-  await C.evaluate(() => document.getElementById("newMeeting").click());
-  T.assert.ok(C._dialogs.some((d) => /Carry this week over/.test(d)), "carry-over question asked");
+  await C.evaluate(() => document.getElementById("newMeeting").click()); await T.acceptDecision(C,"Prepare next meeting");
+
   await T.eventually(async () => (await C.inputValue("#mDate")) === "2026-11-13", "date moves on a week");
   T.assert.strictEqual(await C.inputValue("#mWeek"), "Week 7 of 10");
   T.assert.strictEqual(await C.inputValue("[data-ag=no]"), "06");

@@ -18,6 +18,7 @@ module.exports = async browser => {
     });
     await p.goto("http://127.0.0.1:47603/");
     T.assert.equal(controls.length,0);
+    await p.click("#showHost");
     await p.click("#wifiHost");
     await T.eventually(()=>controls.some(m=>/^advertise:M[A-Z0-9]{6}$/.test(m)),"room advertised");
     T.assert.match(await p.innerText("#connTxt"),/Hosting/);

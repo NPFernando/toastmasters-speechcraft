@@ -103,12 +103,12 @@ function clubList(){
 function clubChooser(){
   if(NS===".practice") return "";
   var list=[{id:"",name:"Original workspace"}].concat(clubList());
-  return '<details class="clubSetup"><summary>My meetings</summary><p class="saved">Each group keeps its own meetings on this device. Switch groups before joining. Use Coordinator → After for saved copies.</p>'+
+  return '<details class="clubSetup entryGroup"><summary>'+welcomeIcon("book")+'<span>My meetings<small>Switch groups or find saved records</small></span>'+welcomeIcon("right")+'</summary><p class="saved">Each group keeps its own meetings on this device. Switch groups before joining. Use Coordinator → After for saved copies.</p>'+
     list.map(function(c){
       return '<button class="btn" data-club-open="'+c.id+'" '+(NS.slice(1)===c.id?"disabled":"")+'>'+esc(c.name)+(NS.slice(1)===c.id?" · current":"")+'</button>';
     }).join(" ")+' <button class="linkbtn" id="clubAdd">+ New group workspace</button></details>';
 }
-document.addEventListener("click",function(e){
+document.addEventListener("click",async function(e){
   if(e.target.id==="clubRemove"&&coordUnlocked()) putClubLogo("");
   var id=e.target.dataset.clubOpen;
   if(e.target.id==="clubAdd"){
@@ -120,7 +120,7 @@ document.addEventListener("click",function(e){
     }
   }
   if(id===undefined||!e.target.closest("#wbox")) return;
-  if(NET.room&&!confirm("Leave this connection and switch workspaces? Your meeting stays on this device.")) return;
+  if(NET.room&&!await askAction("Switch workspace","Leave this connection and switch workspaces? Your meeting stays on this device.")) return;
   var url=new URL(location.href); url.hash="";
   if(id) url.searchParams.set("as",id); else url.searchParams.delete("as");
   location.assign(url.href);

@@ -73,7 +73,7 @@ function ideasHTML(){
 }
 (function(){
   var V=document.getElementById("view");
-  V.addEventListener("click",function(e){
+  V.addEventListener("click",async function(e){
     var t=e.target, b, x;
     if(L.role!=="coord"||!coordUnlocked()) return;
     if(t.closest("#ideasCard > summary")){ L.ideasOpen=!document.getElementById("ideasCard").open; saveL(); return; }
@@ -81,7 +81,7 @@ function ideasHTML(){
     if((b=t.closest("[data-idgh]"))&&(x=find(b.dataset.idgh))){ window.open(ghIssueUrl(x),"_blank","noopener"); x.status="github"; tick(x); commit(); return; }
     if((b=t.closest("[data-iddone]"))&&(x=find(b.dataset.iddone))){ x.status="done"; tick(x); commit(); return; }
     if((b=t.closest("[data-idreopen]"))&&(x=find(b.dataset.idreopen))){ x.status="new"; tick(x); commit(); return; }
-    if((b=t.closest("[data-iddel]"))&&(x=find(b.dataset.iddel))){ if(!confirm("Remove “"+(x.title||"this item")+"” from the list?")) return; x.status="removed"; tick(x); commit(); return; }
+    if((b=t.closest("[data-iddel]"))&&(x=find(b.dataset.iddel))){ if(!await askAction("Remove item","Remove “"+(x.title||"this item")+"” from the list?")) return; x.status="removed"; tick(x); commit(); return; }
     if(t.closest("#ideasCopy")){ copyText(S.ideas.filter(function(z){return z.status!=="removed";}).map(function(z){ var T=FB_TYPES[z.type]||FB_TYPES.idea; return T.i+" "+T.n+" ["+z.status+"] "+(z.title||"")+(z.text?"\n"+z.text:"")+(z.steps?"\n"+z.steps:"")+"\n— "+[z.by||"Anonymous",z.role,z.device].filter(Boolean).join(" · "); }).join("\n\n")); return; }
   });
 })();
