@@ -1,20 +1,20 @@
 :root {
-  --night:url("%%night.webp%%"); --moon:url("%%moon.svg%%");
+  --night:url("%%night.webp%%");
   --bg:#faf8ef; --card:#fffef9; --ink:#102e42; --line:#d5d6cb; --muted:#496171;
-  --art:url("%%day.webp%%"); --mark:url("%%family.svg%%");
+  --art:url("%%day.webp%%"); --mark:url("%%companion.svg%%");
   --display:Georgia,"Times New Roman",serif;
 }
 :root[data-theme="dark"] {
   --bg:#102438; --card:#1b354d; --ink:#fffaf1; --muted:#c3d7e6; --line:#496379;
     --brand:#ffcf8e; --brand-ink:#11263a; --mar:#ffcf8e; --mar-ink:#11263a;
     --chip:#243f56; --input:#12283f; --bar:#004165; --hy:#f2df74; --hy-ink:#262105;
-    --art:var(--night); --mark:var(--moon); --r:#ff9391;
+    --art:var(--night); --r:#ff9391;
 }
 @media(prefers-color-scheme:dark){
   :root:not([data-theme="light"]){ --bg:#102438; --card:#1b354d; --ink:#fffaf1; --muted:#c3d7e6; --line:#496379;
     --brand:#ffcf8e; --brand-ink:#11263a; --mar:#ffcf8e; --mar-ink:#11263a;
     --chip:#243f56; --input:#12283f; --bar:#004165; --hy:#f2df74; --hy-ink:#262105;
-    --art:var(--night); --mark:var(--moon); --r:#ff9391; }
+    --art:var(--night); --r:#ff9391; }
 }
 @media screen {
   body{overflow-wrap:anywhere}
@@ -270,3 +270,32 @@
 #floorNote,#deskSummary{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
 .meetingDesk .row{display:flex;flex-wrap:wrap;gap:.5rem}
 .meetingDesk button{height:auto;white-space:normal}
+
+@media screen {
+  .familyMark,header.top .logo:not(.co)::before{border-radius:30%;background-color:#004165}
+  .sizeChoice{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;margin-block:.8rem;font-weight:600}
+  .sizeChoice select{flex:1;min-width:8rem;max-width:100%;min-height:46px}
+  .participantFeedback summary{cursor:pointer;font-weight:700;padding-block:.9rem;min-height:46px}
+  #followMeeting{min-height:46px;white-space:normal;margin-block:.6rem 1rem}
+  .reconnectAdvice{overflow-wrap:anywhere}
+  .liveitem [data-live=pill],.nowitem [data-live=pill],.mesig{white-space:normal;overflow-wrap:anywhere;line-height:1.35;max-width:100%}
+  html.big body{zoom:1}
+  html.big{font-size:116%}
+  html.big.extraText{font-size:135%}
+  html.big :is(body,.t,.btn,.chip,select,textarea,.linkbtn){font-size:1rem}
+  html.big :is(.saved,.muted,.pill,.cnt,.dh-lbl,small,.seg button){font-size:.88rem}
+  html.big :is(.btn,.chip,.linkbtn,.seg button){height:auto;white-space:normal;min-height:44px;max-width:100%}
+  html.big :is(.familyBar h2,.joinActions,.liveitem,.nowitem,.row,.mset){min-width:0;overflow-wrap:anywhere}
+  html.big .familyBar h2{flex:1 1 65%;white-space:normal}
+  html.big :is(.nowitem,.joinActions,.liveitem .row,.seg){flex-wrap:wrap}
+  html.big #wbox .familyBar h2{font-size:1.12rem}
+  html.big #wbox .coastHero h3{font-size:1.8rem}
+  html.big .mcDialog{max-height:90dvh;overflow:auto}
+  html.big .seg button{flex:1 1 5rem}
+  @media(max-width:520px){
+    html.big .coastHero{grid-template-columns:minmax(0,1fr) 26%}
+    html.big .rolegrid{grid-template-columns:minmax(0,1fr)}
+    html.big #wbox .joinActions .btn{flex:1 1 100%}
+    html.big .t{max-width:100%;min-width:0}
+  }
+}

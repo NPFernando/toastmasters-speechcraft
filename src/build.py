@@ -24,7 +24,7 @@ def ordered(folder):
 
 css = ordered("css"); js = ordered("js")
 html = read("index.template.html").replace("%%CSS%%", css.rstrip("\n")).replace("%%JS%%", js.rstrip("\n"))
-for asset in ("day.webp","night.webp","family.svg","moon.svg"):
+for asset in ("day.webp","night.webp","companion.svg"):
     with open(os.path.join(here,"assets",asset),"rb") as image:
         mime = "svg+xml" if asset.endswith(".svg") else "webp"
         data = image.read()

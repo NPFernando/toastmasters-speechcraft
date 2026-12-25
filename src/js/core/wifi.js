@@ -14,7 +14,7 @@ function wifiInvite(){
   return '<div class="wcard"><b>Local Wi-Fi · '+(PRACTICE?"Practice":"Meeting")+'</b>'+
     (NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><div class="localInvite" style="max-width:220px;margin:auto">'+qrSvg("speechcraft:wifi:"+c.label+":"+c.ip)+'</div><p>Scan this QR in Speaking Club Companion or choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
     c.tag?'<p>Show this number to the host</p><div class="code">'+esc(c.tag)+'</div>':'')+
-    '<div role="status">'+esc(NET.msg||syncStatusLabel())+' · '+onlinePeople().length+' online</div></div>';
+    '<div role="status">'+esc(NET.msg||syncStatusLabel())+' · '+onlinePeople().length+' online</div>'+reconnectAdvice()+'</div>';
 }
 function wifiNative(op,data){return window.prompt("portal:wifi-"+op,data||"");}
 function wifiStart(host,ip,key,label){

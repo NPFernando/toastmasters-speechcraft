@@ -5,7 +5,7 @@ var DEVICE_DRAFT_FIELDS={
   seval:["evAddIn"], tteval:["evAddIn"], member:["guestIn","noteTo","noteText"],
   president:["gName","gFrom"], saa:["gName","gFrom"], coord:["memIn","memKind","coName"]
 };
-var DEVICE_SETTINGS=["theme","big","rrHere","rep"];
+var DEVICE_SETTINGS=["theme","big","extraText","rrHere","rep"];
 function deviceDraftKey(id){
   var context="";
   if(id==="callName") context=S.cur.id||"";
@@ -56,7 +56,7 @@ function syncDeviceSettings(){
 }
 document.getElementById("view").addEventListener("input",captureDeviceForm,true);
 document.addEventListener("change",function(e){
-  if(e.target.id==="bigText") setDeviceDraft("setting|big",!!L.big);
+  if(e.target.matches("[data-text-size]")){setDeviceDraft("setting|big",!!L.big);setDeviceDraft("setting|extraText",!!L.extraText);}
   if(e.target.id==="rrHere") setDeviceDraft("setting|rrHere",!!L.rrHere);
   if(e.target.dataset.rep) setDeviceDraft("setting|rep|"+e.target.dataset.rep,!!e.target.checked);
 });

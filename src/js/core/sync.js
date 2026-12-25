@@ -240,6 +240,11 @@ function renderConnBtn(){
   tx.textContent=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
   b.title=NET.lastSync?"Last meeting data received at "+new Date(NET.lastSync).toLocaleTimeString():syncStatusLabel();
 }
+function reconnectAdvice(){
+  if(!NET.mode||NET.status==="on"||!NET.synced)return "";
+  const step=NET.room?.wifi?"Stay on the same Wi-Fi, even if Android says there is no internet. Keep the app open while devices reconnect.":"Restore internet access and keep this meeting open. Ask the host to check the online invitation.";
+  return '<div class="note reconnectAdvice"><b>Keep this meeting open</b><p>'+step+'</p><p>Check the save indicator before leaving. Wait for matching copies before starting another meeting.</p></div>';
+}
 function renderConnBox(){
   var h="", box=document.getElementById("connBox"), title=NET.mode+":"+NET.code+":"+NET.synced;
   if(NET.room?.wifi){
@@ -266,7 +271,7 @@ function renderConnBox(){
     h+='<h3>'+(NET.mode==="host"?"You're hosting this meeting":(NET.synced?"Connected to meeting":"Joining meeting"))+'</h3>';
     var live='<div role="status"><b>'+syncStatusLabel()+'</b>'+
       (NET.lastSync?' <span class="saved">· Last meeting data received at '+esc(new Date(NET.lastSync).toLocaleTimeString())+'</span>':'')+'</div>';
-    if(NET.status!=="on") live+='<div class="'+(NET.status==="err"?"connerr":"saved")+'">'+esc(NET.msg||"Connecting…")+'</div>';
+    if(NET.status!=="on") live+='<div class="'+(NET.status==="err"?"connerr":"saved")+'">'+esc(NET.msg||"Connecting…")+'</div>'+reconnectAdvice();
     if(NET.peers.length){ var ppl=onlinePeople(); live+='<b>Online: '+ppl.length+' '+(ppl.length===1?'person':'people')+' on '+NET.peers.length+' device'+(NET.peers.length===1?'':'s')+'</b><ul class="devlist">'+ppl.map(function(p){ return '<li>'+peopleRoleNames(p)+(p.name?' — '+esc(p.name):'')+devTag(p)+(p.me?' <span class="saved">(you)</span>':'')+(p.host?' <span class="saved">(started the meeting)</span>':'')+'</li>'; }).join("")+'</ul>'; }
     var devices=box.querySelector(".conn-devices");
     live+='<div id="liveCopyPanel">'+liveCopiesHTML()+'</div>';

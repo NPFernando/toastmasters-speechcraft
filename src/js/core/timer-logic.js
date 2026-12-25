@@ -23,7 +23,7 @@ function rowState(row){ if(row.start!=null&&row.end==null&&row.manual==null) ret
 function limOf(sid,row){ return (row&&(row.timedLim||row.lim))||S.limits[sid]; }
 function signal(sid,sec,row){ if(sec==null) return ""; var L2=limOf(sid,row); if(sid==="rr") return sec<L2.b?"sg":"sr"; if(sec>=L2.r) return "sr"; if(sec>=L2.a) return "sa"; if(sec>=L2.g) return "sg"; return ""; }
 /* each signal has its own shape as well as its colour (● green, ▲ amber, ■ red), so it reads without colour */
-function signalName(c){ return c==="sg"?"● Green":c==="sa"?"▲ Amber":c==="sr"?"■ Red":"No signal yet"; }
+function signalName(c){ return c==="sg"?"● Green · Minimum reached":c==="sa"?"▲ Amber · Wrap up":c==="sr"?"■ Red · Finish":"No signal yet"; }
 function status(sid,row,t){
   var st=rowState(row), sec=elapsed(row,t);
   if(st==="idle") return {text:"",cls:""};

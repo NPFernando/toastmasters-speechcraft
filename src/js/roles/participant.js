@@ -8,12 +8,15 @@ function setPresent(name,on){
 }
 function memberHTML(){
   var me=myName(), ms=meetingNames(), h='<section class="card">';
+  h+='<p class="saved">Check in, then follow the agenda. Voting appears here when it opens.</p><button type="button" class="btn" id="followMeeting">Follow the meeting</button>';
   h+='<h2 class="sec" style="margin-top:0">✅ Check in</h2><div class="saved" style="margin-bottom:6px">Tap your name when you arrive.</div><div class="chips">'+
      (ms.length?ms.map(function(n){ var p=present(n); return '<button class="chip'+(p?' active':'')+'" data-checkin="'+esc(n)+'">'+(p?'✓ ':'')+esc(n)+'</button>'; }).join(""):'<span class="muted">The Coordinator adds the member list.</span>')+
      '</div><div class="row" style="margin-top:8px"><input class="t" id="guestIn" placeholder="Guest? Type your name"><button class="btn" id="guestAdd">Check in</button></div>'+
      '<div class="saved" style="margin-top:6px">'+S.attend.filter(function(a){return a.mid===S.mid&&a.present;}).length+' checked in today</div>';
   h+=rsvpHTML(me);
   h+='<h2 class="sec">🗳 Voting</h2><div>'+voteStateText()+'</div>'+(S.vote.state==="open"?'<button class="btn go big1" id="openVote" style="margin-top:8px">Vote now</button>':'')+(S.vote.state==="shown"?'<button class="btn" id="showWinners" style="margin-top:8px">Show winners</button>':'');
+  const feedbackOpen=document.getElementById("participantFeedback")?.open||L.cardName;
+  h+='<details class="participantFeedback" id="participantFeedback"'+(feedbackOpen?' open':'')+'><summary>Speaker notes and my feedback</summary>';
   var speakers=uniq(preparedSpeakers().concat(ttSpeakers()).concat(ms));
   h+='<h2 class="sec">💌 Send a note to a speaker</h2><div class="saved" style="margin-bottom:6px">Anonymous and encrypted: only the speaker can read it, on their feedback card.</div>'+
      '<div class="row"><select class="t" id="noteTo" style="max-width:280px" aria-label="Speaker to send a note to"><option value="">Choose a speaker…</option>'+speakers.map(function(n){return '<option>'+esc(n)+'</option>';}).join("")+'</select></div>'+
@@ -22,7 +25,7 @@ function memberHTML(){
   h+='<h2 class="sec">📄 My feedback card <span class="cnt">🔒 private</span></h2><div class="saved" style="margin-bottom:6px">Your times, Ah count, grammar notes, evaluations, notes and awards. Evaluations and notes are encrypted: only you can open them, with your own feedback PIN.</div>'+
      '<div class="row"><select class="t" id="cardName" style="max-width:280px" aria-label="Your name"><option value="">Choose your name…</option>'+uniq(ms.concat(speakers)).map(function(n){return '<option'+(nkey(n)===nkey(cn)?' selected':'')+'>'+esc(n)+'</option>';}).join("")+'</select></div>';
   if(cn) h+=feedbackBlockHTML(cn);
-  return h+'</section>';
+  return h+'</details></section>';
 }
 function buildCard(name){
   var t=now(), h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div>';
@@ -57,3 +60,7 @@ function buildCard(name){
   });
 }
 
+
+document.getElementById("view").addEventListener("click",e=>{
+  if(e.target.closest("#followMeeting"))setView("now");
+});

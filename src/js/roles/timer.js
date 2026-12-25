@@ -68,7 +68,7 @@ function renderLive(){
     var sec=timerElapsed(x.sid,x.r,t), sg=signal(x.sid,sec,x.r);
     h+='<div class="liveitem '+sg+'" data-sid="'+x.sid+'" data-id="'+x.r.id+'"><div class="clock" data-live="clock">'+fmt(sec)+'</div>'+
       '<div class="who"><input class="livename" data-edit="livename" list="roster" autocomplete="off" value="'+esc(x.r.name)+'" placeholder="Speaker '+(x.i+1)+' – type name"><span>'+x.s.name+' · <span data-live="next">'+nextSignalText(x.sid,sec,x.r)+'</span></span></div>'+
-      '<span class="sigbanner" data-live="banner">'+bannerText(x.sid,sg)+'</span><span class="pill '+(sg||"sn")+'" data-live="pill">'+sigLabel(sg,x.r)+'</span>'+
+      '<span class="sigbanner" data-live="banner">'+bannerText(x.sid,sg)+'</span><span class="pill '+(sg||"sn")+'" data-live="pill" role="status" aria-atomic="true">'+sigLabel(sg,x.r)+'</span>'+
       '<button class="btn" data-act="livepause" title="'+(x.r.paused?'Carry on timing':'Stop the clock for a moment, e.g. a microphone or Zoom problem')+'">'+(x.r.paused?'▶ Resume':'⏸ Pause')+'</button><button class="btn stop" data-act="livestop">'+(ownSpeech(x.r)?"Finish my speech":'■ Stop')+'</button></div>';
   });
   if(focusedId && el.querySelector('.liveitem[data-id="'+focusedId+'"]') && h.indexOf('data-id="'+focusedId+'"')>=0) return; // don't disturb typing
