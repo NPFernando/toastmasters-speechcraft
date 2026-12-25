@@ -52,7 +52,7 @@ function refreshDashboardOnline(){
 function dashHTML(){
   var ss=scheduleStatus(), c=curItem(), pr=agendaProgress(), h='';
   h+='<section class="card dash-hero">'+clubAccess()+'<div class="dh-top"><div><div class="dh-kicker">'+esc(GROUP)+(meetingWeek()?' · '+esc(meetingWeek()):'')+'</div><div class="dh-title">'+esc(fmtDate(S.meta.date)||"Today’s meeting")+'</div></div>'+
-     '<button class="btn" id="projOpen">📺 Projector view</button></div>';
+     '<button class="btn" id="projOpen">📺 Projector view</button><button class="btn" id="privateTimerOpen">Timer only · Private</button></div>';
   if(ss){ var who=whoForItem(c.cur);
     h+='<div class="dh-now"><div class="dh-lbl">Now</div><div class="dh-item"><b>'+esc(fmtHM(rt(c.cur)))+'</b> '+esc(arole(c.cur.role).n)+(who?' · '+esc(who):'')+'<div class="muted">'+esc(c.cur.text)+'</div></div></div>';
     if(c.next){ var wn=whoForItem(c.next), estimate=nextLiveEstimate(c); h+='<div class="dh-next"><div class="dh-lbl">Next</div><div class="dh-item"><b id="liveNextTime">'+esc(estimate==null?fmtHM(rt(c.next)):'Est. '+fmtHM(min2hm(estimate)))+'</b> '+esc(arole(c.next.role).n)+(wn?' · '+esc(wn):'')+((c.next.rowId||c.next.report)?'<div class="muted">'+esc(c.next.text)+'</div>':'')+'</div></div>'; }

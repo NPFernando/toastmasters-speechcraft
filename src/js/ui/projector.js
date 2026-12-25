@@ -1,5 +1,32 @@
 /* ---------- projector / screen-share view ---------- */
+// Keep this renderer independent of the public view. Only clock and signal
+// values belong here, even while results, guest invitations or slides change.
+function privateTimerHTML(){
+  var x=runningList()[0], demo=x?null:currentTimerDemo(), sec=0, sg="", label="Waiting for the timer";
+  if(x){
+    sec=timerElapsed(x.sid,x.r,now());
+    sg=signal(x.sid,sec,x.r);
+    label=x.r.paused?"Paused":sg?sigLabel(sg,x.r):"Speaking";
+  }else if(demo){
+    sec=demo.step.sec;
+    sg=demo.step.signal;
+    label="Demo · "+demo.step.name;
+  }
+  return '<div class="pj-lbl">Timer only · Privacy on</div>'+
+    '<div class="pj-main '+(sg||"sn")+'"><div class="pj-clock">'+fmt(sec)+'</div>'+
+    '<div class="pj-sig">'+esc(label)+'</div></div>'+
+    (projLeaving?'<p role="alert">Stop sharing first. The meeting screen can show names and club details.</p>'+
+    '<div class="pj-ctl"><button class="btn" data-pjstay>Stay private</button><button class="btn" data-pjreturn>Return to meeting</button></div>':
+    '<div class="pj-ctl"><button class="btn" data-pjfull>Full screen</button><button class="btn" data-pjclose>Exit timer view</button></div>');
+}
+var projLeaving=false;
+function openPrivateTimer(){
+  projLeaving=false;
+  document.body.classList.add("privateTimer");
+  openProj();
+}
 function projHTML(){
+  if(document.body.classList.contains("privateTimer")) return privateTimerHTML();
   var t=now(), run=runningList(), ss=scheduleStatus(), tm=document.querySelector(".logo img").src, co=clubLogo(), main="", cls="";
   if(run.length){ var x=run[0], sec=timerElapsed(x.sid,x.r,t), sg=signal(x.sid,sec,x.r); cls=sg||"sn";
     main='<div class="pj-lbl">'+esc(x.s.name)+'</div><div class="pj-name">'+esc(displayName(x.r,x.i))+'</div><div class="pj-clock">'+fmt(sec)+'</div><div class="pj-sig">'+(x.r.paused?"⏸ Paused":sg?sigLabel(sg,x.r):"&nbsp;")+'</div><div class="pj-sub">'+esc(limitsLine(x.sid,x.r))+'</div>';
@@ -31,12 +58,25 @@ function renderProj(){ var el=document.getElementById("proj"); if(!el.classList.
   if(control) el.querySelector(control)?.focus({preventScroll:true});
 } }
 function openProj(){ projSig=""; var el=document.getElementById("proj"); el.classList.add("on"); renderProj(); try{ if(el.requestFullscreen) el.requestFullscreen().catch(function(){}); }catch(e){} }
-function closeProj(){ document.getElementById("proj").classList.remove("on"); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+function closeProj(){
+  if(document.body.classList.contains("privateTimer")){
+    projLeaving=!projLeaving;
+    renderProj();
+    document.querySelector(projLeaving?"[data-pjstay]":"[data-pjclose]").focus();
+    return;
+  }
+  var el=document.getElementById("proj");
+  el.classList.remove("on");
+  el.replaceChildren(); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
 document.getElementById("proj").addEventListener("click",function(e){
-  if(e.target.closest("[data-pjclose]")) closeProj();
+  if(e.target.closest("[data-pjreturn]")){
+    document.body.classList.remove("privateTimer");
+    closeProj();
+  }else if(e.target.closest("[data-pjclose],[data-pjstay]")) closeProj();
   else if(e.target.closest("[data-pjfull]")){ var el=document.getElementById("proj"); try{ if(document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen(); }catch(err){} }
 });
 document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&document.getElementById("proj").classList.contains("on")&&!document.fullscreenElement) closeProj(); });
-document.getElementById("view").addEventListener("click",function(e){ if(e.target.closest("#projOpen")) openProj(); });
+document.getElementById("view").addEventListener("click",function(e){ if(e.target.closest("#projOpen")) openProj(); else if(e.target.closest("#privateTimerOpen")) openPrivateTimer(); });
+document.getElementById("privateTimerBtn").addEventListener("click",openPrivateTimer);
 setInterval(renderProj,1000);
 document.getElementById("projBtn").addEventListener("click",openProj);
