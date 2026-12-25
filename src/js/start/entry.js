@@ -71,7 +71,7 @@ function welcomeDialog(title,html,trigger){
 function showEntryMenu(trigger){
   var d=welcomeDialog("Menu",'<h3>Appearance</h3><div class="seg" role="group" aria-label="Appearance">'+
     ["auto","light","dark"].map(key=>'<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>').join("")+'</div>'+
-    '<div class="dialogActions"><button id="guideMenu" class="btn">Quick guide</button><button class="btn" id="wReport">Report a problem</button><a href="'+REPO_URL+'" target="_blank" rel="noopener">Source code</a><a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues</a></div>',trigger);
+    '<div class="dialogActions"><button id="guideMenu" class="btn">Quick guide</button><button class="btn" id="entryPrivacy">Privacy &amp; backups</button><button class="btn" id="wReport">Report a problem</button><a href="'+REPO_URL+'" target="_blank" rel="noopener">Source code</a><a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues</a></div>',trigger);
   var manual=document.getElementById("manualConnection");
   if(manual&&!document.getElementById("joinPanel").hidden){
     var help=document.createElement("button");help.className="btn";help.textContent="Trouble joining on Wi-Fi?";
@@ -82,6 +82,7 @@ function showEntryMenu(trigger){
     };
   }
   applyDisplay();
+  d.querySelector("#entryPrivacy").onclick=()=>{d.close();meetingFiles.centre(trigger);};
   d.querySelector("#guideMenu").onclick=()=>{d.close();showGuide(trigger);};
   d.querySelector("#wReport").onclick=()=>{d.close();openFb();};
 }

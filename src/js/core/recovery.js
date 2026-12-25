@@ -199,7 +199,7 @@ function receiveLate(st){
     var why="Late changes · previous meeting";
     var copy={...base,why,at:now(),data:JSON.stringify({app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:old})};
     var next=[copy,...list.filter(x=>x.mid!==st.mid||x.why!==why)];
-    if(!saveHistory(RKEY,next.slice(0,5),"Late changes"))return;
+    if(!saveHistory(RKEY,next.slice(0,typeof recordLimit==="function"?recordLimit():5),"Late changes"))return;
     showToastMsg("Late changes saved in After. The current meeting is unchanged.");
     softRender();
   }catch(e){storageStatus("Late changes",false);}

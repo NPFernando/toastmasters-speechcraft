@@ -17,7 +17,9 @@ module.exports = async (b) => {
   const file = path.join(os.tmpdir(), "sc-record-" + Date.now() + ".json"); await dl.saveAs(file);
   const fresh = await T.device(b, { url: T.FILE });
   await fresh.click("#wSolo"); await T.pickWho(fresh, "Naveen", ["coord"]);
-  await fresh.setInputFiles("#restoreFile", file); await T.acceptDecision(fresh,"Restore backup");
+  await fresh.setInputFiles("#restoreFile", file); await T.acceptDecision(fresh,"Save separate copy");
+  await fresh.click("#openImported"); await fresh.waitForURL(/as=club/);
+  await T.solo(fresh,"Naveen",["coord"]);
   await fresh.fill("#pinIn", "2468"); await fresh.click("#pinUnlock");
   await T.eventually(async () => (await fresh.inputValue("[data-rp=timer]")) === "Misfar", "record restores the role players");
   fs.unlinkSync(file);

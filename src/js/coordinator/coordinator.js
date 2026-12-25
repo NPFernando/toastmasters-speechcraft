@@ -13,11 +13,14 @@ function autoSaveRecord(why,preserve,source){
     var data=JSON.stringify({app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:state});
     list.unshift({at:now(),why:why||"",mid:S.mid,label:(meetingWeek()||"")+(S.meta.date?" · "+fmtDate(S.meta.date):"")+(S.meta.test?" · dry run":""),sig:sig.length+":"+S.mid+":"+(S.u||0),data:data});
     /* one copy per meeting for the newest moment, max 5 */
-    var seen={}; list=list.filter(function(r){ var k=r.mid+"|"+r.why; if(seen[k]) return false; seen[k]=1; return true; }).slice(0,5);
+    var seen={}; list=list.filter(function(r){ var k=r.mid+"|"+r.why; if(seen[k]) return false; seen[k]=1; return true; }).slice(0,recordLimit());
     // Keep the original pre-merge record, not a later snapshot of the live meeting.
     if(source||why==="Before resolving edits")return saveHistory(RKEY,list,"Recovery copy");
     if(pendingHistory.has(RKEY)||(!preserve&&failedWrites.size))return false;
-    for(var tries=0;tries<5;tries++){ try{ localStorage.setItem(RKEY,JSON.stringify(list)); pendingHistory.delete(RKEY); storageStatus("Late changes",true); autoLastSig=sig; return true; }catch(e){ if(preserve||pendingHistory.has(RKEY))return false; list.pop(); if(!list.length) return false; } }
+    var raw=JSON.stringify(list);
+    localStorage.setItem(RKEY,raw);
+    if(localStorage.getItem(RKEY)!==raw)return false;
+    pendingHistory.delete(RKEY); storageStatus("Late changes",true); autoLastSig=sig; return true;
   }catch(e){}
   return false;
 }
@@ -84,7 +87,7 @@ function dryBannerHTML(){ return S.meta&&S.meta.test?'<div class="drybanner" rol
   var V=document.getElementById("view");
   V.addEventListener("click",async function(e){
     var t=e.target, b;
-    if((b=t.closest("[data-arec-dl]"))){ var r=recLoad()[+b.dataset.arecDl]; if(!r) return; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([r.data],{type:"application/json"})); a.download="Meeting-record-auto-"+new Date(r.at).toISOString().slice(0,16).replace(/[:T]/g,"-")+".json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); return; }
+    if((b=t.closest("[data-arec-dl]"))){var r=recLoad()[+b.dataset.arecDl]; if(!r)return;try{meetingFiles.send(false,false,JSON.parse(r.data));}catch(e){alert("Could not read the saved copy.");}return;}
     if((b=t.closest("[data-arec-rs]"))){ var r2=recLoad()[+b.dataset.arecRs]; if(!r2) return; try{ restoreData(JSON.parse(r2.data)); }catch(x){ alert("That copy couldn't be read."); } return; }
     if(L.role!=="coord"||!coordUnlocked()) return;
     if((b=t.closest("[data-stop-choice]"))){

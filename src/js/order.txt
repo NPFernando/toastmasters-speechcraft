@@ -34,6 +34,7 @@ core/live-tick.js
 events/main-events.js
 events/coordinator-events.js
 features/meeting-record.js
+features/backup-centre.js
 features/report.js
 core/sync.js
 core/nearby.js

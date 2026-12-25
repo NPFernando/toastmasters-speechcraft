@@ -239,3 +239,9 @@
    Keep the focus outline inside the field while the picker retains full text. */
 .f:has(> #geAgendaItem){min-width:0;overflow:hidden;padding:4px}
 #geAgendaItem{text-overflow:ellipsis}
+
+.mcDialog .fileCentre{display:grid;gap:.8rem;overflow-wrap:anywhere}
+.mcDialog .fileCentre :is(h3,p){margin:0}
+.mcDialog .fileCentre :is(button,summary){white-space:normal;height:auto;min-height:44px;cursor:pointer}
+.mcDialog .fileCentre details>*{margin-block:.5rem}
+.mcDialog>p[role=status]{white-space:pre-line;overflow-wrap:anywhere}

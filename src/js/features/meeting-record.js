@@ -49,34 +49,3 @@ async function prepareNextMeeting(){
   }
 }
 document.getElementById("newMeeting").addEventListener("click",prepareNextMeeting);
-document.getElementById("backupBtn").addEventListener("click",function(){
-  var data={app:"speechcraft-meeting",version:2,savedAt:new Date().toISOString(),state:S};
-  var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
-  var wk=(S.meta.week||"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
-  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="Meeting-record-"+(S.meta.date||todayISO())+(wk?"-"+wk:"")+".json";
-  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
-  setSaved("Meeting record downloaded");
-});
-document.getElementById("restoreBtn").addEventListener("click",function(){ var f=document.getElementById("restoreFile"); f.value=""; f.click(); });
-document.getElementById("restoreFile").addEventListener("change",function(){
-  var f=this.files&&this.files[0]; if(!f) return; var rd=new FileReader();
-  rd.onload=function(){
-    var data; try{ data=JSON.parse(rd.result); }catch(e){ alert("That file isn't a compatible meeting backup."); return; }
-    restoreData(data);
-  };
-  rd.readAsText(f);
-});
-async function restoreData(data){
-    var st=null;
-    if(data&&data.app==="speechcraft-meeting"&&data.state) st=data.state;
-    else if(data&&data.app==="speechcraft-timer"&&data.state){ var o=data.state; st=blank(); st.meta.week=(o.meta&&o.meta.session)||""; st.meta.date=(o.meta&&o.meta.date)||todayISO(); st.people.timer=(o.meta&&o.meta.timer)||""; if(o.limits) st.limits=Object.assign(st.limits,o.limits); ["tt","ps","rr"].forEach(function(k){ st.rows[k]=((o.rows&&o.rows[k])||[]).map(function(r,i){return Object.assign({},r,{id:String(r.id),ord:i+1,u:1});}); }); st.names=data.names||[]; }
-    if(!st){ alert("That file isn't a compatible meeting backup."); return; }
-    st=normalize(st);
-    var cnt=0; SESSIONS.forEach(function(s){ cnt+=st.rows[s.id].length; });
-    var when=data.savedAt?new Date(data.savedAt).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"}):"unknown date";
-    if(!await askAction("Restore backup","Restore backup saved "+when+" ("+(st.meta.week||"no week set")+", "+cnt+" timed speakers, "+st.topics.length+" topics)?\n\nThis replaces the current meeting"+(NET.mode?" on all connected devices":"")+". Saved names are merged.")) return;
-    if(!PRACTICE&&!autoSaveRecord("Before restore",true)){ alert("Could not back up this meeting. Restore cancelled."); return; }
-    var names=S.names; st.mid=uid(); st.midU=now(); S=st; names.forEach(function(n){ addName(S,n); });
-    lastSig={}; commit(); wake(); return true; setSaved("Meeting record restored");
-}
-

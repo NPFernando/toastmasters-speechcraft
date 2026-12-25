@@ -91,6 +91,6 @@ function progPrint(){
     if(e.target.id==="progAll"){ L.progAll=e.target.checked; saveL(); renderAll(); return; }
     if(e.target.id!=="progFile") return; var files=Array.prototype.slice.call(e.target.files||[]); if(!files.length) return;
     var p=progLoad(), added=0, bad=0, n=files.length;
-    files.forEach(function(file){ var rd=new FileReader(); rd.onload=function(){ try{ var d=JSON.parse(rd.result), st=d&&d.app==="speechcraft-meeting"&&d.state; var sm=st&&summarise(st); if(sm){ delete sm.current; p[sm.mid]=sm; added++; } else bad++; }catch(err){ bad++; } if(--n===0){ if(!progSave(p))return; L.progOpen=true; saveL(); renderAll(); showToastMsg("📈 Added "+added+" meeting record"+(added===1?"":"s")+(bad?" · "+bad+(bad===1?" file wasn’t a meeting record":" files weren’t meeting records"):"")); } }; rd.readAsText(file); });
+    files.forEach(function(file){ var rd=new FileReader(); rd.onload=async function(){ try{ var d=JSON.parse(rd.result), st=d&&d.app==="speechcraft-meeting"&&(await meetingFiles.inspect(d)).state; var sm=st&&summarise(st); if(sm){ delete sm.current; p[sm.mid]=sm; added++; } else bad++; }catch(err){ bad++; } if(--n===0){ if(!progSave(p))return; L.progOpen=true; saveL(); renderAll(); showToastMsg("📈 Added "+added+" meeting record"+(added===1?"":"s")+(bad?" · "+bad+(bad===1?" file wasn’t a meeting record":" files weren’t meeting records"):"")); } }; rd.readAsText(file); });
   });
 })();

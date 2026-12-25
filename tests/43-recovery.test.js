@@ -22,6 +22,10 @@ module.exports=async browser=>{
   const copy=JSON.parse(fs.readFileSync(await (await wait).path(),"utf8"));
   T.assert.equal(copy.state.agenda.venue,"Unsaved hall");
   T.assert.ok(!copy.state.privKeys);
+  const picker=p.waitForEvent("filechooser");
+  await p.click("#verifyDownload");
+  await (await picker).setFiles({name:"qa.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(copy))});
+  await p.locator("dialog[open]").filter({hasText:"Integrity verified"}).locator(".iconBtn").click();
   await p.evaluate(()=>window.allowSave());
   await p.click("#storageAlarm button:last-child");
   T.assert.equal(JSON.parse(await T.stored(p)).agenda.venue,"Unsaved hall");
