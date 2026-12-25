@@ -4,6 +4,12 @@ module.exports=async()=>{
   const ctx={wifiAddress:ip=>!!ip};
   vm.runInNewContext(fs.readFileSync(path.join(ROOT,"src/js/core/wifi-links.js"),"utf8"),ctx);
   const old="192.168.0.2", current="192.168.0.3", now=Date.now();
+  const ready=ctx.wifiElectionGuard(0);
+  assert(ready(500,1,1));
+  for(let t=1000;t<=26000;t+=500)assert(!ready(t,80,2),"stalled queue cannot elect");
+  assert(!ready(72000,90,80),"a suspended receiver must catch up first");
+  for(let t=72500;t<78000;t+=500)assert(!ready(t,94,t<73500?88:94));
+  assert(ready(78000,96,96),"genuine loss remains eligible after recovery");
   const election=ctx.wifiElection(old,3,true);
   assert(election.poll(old,now).checking);
   election.observe(current,false,4,now+50);

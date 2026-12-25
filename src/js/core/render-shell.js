@@ -81,6 +81,7 @@ function renderAll(){
     if(id&&openActions.has(id))item.open=true;
   });
   if(clubOpen && v.querySelector(".clubSetup")) v.querySelector(".clubSetup").open=true;
+  if(curView()==="now")refreshLiveDesk();
   if(curView()==="now" || (curView()==="role" && L.role==="speaker")) v.insertAdjacentHTML("beforeend",preparedRunHTML(false));
   if(curView()==="role"){
     if(!["gram","seval","tteval"].includes(L.role)) v.insertAdjacentHTML("beforeend",draftAccessHTML());

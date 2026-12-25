@@ -67,7 +67,7 @@ function preparedBlockRequirement(){
 }
 
 /* Estimate from the current turn's actual start and its planned duration. */
-function nextLiveEstimate(c){
+function liveTurnDeadline(c){
   if(!c.cur||!c.next) return null;
   var started=S.run.started[c.cur.id];
   if(!Number.isFinite(started)) return null;
@@ -83,6 +83,11 @@ function nextLiveEstimate(c){
   }
   if(duration==null) return null;
   var offset=(S.run.adj?.[c.next.id]||0)-(S.run.adj?.[c.cur.id]||0);
-  var end=new Date(Math.max(now(),started+(duration+offset)*60000));
+  return started+Math.max(0,duration+offset)*60000;
+}
+function nextLiveEstimate(c){
+  var due=liveTurnDeadline(c);
+  if(due==null)return null;
+  var end=new Date(Math.max(now(),due));
   return end.getHours()*60+end.getMinutes()+(end.getSeconds()>0?1:0);
 }

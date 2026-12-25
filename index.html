@@ -952,6 +952,18 @@ body.dialog-open #app{isolation:isolate}
 #guidePaths{flex-wrap:wrap;margin-block:1rem}
 #rolePreview,#beforeHost,#guidePaths button{min-height:44px;white-space:normal}
 #planRole,#previewRole{width:100%;min-width:0;max-width:100%}
+
+.liveQueue{margin-block:.75rem}
+.liveQueue summary,.meetingDesk button{min-height:44px;cursor:pointer;font-weight:600}
+.liveQueue summary{padding-block:.7rem}
+.liveQueue ol{padding:0;margin:0}
+.liveQueue li{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.9rem;padding:.65rem 0;border-top:1px solid currentColor;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.liveQueue small{display:block}
+#turnNotice:not(:empty),#floorNote:not(:empty){margin-block:.75rem;padding:.65rem .85rem;border-inline-start:4px solid currentColor}
+#turnNotice{font-weight:700}
+#floorNote,#deskSummary{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
+.meetingDesk .row{display:flex;flex-wrap:wrap;gap:.5rem}
+.meetingDesk button{height:auto;white-space:normal}
 .logo.co[hidden],img[src=""]{display:none!important}
 .clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
 .clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}
@@ -12423,6 +12435,7 @@ function renderAll(){
     if(id&&openActions.has(id))item.open=true;
   });
   if(clubOpen && v.querySelector(".clubSetup")) v.querySelector(".clubSetup").open=true;
+  if(curView()==="now")refreshLiveDesk();
   if(curView()==="now" || (curView()==="role" && L.role==="speaker")) v.insertAdjacentHTML("beforeend",preparedRunHTML(false));
   if(curView()==="role"){
     if(!["gram","seval","tteval"].includes(L.role)) v.insertAdjacentHTML("beforeend",draftAccessHTML());
@@ -12997,7 +13010,7 @@ function preparedBlockRequirement(){
 }
 
 /* Estimate from the current turn's actual start and its planned duration. */
-function nextLiveEstimate(c){
+function liveTurnDeadline(c){
   if(!c.cur||!c.next) return null;
   var started=S.run.started[c.cur.id];
   if(!Number.isFinite(started)) return null;
@@ -13013,7 +13026,12 @@ function nextLiveEstimate(c){
   }
   if(duration==null) return null;
   var offset=(S.run.adj?.[c.next.id]||0)-(S.run.adj?.[c.cur.id]||0);
-  var end=new Date(Math.max(now(),started+(duration+offset)*60000));
+  return started+Math.max(0,duration+offset)*60000;
+}
+function nextLiveEstimate(c){
+  var due=liveTurnDeadline(c);
+  if(due==null)return null;
+  var end=new Date(Math.max(now(),due));
   return end.getHours()*60+end.getMinutes()+(end.getSeconds()>0?1:0);
 }
 /* ---------- how the agenda ran: planned vs actual length of each item ---------- */
@@ -16371,6 +16389,26 @@ function wifiElection(initial,epoch,recovering){
   function leaderMissing(at){return at-last>4500;}
   return {recheck:recheck,checking:()=>!!recovering,observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }
+
+// An election needs a responsive receiver. After a stall, let the queue
+// seen at that moment drain and give the current host a heartbeat window.
+// A stream of fresh packets cannot indefinitely extend a drained batch.
+function wifiElectionGuard(start){
+  var previous=start,through=0,settle=0,checking=false;
+  return function(at,received,processed){
+    const stalled=at-previous>2000||at<previous;
+    previous=at;
+    if(stalled||(!checking&&received-processed>3)){
+      checking=true;through=received;settle=0;
+    }
+    if(!checking)return true;
+    if(processed<through)return false;
+    if(!settle)settle=at+4500;
+    if(at<settle)return false;
+    checking=false;
+    return true;
+  };
+}
 /* Local rooms run only inside the APK or the laptop's downloaded HTML.
    Synced Android and laptop listeners forward encrypted changes and elect one advertiser. */
 function wifiAvailable(){
@@ -16401,7 +16439,7 @@ function wifiStart(host,ip,key,label){
   var prior=key&&L.conn?.wifi&&L.conn.key===key&&L.conn.label===label?L.conn:null;
   var resumed=!!prior&&prior.mid===S.mid;
   var election=wifiElection(ip,prior?.term,resumed&&(host||prior.checking));
-  var lastTick=Date.now(),pendingFrames=0,busySince=0,settleUntil=0;
+  var receiverReady=wifiElectionGuard(Date.now()),receivedFrames=0,processedFrames=0;
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
   if(election.checking())host=false;
   var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
@@ -16490,7 +16528,7 @@ function wifiStart(host,ip,key,label){
       }).catch(()=>{});
       return;
     }
-    pendingFrames++;
+    receivedFrames++;
     incoming=incoming.then(async function(){
       var buf=Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0));
       var clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12),additionalData:context},await secret,buf.slice(12));
@@ -16529,7 +16567,7 @@ function wifiStart(host,ip,key,label){
          p.m.state.previousMid!==S.mid&&p.m.state.mid!==S.previousMid)return;
       onMsg(p.from,p.m);
       record();
-    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ }).finally(function(){pendingFrames--;});
+    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ }).finally(function(){processedFrames++;});
   }
   function linkChanged(){
     if(!active())return;
@@ -16574,21 +16612,16 @@ function wifiStart(host,ip,key,label){
   watchdog=setInterval(function(){
     if(!active())return;
     var tickAt=Date.now();
-    // A slow local event loop is not evidence that the remote host has gone.
-    // Let queued heartbeats catch up before a timed election. Never wait forever.
-    if(tickAt-lastTick>2000)settleUntil=tickAt+4500;
-    var busy=pendingFrames>3||tickAt<settleUntil;
-    busySince=busy?(busySince||tickAt):0;
-    lastTick=tickAt;
+    var responsive=receiverReady(tickAt,receivedFrames,processedFrames);
     links.tick(NET.synced);
     if(!secret){if(last&&Date.now()-last>50000){stopNet(false);alert("Request expired. Please try again.");}return;}
     if(!NET.synced)return;
     var changed=false;
-    for(var [pid,t] of heard)if(Date.now()-t>5000){
+    if(responsive)for(var [pid,t] of heard)if(Date.now()-t>5000){
       heard.delete(pid);delete NET.info[pid];changed=true;
     }
     if(changed)refreshPeers();
-    elect(!busy||tickAt-busySince>=20000);
+    elect(responsive);
     var backup=election.backup();
     if(backup&&backup!==links.address()&&backup!==lastDiscoveryHost){
       links.dial(backup,true);
@@ -16602,7 +16635,7 @@ function wifiStart(host,ip,key,label){
     if(room.recover&&(host||needLeader||!heard.size||NET.awaitingSnapshot)){
       links.rediscover(needLeader||!heard.size||NET.awaitingSnapshot);
     }
-    if(!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
+    if(responsive&&!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
       lastRepair=Date.now();links.retrySilent();
     }
     if(!heard.size&&room.recover&&!room.isolated&&Date.now()-lastPeer>5500){
@@ -17933,6 +17966,97 @@ function renderFin(){
   });
 })();
 
+/* The live view reads the existing agenda, handovers and device receipts.
+   It never advances a turn, sends a request or stops a speech on a deadline. */
+function liveQueueHTML(c){
+  if(!c.next||(!c.cur&&S.run.endAt))return "";
+  const rows=[];
+  for(let i=c.i+1;i<c.its.length;i++){
+    const it=c.its[i];
+    if(isSkipped(it.id)||(it.report&&liveReportState(it.report)==="presented"))continue;
+    const label=whoForItem(it)||arole(it.role).n;
+    rows.push('<li><b>'+esc(fmtHM(rt(it))||"—")+'</b><span>'+esc(label)+
+      (itemIsMine(it)?' <strong>· Your turn</strong>':'')+
+      '<small>'+esc(it.text||arole(it.role).n)+'</small></span></li>');
+  }
+  if(!rows.length)return "";
+  return '<details class="liveQueue" id="liveQueue"'+(document.getElementById("liveQueue")?.open?" open":"")+
+    '><summary>Upcoming agenda · '+rows.length+'</summary><ol>'+rows.join("")+'</ol></details>';
+}
+function liveFloorNote(){
+  const records=S.handovers.filter(r=>r.state==="pending"||r.state==="accepted")
+    .sort((a,b)=>b.at-a.at);
+  const pending=records.filter(r=>r.state==="pending");
+  if(pending.length){
+    return pending.map(r=>{
+      const target=r.toName||roleName(r.toRole);
+      const delay=Number.isFinite(r.at)?Math.floor((now()-r.at)/60000):0;
+      const moved=(r.itemId||"")!==(S.run.cur||"");
+      return (r.by||roleName(r.fromRole))+" → "+target+" · "+(moved?"Agenda moved on. Check this request.":delay>=2?"Waiting "+delay+" min. Check the recipient is ready.":"Waiting for acceptance");
+    }).join("\n");
+  }
+  const last=records.find(r=>r.state==="accepted"&&(r.itemId||"")===(S.run.cur||""));
+  return last?(last.acceptedBy||last.toName||roleName(last.toRole))+" accepted the floor.":"";
+}
+function liveDeskText(){
+  if(!myRoles().includes("coord")||!coordUnlocked())return "";
+  const devices=NET.room&&NET.synced?checkDevices(!S.wrap.on):[];
+  const behind=devices.filter(d=>d.note);
+  const sync=devices.length?(devices.length-behind.length)+" of "+devices.length+" saved and matching"+
+    (behind.length?" · "+behind.map(d=>d.name+" ("+d.note+")").join(", "):""):
+    NET.room?"Waiting for device checks":"Working on this device";
+  const count=runningList().length;
+  const lines=[sync,(count===1?"1 timer running":count+" timers running")+" · "+voteStateText(),
+    admissionClosed()?"Nearby requests paused":"Nearby requests need approval"];
+  if(S.wrap.on){
+    const pending=finExpected().filter(x=>finRec(x.r,x.name)?.state!=="done");
+    lines.push(pending.length?"Still to confirm · "+pending.map(x=>x.name||roleName(x.r)).join(", "):"All expected roles confirmed");
+  }
+  return lines.join("\n");
+}
+function refreshLiveDesk(){
+  const el=document.getElementById("turnNotice");
+  if(!el)return;
+  const c=curItem(),due=liveTurnDeadline(c);
+  const mins=due==null?0:Math.floor((now()-due)/60000);
+  const delayed=mins>=2;
+  const note=delayed?arole(c.cur.role).n+" · "+mins+" min over its allotted time. "+(canRun()?"Choose Next when ready.":"Wait for the meeting leader."):"";
+  const update=(node,value)=>{
+    if(node&&node.textContent!==value)node.textContent=value;
+  };
+  update(el,note);
+  update(document.getElementById("floorNote"),liveFloorNote());
+  const estimate=document.getElementById("liveNextTime");
+  if(estimate&&c.next){
+    const time=nextLiveEstimate(c);
+    update(estimate,time==null?fmtHM(rt(c.next)):"Est. "+fmtHM(min2hm(time)));
+  }
+  const status=document.getElementById("livePace");
+  if(status){
+    const pace=scheduleStatus();
+    status.className=pace?.cls||"";
+    update(status,delayed?"":pace?.txt||"");
+  }
+  const desk=document.getElementById("deskSummary");
+  if(desk)update(desk,liveDeskText());
+}
+function coordinatorDeskHTML(){
+  if(!myRoles().includes("coord")||!coordUnlocked())return "";
+  return '<section class="card meetingDesk"><h2 class="sec">Coordinator overview</h2>'+
+    '<p id="deskSummary"></p><div class="row"><button class="btn" data-desk="setup">Setup</button>'+
+    '<button class="btn" data-desk="people">People</button><button class="btn" data-desk="after">Finish and reports</button>'+
+    '<button class="btn" data-desk="connection">Device checks</button></div></section>';
+}
+document.getElementById("view").addEventListener("click",e=>{
+  const b=e.target.closest("[data-desk]");
+  if(!b||!myRoles().includes("coord")||!coordUnlocked())return;
+  if(b.dataset.desk==="connection"){document.getElementById("connBtn").click();return;}
+  L.coTab=b.dataset.desk;
+  if(L.role!=="coord")switchRole("coord");
+  setView("role");
+});
+setInterval(refreshLiveDesk,10000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLiveDesk();});
 /* ---------- navigation: My role · Now · Agenda (+ Report, More) ---------- */
 function curView(){ return L.view==="now"||L.view==="agenda"?L.view:"role"; }
 function setView(v){ L.view=v; saveL(); renderAll(); window.scrollTo(0,0); }
@@ -17990,16 +18114,17 @@ function dashHTML(){
      '<button class="btn" id="projOpen">📺 Projector view</button></div>';
   if(ss){ var who=whoForItem(c.cur);
     h+='<div class="dh-now"><div class="dh-lbl">Now</div><div class="dh-item"><b>'+esc(fmtHM(rt(c.cur)))+'</b> '+esc(arole(c.cur.role).n)+(who?' · '+esc(who):'')+'<div class="muted">'+esc(c.cur.text)+'</div></div></div>';
-    if(c.next){ var wn=whoForItem(c.next), estimate=nextLiveEstimate(c); h+='<div class="dh-next"><div class="dh-lbl">Next</div><div class="dh-item"><b>'+esc(estimate==null?fmtHM(rt(c.next)):'Est. '+fmtHM(min2hm(estimate)))+'</b> '+esc(arole(c.next.role).n)+(wn?' · '+esc(wn):'')+((c.next.rowId||c.next.report)?'<div class="muted">'+esc(c.next.text)+'</div>':'')+'</div></div>'; }
-    if(ss.txt) h+='<div class="'+ss.cls+'" style="margin-top:6px;font-weight:700">'+ss.txt+'</div>';
+    if(c.next){ var wn=whoForItem(c.next), estimate=nextLiveEstimate(c); h+='<div class="dh-next"><div class="dh-lbl">Next</div><div class="dh-item"><b id="liveNextTime">'+esc(estimate==null?fmtHM(rt(c.next)):'Est. '+fmtHM(min2hm(estimate)))+'</b> '+esc(arole(c.next.role).n)+(wn?' · '+esc(wn):'')+((c.next.rowId||c.next.report)?'<div class="muted">'+esc(c.next.text)+'</div>':'')+'</div></div>'; }
+    h+='<div id="livePace" class="'+ss.cls+'" style="margin-top:6px;font-weight:700">'+ss.txt+'</div>';
   } else if(S.run.endAt){ h+='<div class="dh-now"><div class="dh-lbl">Meeting finished</div><div class="dh-item">'+esc(hhmm(S.run.endAt))+'</div></div>'; }
   else { var f=nextLive(c.its,0); h+='<div class="dh-now"><div class="dh-lbl">Not started</div><div class="dh-item">The Toastmaster starts the run-sheet when the meeting begins.'+(f?'<div class="muted">First: '+esc(fmtHM(f.time))+' '+esc(arole(f.role).n)+(whoForItem(f)?' · '+esc(whoForItem(f)):'')+'</div>':'')+'</div></div>'; }
   var floor=document.querySelector(".floor-controls");
   var choice=floor?.hasAttribute("data-manual")&&floor.dataset.item===(S.run.cur||"")&&floor.dataset.role===L.role&&floor.dataset.suggested===(suggestedHandover()?.id||"")
     ?{role:document.getElementById("handoverTarget")?.value,name:document.getElementById("handoverRecipient")?.value}:null;
-  h+=liveRoleCueHTML()+liveCtlHTML()+liveSubstitutionHTML(c)+handoverHTML(choice);
+  h+='<div id="turnNotice" role="status"></div><div id="floorNote" role="status"></div>';
+  h+=liveRoleCueHTML()+liveCtlHTML()+liveQueueHTML(c)+liveSubstitutionHTML(c)+handoverHTML(choice);
   if(pr.n) h+='<div class="dh-prog"><div class="bar"><i style="width:'+Math.round(pr.done/pr.n*100)+'%"></i></div><span class="saved">'+pr.done+' of '+pr.n+' agenda items</span></div>';
-  h+='</section>'+liveReportQueueHTML(myRoles().includes("ge"));
+  h+='</section>'+coordinatorDeskHTML()+liveReportQueueHTML(myRoles().includes("ge"));
   /* timing so far */
   var tparts=[]; SESSIONS.forEach(function(s){ var done=S.rows[s.id].filter(function(r){return rowState(r)==="done";}); if(done.length){ var ok=done.filter(function(r){return status(s.id,r,now()).ok;}).length; tparts.push('<div class="dstat"><b>'+done.length+'</b><span>'+esc(s.name)+'</span><small>'+ok+' within time</small></div>'); } });
   h+='<div class="dgrid">';
@@ -19429,7 +19554,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.29.0 · Speaking Club Companion";
+var APP_VERSION="3.30.0 · Speaking Club Companion";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

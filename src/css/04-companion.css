@@ -258,3 +258,15 @@
 #guidePaths{flex-wrap:wrap;margin-block:1rem}
 #rolePreview,#beforeHost,#guidePaths button{min-height:44px;white-space:normal}
 #planRole,#previewRole{width:100%;min-width:0;max-width:100%}
+
+.liveQueue{margin-block:.75rem}
+.liveQueue summary,.meetingDesk button{min-height:44px;cursor:pointer;font-weight:600}
+.liveQueue summary{padding-block:.7rem}
+.liveQueue ol{padding:0;margin:0}
+.liveQueue li{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.9rem;padding:.65rem 0;border-top:1px solid currentColor;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.liveQueue small{display:block}
+#turnNotice:not(:empty),#floorNote:not(:empty){margin-block:.75rem;padding:.65rem .85rem;border-inline-start:4px solid currentColor}
+#turnNotice{font-weight:700}
+#floorNote,#deskSummary{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
+.meetingDesk .row{display:flex;flex-wrap:wrap;gap:.5rem}
+.meetingDesk button{height:auto;white-space:normal}

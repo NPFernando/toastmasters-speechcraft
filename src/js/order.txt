@@ -54,6 +54,7 @@ features/copy-report.js
 roles/president-saa.js
 features/handover.js
 features/finish.js
+features/live-desk.js
 ui/navigation.js
 ui/focus.js
 ui/decisions.js

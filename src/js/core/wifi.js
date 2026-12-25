@@ -28,7 +28,7 @@ function wifiStart(host,ip,key,label){
   var prior=key&&L.conn?.wifi&&L.conn.key===key&&L.conn.label===label?L.conn:null;
   var resumed=!!prior&&prior.mid===S.mid;
   var election=wifiElection(ip,prior?.term,resumed&&(host||prior.checking));
-  var lastTick=Date.now(),pendingFrames=0,busySince=0,settleUntil=0;
+  var receiverReady=wifiElectionGuard(Date.now()),receivedFrames=0,processedFrames=0;
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
   if(election.checking())host=false;
   var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
@@ -117,7 +117,7 @@ function wifiStart(host,ip,key,label){
       }).catch(()=>{});
       return;
     }
-    pendingFrames++;
+    receivedFrames++;
     incoming=incoming.then(async function(){
       var buf=Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0));
       var clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12),additionalData:context},await secret,buf.slice(12));
@@ -156,7 +156,7 @@ function wifiStart(host,ip,key,label){
          p.m.state.previousMid!==S.mid&&p.m.state.mid!==S.previousMid)return;
       onMsg(p.from,p.m);
       record();
-    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ }).finally(function(){pendingFrames--;});
+    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ }).finally(function(){processedFrames++;});
   }
   function linkChanged(){
     if(!active())return;
@@ -201,21 +201,16 @@ function wifiStart(host,ip,key,label){
   watchdog=setInterval(function(){
     if(!active())return;
     var tickAt=Date.now();
-    // A slow local event loop is not evidence that the remote host has gone.
-    // Let queued heartbeats catch up before a timed election. Never wait forever.
-    if(tickAt-lastTick>2000)settleUntil=tickAt+4500;
-    var busy=pendingFrames>3||tickAt<settleUntil;
-    busySince=busy?(busySince||tickAt):0;
-    lastTick=tickAt;
+    var responsive=receiverReady(tickAt,receivedFrames,processedFrames);
     links.tick(NET.synced);
     if(!secret){if(last&&Date.now()-last>50000){stopNet(false);alert("Request expired. Please try again.");}return;}
     if(!NET.synced)return;
     var changed=false;
-    for(var [pid,t] of heard)if(Date.now()-t>5000){
+    if(responsive)for(var [pid,t] of heard)if(Date.now()-t>5000){
       heard.delete(pid);delete NET.info[pid];changed=true;
     }
     if(changed)refreshPeers();
-    elect(!busy||tickAt-busySince>=20000);
+    elect(responsive);
     var backup=election.backup();
     if(backup&&backup!==links.address()&&backup!==lastDiscoveryHost){
       links.dial(backup,true);
@@ -229,7 +224,7 @@ function wifiStart(host,ip,key,label){
     if(room.recover&&(host||needLeader||!heard.size||NET.awaitingSnapshot)){
       links.rediscover(needLeader||!heard.size||NET.awaitingSnapshot);
     }
-    if(!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
+    if(responsive&&!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
       lastRepair=Date.now();links.retrySilent();
     }
     if(!heard.size&&room.recover&&!room.isolated&&Date.now()-lastPeer>5500){

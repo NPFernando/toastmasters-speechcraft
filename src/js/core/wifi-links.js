@@ -218,3 +218,23 @@ function wifiElection(initial,epoch,recovering){
   function leaderMissing(at){return at-last>4500;}
   return {recheck:recheck,checking:()=>!!recovering,observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }
+
+// An election needs a responsive receiver. After a stall, let the queue
+// seen at that moment drain and give the current host a heartbeat window.
+// A stream of fresh packets cannot indefinitely extend a drained batch.
+function wifiElectionGuard(start){
+  var previous=start,through=0,settle=0,checking=false;
+  return function(at,received,processed){
+    const stalled=at-previous>2000||at<previous;
+    previous=at;
+    if(stalled||(!checking&&received-processed>3)){
+      checking=true;through=received;settle=0;
+    }
+    if(!checking)return true;
+    if(processed<through)return false;
+    if(!settle)settle=at+4500;
+    if(at<settle)return false;
+    checking=false;
+    return true;
+  };
+}
