@@ -80,7 +80,12 @@ module.exports = async browser => {
       paint();
       Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>{
         window.framesForTest=canvas.captureStream(5);
-        setTimeout(paint,200);return window.framesForTest;
+        // Keep producing frames until the scanner releases the mock camera.
+        const refresh=setInterval(()=>{
+          if(window.framesForTest.getTracks()[0].readyState==="ended")clearInterval(refresh);
+          else paint();
+        },150);
+        return window.framesForTest;
       }}});
     },qr.toString("base64"));
     await camera.click("#scanInvite");await host.waitForSelector("#wifiAccept");

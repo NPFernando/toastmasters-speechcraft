@@ -62,12 +62,16 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
   await host.click("#showHost");
   await host.click("#wifiHost");
   await T.eventually(()=>ads.has(0),"host advertised");
-  const next=await host.waitForSelector("#wNextWho");
-  await next.hover();await host.mouse.down();
+  // Refreshes before the press are valid. Track the actual pointer-down target.
+  await host.locator("#wNextWho").hover();
+  await host.evaluate(()=>document.addEventListener("pointerdown",e=>{
+    window.pressedControl=e.target.closest("#wNextWho");
+  },{once:true,capture:true}));
+  await host.mouse.down();
   try{
     await emit(0,"ready");
     await host.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
-    T.assert.ok(await next.evaluate(el=>el.isConnected),"Next stayed mounted during Wi-Fi readiness");
+    T.assert.ok(await host.evaluate(()=>window.pressedControl?.isConnected),"Next stayed mounted during Wi-Fi readiness");
   }finally{await host.mouse.up();}
   await T.pickWho(host,"Original",["coord"]);await T.setCoordPin(host);
   const label=ads.get(0), mid=JSON.parse(await T.stored(host)).mid;
@@ -115,13 +119,17 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
   T.assert.ok(await timer.isVisible("[data-act=livestop]"));
   // The live strip is outside #view. A peer edit must not replace the
   // pressed button before the user's pointer comes up.
-  const stop=await timer.waitForSelector("[data-act=livestop]");
-  await stop.hover();await timer.mouse.down();
+  // Refreshes before the press are valid. Track the actual pointer-down target.
+  await timer.locator("[data-act=livestop]").hover();
+  await timer.evaluate(()=>document.addEventListener("pointerdown",e=>{
+    window.pressedControl=e.target.closest("[data-act=livestop]");
+  },{once:true,capture:true}));
+  await timer.mouse.down();
   try{
     await speaker.fill("[data-sp=title]","During election · updated");
     await speaker.press("[data-sp=title]","Tab");
     await T.eventually(async()=>(await T.stored(timer)).includes("During election · updated"),"edit during press");
-    T.assert.ok(await stop.evaluate(el=>el.isConnected),"Stop stayed mounted during sync");
+    T.assert.ok(await timer.evaluate(()=>window.pressedControl?.isConnected),"Stop stayed mounted during sync");
   }finally{await timer.mouse.up();}
   await T.eventually(async()=>JSON.parse(await T.stored(timer)).rows.tt[0]?.end,"Timer saved stop locally");
   await T.eventually(async()=>JSON.parse(await T.stored(speaker)).rows.tt[0]?.end,"speaker received stop");
