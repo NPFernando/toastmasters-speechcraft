@@ -110,6 +110,17 @@ function sendHello(pid){
   sendTo(pid,message);
 }
 var prSwitching=false;
+// When many guests detect the same missing edit, send the latest copy once.
+// Do not pool initial joins, hybrid traffic or requests for other meetings.
+function scheduleWifiRepair(room){
+  if(room.repairReply)return;
+  var mid=S.mid;
+  room.repairReply=setTimeout(function(){
+    room.repairReply=null;
+    if(NET.room===room&&NET.synced&&NET.mode==="host"&&S.mid===mid)
+      NET.act.send(flags({t:"state",state:S}));
+  },150);
+}
 function onMsg(pid,m,relayed,lateSnapshot){
   if(!pid||!m||typeof m!=="object") return;
   /* never mix the practice meeting with real data: a real device that joins a practice code moves into practice mode; a practice device ignores a real meeting */
@@ -140,6 +151,9 @@ function onMsg(pid,m,relayed,lateSnapshot){
   if(m.t==="pongrt"){ CC.rtt[pid]=Math.max(0,now()-(+m.ts||now())); renderCC(); return; }
   if(m.t==="state-request"){
     if(m.repairMid!==undefined&&(m.repairMid!==S.mid||NET.mode!=="host"))return;
+    if(m.repairMid&&NET.synced&&NET.room?.wifi&&!NET.hybrid&&!relayed&&NET.peers.length>=5){
+      scheduleWifiRepair(NET.room);return;
+    }
     if(NET.synced&&(!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5))sendTo(pid,{t:"state",state:S});
     return;
   }

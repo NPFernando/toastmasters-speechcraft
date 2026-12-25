@@ -17,7 +17,62 @@ function wifiInvite(){
     '<div role="status">'+esc(NET.msg||syncStatusLabel())+' · '+onlinePeople().length+' online</div>'+reconnectAdvice()+'</div>';
 }
 function wifiNative(op,data){return window.prompt("portal:wifi-"+op,data||"");}
+// One authenticated packet can reach a listener through several sockets.
+// Keep separate inbound and outbound entries: only inbound copies fan out.
+// Bound both item count and retained text. Sequence checks remain authoritative.
+function wifiDuplicateFilter(){
+  var recent=new Map(),chars=0;
+  return function(frame,inbound){
+    if(frame.length>262144)return false;
+    var bit=inbound?1:2, mask=recent.get(frame)||0;
+    if(mask&bit)return true;
+    if(!mask)chars+=frame.length;
+    recent.set(frame,mask|bit);
+    while(recent.size>256||chars>1048576){
+      var first=recent.keys().next().value;
+      chars-=first.length;recent.delete(first);
+    }
+    return false;
+  };
+}
+function wifiDecodeFrame(frame){
+  if(typeof Uint8Array.fromBase64==="function")return Uint8Array.fromBase64(frame);
+  var text=atob(frame),bytes=new Uint8Array(text.length);
+  for(var i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i);
+  return bytes;
+}
+// Keep the arrival order even when WebView finishes later work first.
+// Bound parallel work by frame count and size, including one oversized frame.
+function wifiOrderedReceiver(prepare,apply,finished,active){
+  var pending=[],busy=false;
+  async function drain(){
+    busy=true;
+    try{
+      while(pending.length&&active()){
+        var count=1,size=pending[0].frame.length;
+        while(count<8&&count<pending.length&&size+pending[count].frame.length<=524288){
+          size+=pending[count++].frame.length;
+        }
+        var batch=pending.splice(0,count);
+        var packets=await Promise.all(batch.map(async item=>{
+          try{return await prepare(item.frame);}catch(e){return null;}
+        }));
+        for(var i=0;i<count;i++){
+          if(!active())return;
+          try{if(packets[i])apply(packets[i],batch[i].frame,batch[i].inbound);}
+          catch(e){ /* A malformed packet must not block the next edit. */ }
+          finally{finished();}
+        }
+      }
+    }finally{busy=false;if(!active())pending.length=0;}
+  }
+  return function(frame,inbound){
+    pending.push({frame:frame,inbound:inbound});
+    if(!busy)drain();
+  };
+}
 function wifiStart(host,ip,key,label){
+  var duplicateFrame=wifiDuplicateFilter();
   if(!wifiAvailable() || (host&&!packagedPortal&&!wifiDesktop()) || !wifiAddress(ip)||((host||key)&&!/^[0-9A-F]{32}$/.test(key))){
     alert("Check your Wi-Fi connection and host address."); return;
   }
@@ -33,7 +88,7 @@ function wifiStart(host,ip,key,label){
   if(election.checking())host=false;
   var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
   var established=false,lastRepair=0;
-  var sent=0, seen=new Map(), forwarded=new Map(), incoming=Promise.resolve(), outgoing=Promise.resolve();
+  var sent=0, seen=new Map(), forwarded=new Map(), incoming=wifiOrderedReceiver(preparePacket,applyPacket,()=>processedFrames++,active), outgoing=Promise.resolve();
   var raw=key?Uint8Array.from(key.match(/../g),x=>parseInt(x,16)):null;
   var secret=raw?crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]):null;
   var context=new TextEncoder().encode("Speechcraft LAN v1 "+(PRACTICE?"practice":"meeting"));
@@ -117,11 +172,16 @@ function wifiStart(host,ip,key,label){
       }).catch(()=>{});
       return;
     }
+    if(duplicateFrame(frame,inbound))return;
     receivedFrames++;
-    incoming=incoming.then(async function(){
-      var buf=Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0));
+    incoming(frame,inbound);
+  }
+  async function preparePacket(frame){
+      var buf=wifiDecodeFrame(frame);
       var clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12),additionalData:context},await secret,buf.slice(12));
-      var p=JSON.parse(new TextDecoder().decode(clear));
+      return JSON.parse(new TextDecoder().decode(clear));
+  }
+  function applyPacket(p,frame,inbound){
       if(!active()||!room.connected||p.from===id||typeof p.from!=="string"||!p.m||!Number.isSafeInteger(p.seq))return;
       var sender=p.from+"|"+p.session;
       // An outbound copy may arrive first. Still fan out the first inbound
@@ -156,7 +216,6 @@ function wifiStart(host,ip,key,label){
          p.m.state.previousMid!==S.mid&&p.m.state.mid!==S.previousMid)return;
       onMsg(p.from,p.m);
       record();
-    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ }).finally(function(){processedFrames++;});
   }
   function linkChanged(){
     if(!active())return;
