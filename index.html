@@ -939,6 +939,10 @@ body.dialog-open #app{isolation:isolate}
 .mcDialog .fileCentre :is(button,summary){white-space:normal;height:auto;min-height:44px;cursor:pointer}
 .mcDialog .fileCentre details>*{margin-block:.5rem}
 .mcDialog>p[role=status]{white-space:pre-line;overflow-wrap:anywhere}
+
+#accessList fieldset{min-width:0;margin:.5rem 0;border:1px solid currentColor;border-radius:12px}
+#accessList label,.fileCentre label:has(input[type=checkbox]){display:flex;align-items:center;gap:.5rem;min-height:44px;overflow-wrap:anywhere}
+.fileCentre input[type=checkbox]{width:20px;height:20px;flex-shrink:0}
 .logo.co[hidden],img[src=""]{display:none!important}
 .clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
 .clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}
@@ -11439,7 +11443,7 @@ var SESSIONS=[{id:"tt",name:"Table Topics",type:"std"},{id:"ps",name:"Prepared S
 var ROLES=[{id:"keynote",name:"Educational Presenter / Keynote",icon:"🌟"},{id:"coord",name:"Coordinator",icon:"🗂"},{id:"president",name:"President",icon:"🔔"},{id:"tmod",name:"Toastmaster of the Day",icon:"🎩"},{id:"ge",name:"General Evaluator",icon:"🧭"},{id:"timer",name:"Timer",icon:"⏱"},{id:"ttm",name:"Table Topics Master",icon:"🎤"},{id:"rrm",name:"Round Robin Master",icon:"🔁"},{id:"ah",name:"Ah-Counter",icon:"🔢"},{id:"gram",name:"Grammarian",icon:"📝"},{id:"saa",name:"Sergeant at Arms",icon:"🛎"},{id:"speaker",name:"Speaker",icon:"🎙"},{id:"seval",name:"Speech Evaluator",icon:"🗣"},{id:"tteval",name:"Table Topics Evaluator",icon:"💬"},{id:"member",name:"Participant",icon:"🙋"}];
 var FILLERS=["Um","Ah","Er","So","Like","And","You know","Repeat"];
 var COLLS=[["crew"],["roleChoices"],["roleFields"],["presentations"],["geobs"],["liveReports"],["handovers"],["rows","tt"],["rows","ps"],["rows","rr"],["rows","ev"],["rows","rep"],["topics"],["ahRows"],["gramRows"],["evals"],["notes"],["votes"],["rrq"],["speeches"],["assigns"],["rsvp"],["fin"],["guests"],["ttassign"]];
-var MEETING_LWW=["timerTurn","timerDemo","meta","cur","gram","agenda","run","vote","genotes","rrcur","wrap","pres","saa"], KEEP_LWW=["limits","fill","members","pin"];
+var MEETING_LWW=["access","timerTurn","timerDemo","meta","cur","gram","agenda","run","vote","genotes","rrcur","wrap","pres","saa"], KEEP_LWW=["limits","fill","members","pin"];
 
 /* ---------- helpers ---------- */
 function now(){ return Date.now(); }
@@ -11472,6 +11476,7 @@ function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ ret
 /* ---------- state ---------- */
 function blank(){
   return { v:2, versions:{}, assignmentIds:{}, previousMid:"", mid:uid(), midU:now(),
+    access:{paused:false,restricted:false,unnamed:false,grants:[],u:0},
     timerTurn:{sid:"",id:null,u:0},
     timerDemo:{sid:"",step:0,until:0,u:0},
     meta:{week:"",date:todayISO(),u:0},
@@ -11502,6 +11507,8 @@ function normalize(st){
   o.evals.forEach(function(e){ if(e&&(e.c1!=null||e.r!=null||e.c2!=null||e.rate)){ if(e.done==null) e.done=!!(e.c1||e.r||e.c2); delete e.c1; delete e.r; delete e.c2; delete e.rate; } });
   o.notes=o.notes.filter(function(n){ return n&&n.enc; });
   o.attend=Array.isArray(st.attend)?st.attend.filter(function(a){return a&&a.id&&a.name;}).map(function(a){ a.u=+a.u||1; a.ord=+a.ord||1; return a; }):[];
+  o.access=Object.assign(b.access,st.access||{});
+  o.access.grants=Array.isArray(o.access.grants)?o.access.grants.filter(g=>g&&typeof g.person==="string"&&typeof g.device==="string"&&["timer","ge","tmod"].includes(g.role)):[];
   o.vote=Object.assign(b.vote, st.vote||{}); o.genotes=Object.assign(b.genotes, st.genotes||{}); if(!o.genotes.fu){o.genotes.fu={};Object.keys(o.genotes).forEach(function(k){if(k!=="u"&&k!=="fu")o.genotes.fu[k]=o.genotes.u||0;});} o.rrcur=Object.assign(b.rrcur, st.rrcur||{}); o.wrap=Object.assign(b.wrap, st.wrap||{}); o.pres=Object.assign(b.pres, st.pres||{}); o.saa=Object.assign(b.saa, st.saa||{}); if(!o.pres.chk||typeof o.pres.chk!=="object") o.pres.chk={}; if(!o.saa.chk||typeof o.saa.chk!=="object") o.saa.chk={};
   o.members=(st.members&&Array.isArray(st.members.list))?{list:st.members.list.filter(function(m){return m&&m.name;}),u:+st.members.u||0,fu:(st.members.fu&&typeof st.members.fu==="object")?st.members.fu:{},tmAwards:!!st.members.tmAwards}:b.members;
   o.tpls=Array.isArray(st.tpls)?st.tpls.filter(function(x){return x&&x.id&&Array.isArray(x.items);}).map(function(x){ x.u=+x.u||1; x.ord=+x.ord||1; return x; }):[];
@@ -11972,7 +11979,7 @@ function mergeInto(A,B,mode){
     COLLS.forEach(function(p){ setColl(A,p,clone(getColl(B,p))); });
   } else if(B.mid===A.mid){
     Object.keys(B.dead).forEach(function(id){ if(!(A.dead[id]>=B.dead[id])) A.dead[id]=B.dead[id]; });
-    MEETING_LWW.forEach(function(k){ if(k==="agenda") mergeAgenda(A,B); else if(k==="run") A.run=mergeLiveRun(A.run,B.run); else if(k==="genotes") mergeGENotes(A,B); else if(k==="pres"||k==="saa") A[k]=mergeRoleEdit(A[k],B[k]); else if((B[k].u||0)>(A[k].u||0)||(k==="timerTurn"&&B[k].u===A[k].u&&stable(B[k])>stable(A[k]))) A[k]=clone(B[k]); });
+    MEETING_LWW.forEach(function(k){ if(k==="agenda") mergeAgenda(A,B); else if(k==="run") A.run=mergeLiveRun(A.run,B.run); else if(k==="genotes") mergeGENotes(A,B); else if(k==="pres"||k==="saa") A[k]=mergeRoleEdit(A[k],B[k]); else if((B[k].u||0)>(A[k].u||0)||((k==="timerTurn"||k==="access")&&B[k].u===A[k].u&&stable(B[k])>stable(A[k]))) A[k]=clone(B[k]); });
     COLLS.forEach(function(p){ setColl(A,p,mergeColl(getColl(A,p),getColl(B,p),A.dead,p[0]==="rows"?mergeTimingRow:["speeches","presentations"].includes(p[0])?mergeRoleEdit:null)); });
     mergeVersions(A,B);
   }
@@ -12005,8 +12012,8 @@ function recordTimerClockOffset(peer,sent,remote,received){
 }
 function elapsed(row,t,round){ if(row.manual!=null) return row.manual; if(row.start==null) return null; var e=(row.end!=null?row.end:row.paused||timerClockTime(row,t)); return Math.max(0,(round||Math.round)((e-row.start-(row.pz||0)-(row.paused?Math.max(0,e-row.paused):0))/1000)); }
 function timerElapsed(sid,row,t){ return elapsed(row,t,sid==="rr"?Math.floor:Math.round); }
-function pauseRow(sid,id){ var r=findRow(sid,id); if(!r||rowState(r)!=="running"||r.paused) return; r.paused=timerClockTime(r,now()); tick(r); commit(); }
-function resumeRow(sid,id){ var r=findRow(sid,id); if(!r||!r.paused) return; var local=now(), clock=timerClockTime(r,local);
+function pauseRow(sid,id){ if(S.access?.restricted&&!requireControl("timer"))return; var r=findRow(sid,id); if(!r||rowState(r)!=="running"||r.paused) return; r.paused=timerClockTime(r,now()); tick(r); commit(); }
+function resumeRow(sid,id){ if(S.access?.restricted&&!requireControl("timer"))return; var r=findRow(sid,id); if(!r||!r.paused) return; var local=now(), clock=timerClockTime(r,local);
   if(!r.clockOwner||r.clockOwner===timerClockOwner()||timerClockOffsets.has(r.clockOwner)){
     r.start+=local-clock; r.clockOwner=timerClockOwner();
   }
@@ -12076,7 +12083,7 @@ function reconcileTimerTurns(state){
     ?"Two speakers were started at once. Timing "+displayName(winner.row,0)+". The other turn is back in the queue."
     :"A delayed timer start was returned to the queue.";
 }
-function startRow(sid,id){
+function startRow(sid,id){ if(S.access?.restricted&&!requireControl("timer"))return;
   var r=findRow(sid,id);
   if(!r||rowState(r)!=="idle"||timerAgendaSkipped(sid,r)||(sid==="rr"&&!timerRows(sid).includes(r))) return;
   if(S.timerDemo.until){ S.timerDemo.until=0; tick(S.timerDemo); }
@@ -12094,7 +12101,7 @@ function endTiming(r,at){
   if(r.paused){ r.pz=(r.pz||0)+Math.max(0,r.end-r.paused); r.paused=null; }
   tick(r);
 }
-function stopRow(sid,id){ var r=findRow(sid,id); if(!r||r.start==null||r.end!=null) return; endTiming(r,now()); commit(); wake(); }
+function stopRow(sid,id){ var r=findRow(sid,id); if(r&&S.access?.restricted&&!ownSpeech(r)&&!requireControl("timer"))return; if(!r||r.start==null||r.end!=null) return; endTiming(r,now()); commit(); wake(); }
 async function okToStart(stillValid){
   var run=runningList(); if(!run.length) return true;
   var who=run.map(function(x){return displayName(x.r,x.i)+" ("+x.s.name+", "+fmt(elapsed(x.r,now()))+")";}).join(", ");
@@ -12387,7 +12394,7 @@ function renderAll(){
   document.body.classList.toggle("focus",inFocus());
   if(curView()!=="role") v.innerHTML=curView()==="now"?dashHTML():agendaViewHTML();
   else if(inFocus()) v.innerHTML=focusHTML();
-  else if(L.role==="coord"){ var cu=coordUnlocked(), won=cu&&S.wrap.on; var ct=coTab(); v.innerHTML=(won?endMeetingHTML():"")+coordHTML()+(cu&&ct==="after"?actionsHTML():"")+(cu?(ct==="setup"?healthHTML()+availabilityHTML():ct==="people"?coorgHTML()+attendanceHTML()+feedbackPinsHTML():ct==="after"?(won?"":endMeetingHTML())+autoRecHTML()+progressHTML()+ideasHTML():""):""); }
+  else if(L.role==="coord"){ var cu=coordUnlocked(), won=cu&&S.wrap.on; var ct=coTab(); v.innerHTML=(won?endMeetingHTML():"")+coordHTML()+(cu&&ct==="after"?actionsHTML():"")+(cu?(ct==="setup"?accessPanel()+healthHTML()+availabilityHTML():ct==="people"?coorgHTML()+attendanceHTML()+feedbackPinsHTML():ct==="after"?(won?"":endMeetingHTML())+autoRecHTML()+progressHTML()+ideasHTML():""):""); }
   else if(L.role==="tmod") v.innerHTML=(S.vote.state!=="closed"?'<section class="card" style="margin-bottom:12px">'+voteControlHTML(false,true)+'</section>':'')+tmodHTML();
   else if(L.role==="ge") v.innerHTML=geHTML();
   else if(L.role==="seval"||L.role==="tteval") v.innerHTML=evalHTML();
@@ -13695,7 +13702,7 @@ function votingPeople(){
  return list.concat(S.voterPeople.filter(function(p){return !p.archived;}).map(function(p){return {id:p.id,name:p.name,label:p.label||'Guest / participant'};}));
 }
 function voterKey(id){return 'participant:'+encodeURIComponent(id);}
-function voteIdentity(){var id=L.voterId||'';return votingPeople().some(function(p){return p.id===id;})?id:'';}
+function voteIdentity(){if(S.vote.unnamed)return roundBallotId();var id=L.voterId||'';return votingPeople().some(function(p){return p.id===id;})?id:'';}
 function votingRound(){return S.vote.round||'initial';}
 function currentBallots(){return S.votes.filter(function(v){return (v.round||'initial')===votingRound();});}
 function legacyBallots(){return currentBallots().filter(function(v){return !v.participantId;});}
@@ -13710,7 +13717,7 @@ function castVote(cat,choice){
 }
 function tally(cat){var c={};effectiveVotes().forEach(function(v){if(v.cat===cat&&v.choice){var k=nkey(v.choice);c[k]=c[k]||{name:v.choice,n:0};c[k].n++;}});var list=Object.keys(c).map(function(k){return c[k];}).sort(function(a,b){return b.n-a.n;});var top=list.length?list[0].n:0;return {list:list,winners:list.filter(function(x){return x.n===top&&top>0;})};}
 function votersCount(){var s={};effectiveVotes().forEach(function(v){if(v.choice)s[v.participantId||v.voter||v.id.split('|').slice(2).join('|')]=1;});return Object.keys(s).length;}
-async function startVotingRound(){if(!await askAction("Start voting round",'Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;S.vote.round=uid();S.vote.state='open';tick(S.vote);commit();}
+async function startVotingRound(){if(!await askAction("Start voting round",'Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;if(L.role==='ge'&&requireControl('ge'))beginBallot();}
 function voteStateText(){ return {closed:"Voting not open yet",open:"🗳 Voting is open",done:"Voting closed — waiting for the Toastmaster to reveal",shown:"🏆 Winners revealed"}[S.vote.state]||""; }
 
 /* ---------- evaluator (Speech / Table Topics) ---------- */
@@ -13875,13 +13882,91 @@ function geObservationsHTML(){
 }
 
 document.getElementById("view").addEventListener("toggle",function(e){ if(e.target.dataset.gePanel) GE_OPEN[e.target.dataset.gePanel]=e.target.open; },true);
+/* Meeting-scoped controls for trusted clients. Never infer authority from a display name. */
+function permittedControl(role){
+  if(!S.access?.restricted)return true;
+  if(dutyActive(role)||timerOverride())return true;
+  return myRoles().includes(role)&&!!crewId()&&S.access.grants?.some(g=>g.role===role&&g.person===crewId()&&g.device===L.devId);
+}
+function requireControl(role){
+  if(permittedControl(role))return true;
+  showToastMsg("Ask the coordinator to approve this device for "+roleName(role)+".");
+  return false;
+}
+function admissionClosed(){return S.access?.paused===true;}
+function accessPanel(){
+  var a=S.access;
+  return '<section class="card"><h3>Meeting access</h3><p class="saved">'+
+    (a.paused?"New nearby requests paused":"Nearby requests need host approval")+" · "+
+    (a.restricted?"Approved controls only":"Standard role controls")+
+    '</p><button class="btn" id="meetingAccess">Manage access</button></section>';
+}
+function editMeetingAccess(trigger){
+  if(L.role!=="coord"||!coordUnlocked())return;
+  const a=S.access,mid=S.mid;
+  const devices=S.crew.filter(x=>x.kind==="device"&&x.device&&x.person);
+  const choices=[];
+  const d=welcomeDialog("Meeting access",'<div class="fileCentre">'+
+    '<label><input type="checkbox" id="pauseEntry"> Pause new nearby and QR requests</label>'+
+    '<small>Connected devices and people with a saved Wi-Fi key can reconnect. Online invitations stay active. Share codes privately.</small>'+
+    '<label><input type="checkbox" id="requireGrant"> Require device approval for timing and voting controls</label>'+
+    '<small>Choose devices below. Active backups, coordinator overrides and the speaker’s own Finish button remain available. These controls require updated apps and trusted peers.</small>'+
+    '<div id="accessList"></div>'+
+    '<label><input type="checkbox" id="privateRound"> Use unnamed ballots for new rounds</label>'+
+    '<small>One ballot per device per category. Use one device per person. Choices sync with a random round ID. Peers may still infer who voted. This is not a secret election. Current and past rounds keep their settings.</small>'+
+    '<p role="alert"></p><button class="btn primary" id="applyAccess">Save access settings</button></div>',trigger);
+  const el=id=>d.querySelector("#"+id);
+  el("pauseEntry").checked=!!a.paused;el("requireGrant").checked=!!a.restricted;el("privateRound").checked=!!a.unnamed;
+  for(const role of ["timer","ge","tmod"]){
+    const group=document.createElement("fieldset"),heading=document.createElement("legend");
+    heading.textContent=roleName(role);group.append(heading);
+    for(const device of devices){
+      const grant={role,person:device.person,device:device.device};
+      const item=document.createElement("label"),box=document.createElement("input");
+      box.type="checkbox";box.checked=a.grants.some(g=>g.role===role&&g.person===device.person&&g.device===device.device);
+      item.append(box," "+device.name+" · "+String(device.device).slice(-5));group.append(item);choices.push({box,grant});
+    }
+    if(!devices.length)group.append("No meeting devices registered yet.");
+    el("accessList").append(group);
+  }
+  const toggle=()=>el("accessList").hidden=!el("requireGrant").checked;
+  toggle();el("requireGrant").onchange=toggle;
+  el("applyAccess").onclick=()=>{
+    const warn=msg=>d.querySelector("[role=alert]").textContent=msg;
+    if(mid!==S.mid||L.role!=="coord"||!coordUnlocked()||stable(a)!==stable(S.access))return warn("Meeting access changed. Reopen settings.");
+    const grants=choices.filter(c=>c.box.checked).map(c=>c.grant);
+    const restricted=el("requireGrant").checked;
+    if(restricted&&anyRunning()&&(!a.restricted||stable(grants)!==stable(a.grants)))return warn("Finish the current timer before restricting controls.");
+    S.access=tick({u:a.u,grants,restricted,paused:el("pauseEntry").checked,unnamed:el("privateRound").checked});
+    d.close();commit();showToastMsg("Meeting access saved");
+  };
+}
+document.addEventListener("click",e=>{
+  const button=e.target.closest("#meetingAccess");
+  if(button)editMeetingAccess(button);
+});
+function roundBallotId(){
+  const key=JSON.stringify([S.mid,votingRound()]);
+  if(L.ballotToken?.key!==key){
+    const id="rnd-"+Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
+    L.ballotToken={key,id};saveL();
+  }
+  return L.ballotToken.id;
+}
+function beginBallot(){
+  S.vote.unnamed=!!S.access?.unnamed;
+  S.vote.round=uid();S.vote.state="open";tick(S.vote);commit();
+}
 /* ---------- voting ---------- */
 function renderVoteModal(){
   var st=S.vote.state, h='<h3>🗳 Vote</h3>';
   if(st!=="open"){ h+='<p class="muted">'+voteStateText()+'.</p>'; }
   else {
-    h+='<p class="muted" style="margin-top:0">Select the same participant ID on every device. Renaming a participant does not create another ballot. IDs distinguish people with the same name; selection is not authentication.</p>';
+    if(S.vote.unnamed)h+='<p class="muted">Unnamed ballot. Use only this device. Choices sync without your participant ID but peers may infer your vote.</p>';
+    else {
+    h+='<p class="muted" style="margin-top:0">Shared choices are visible in meeting records. Select the same participant ID on every device. Renaming a participant does not create another ballot. IDs distinguish people with the same name; selection is not authentication.</p>';
     h+=voterIdentityHTML();
+    }
     VCATS.forEach(function(c){
       var cands=c.c(), mine=myVote(c.k);
       h+='<div class="wcard"><b>'+c.n+'</b>'+(mine?' <span class="ok">✓</span>':'')+'<div class="chips" style="margin-top:8px">'+
@@ -13911,7 +13996,13 @@ function maybeShowWinners(force){
   document.getElementById("winBox").innerHTML=winnersHTML()+'<div style="text-align:center;margin-top:14px"><button class="btn primary big1" id="winClose">Close</button></div>';
   document.getElementById("winModal").classList.add("on");
 }
-function setVoteState(st){ S.vote.state=st; tick(S.vote); commit(); }
+function setVoteState(st){
+  const role=st==="shown"?"tmod":"ge";
+  if(L.role!==role||!requireControl(role))return;
+  if(st==="open"&&S.vote.state==="closed"&&!currentBallots().length&&S.access?.unnamed)return beginBallot();
+  if(!({closed:["open"],open:["done"],done:["open","shown"]})[S.vote.state]?.includes(st))return;
+  S.vote.state=st;tick(S.vote);commit();
+}
 
 
 function voterIdentityHTML(){
@@ -14598,6 +14689,7 @@ function quickTurn(sid,name){
   return match[0];
 }
 async function quickStart(focusMode){
+  if(S.access?.restricted&&!requireControl("timer"))return;
   var sid=L.tab||"tt",field=focusMode?"fNewName":"qname",q=document.getElementById(field),name=q.value.trim();
   function quickTarget(){return focusMode&&!name?undefined:quickTurn(sid,name);}
   var row=quickTarget();
@@ -15720,6 +15812,7 @@ async function wifiReviewRequest(encoded,room,wire,raw,label,at){
     var key=await crypto.subtle.importKey("spki",pub,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
     if(NET.room!==room||key.algorithm.modulusLength!==2048)return;
     var dialog=document.createElement("dialog");
+    if(admissionClosed()){wire("deny:"+tag);return;}
     dialog.className="mcDialog";
     dialog.setAttribute("aria-labelledby","requestTitle");
     dialog.innerHTML='<h2 id="requestTitle">Join request</h2><p>Only allow this device if both screens show the same number.</p>'+
@@ -15732,9 +15825,9 @@ async function wifiReviewRequest(encoded,room,wire,raw,label,at){
       setTimeout(()=>{if(dialog.open)dialog.close("no");},Math.max(0,45000-(Date.now()-at)));
     });
     dialog.remove();room.dialog=null;
-    if(!allow){wire("deny:"+tag);return;}
+    if(!allow||admissionClosed()){wire("deny:"+tag);return;}
     var wrapped=await crypto.subtle.encrypt({name:"RSA-OAEP"},key,raw);
-    if(NET.room===room)wire("accept:"+tag+":"+label+":"+wifiB64(wrapped));
+    if(NET.room===room&&!admissionClosed())wire("accept:"+tag+":"+label+":"+wifiB64(wrapped));
   }finally{if(room.dialog){room.dialog.remove();room.dialog=null;}}
 }
 /* A local QR carries an address and public room label only. The host still
@@ -19213,7 +19306,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.27.0 · Speaking Club Companion";
+var APP_VERSION="3.28.0 · Speaking Club Companion";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

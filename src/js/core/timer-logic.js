@@ -9,8 +9,8 @@ function recordTimerClockOffset(peer,sent,remote,received){
 }
 function elapsed(row,t,round){ if(row.manual!=null) return row.manual; if(row.start==null) return null; var e=(row.end!=null?row.end:row.paused||timerClockTime(row,t)); return Math.max(0,(round||Math.round)((e-row.start-(row.pz||0)-(row.paused?Math.max(0,e-row.paused):0))/1000)); }
 function timerElapsed(sid,row,t){ return elapsed(row,t,sid==="rr"?Math.floor:Math.round); }
-function pauseRow(sid,id){ var r=findRow(sid,id); if(!r||rowState(r)!=="running"||r.paused) return; r.paused=timerClockTime(r,now()); tick(r); commit(); }
-function resumeRow(sid,id){ var r=findRow(sid,id); if(!r||!r.paused) return; var local=now(), clock=timerClockTime(r,local);
+function pauseRow(sid,id){ if(S.access?.restricted&&!requireControl("timer"))return; var r=findRow(sid,id); if(!r||rowState(r)!=="running"||r.paused) return; r.paused=timerClockTime(r,now()); tick(r); commit(); }
+function resumeRow(sid,id){ if(S.access?.restricted&&!requireControl("timer"))return; var r=findRow(sid,id); if(!r||!r.paused) return; var local=now(), clock=timerClockTime(r,local);
   if(!r.clockOwner||r.clockOwner===timerClockOwner()||timerClockOffsets.has(r.clockOwner)){
     r.start+=local-clock; r.clockOwner=timerClockOwner();
   }
@@ -80,7 +80,7 @@ function reconcileTimerTurns(state){
     ?"Two speakers were started at once. Timing "+displayName(winner.row,0)+". The other turn is back in the queue."
     :"A delayed timer start was returned to the queue.";
 }
-function startRow(sid,id){
+function startRow(sid,id){ if(S.access?.restricted&&!requireControl("timer"))return;
   var r=findRow(sid,id);
   if(!r||rowState(r)!=="idle"||timerAgendaSkipped(sid,r)||(sid==="rr"&&!timerRows(sid).includes(r))) return;
   if(S.timerDemo.until){ S.timerDemo.until=0; tick(S.timerDemo); }
@@ -98,7 +98,7 @@ function endTiming(r,at){
   if(r.paused){ r.pz=(r.pz||0)+Math.max(0,r.end-r.paused); r.paused=null; }
   tick(r);
 }
-function stopRow(sid,id){ var r=findRow(sid,id); if(!r||r.start==null||r.end!=null) return; endTiming(r,now()); commit(); wake(); }
+function stopRow(sid,id){ var r=findRow(sid,id); if(r&&S.access?.restricted&&!ownSpeech(r)&&!requireControl("timer"))return; if(!r||r.start==null||r.end!=null) return; endTiming(r,now()); commit(); wake(); }
 async function okToStart(stillValid){
   var run=runningList(); if(!run.length) return true;
   var who=run.map(function(x){return displayName(x.r,x.i)+" ("+x.s.name+", "+fmt(elapsed(x.r,now()))+")";}).join(", ");

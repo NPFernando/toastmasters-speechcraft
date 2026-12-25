@@ -23,6 +23,7 @@ roles/toastmaster.js
 roles/shared.js
 roles/evaluator.js
 roles/general-evaluator.js
+features/meeting-access.js
 features/voting.js
 roles/round-robin-master.js
 roles/participant.js

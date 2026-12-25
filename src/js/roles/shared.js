@@ -37,7 +37,7 @@ function votingPeople(){
  return list.concat(S.voterPeople.filter(function(p){return !p.archived;}).map(function(p){return {id:p.id,name:p.name,label:p.label||'Guest / participant'};}));
 }
 function voterKey(id){return 'participant:'+encodeURIComponent(id);}
-function voteIdentity(){var id=L.voterId||'';return votingPeople().some(function(p){return p.id===id;})?id:'';}
+function voteIdentity(){if(S.vote.unnamed)return roundBallotId();var id=L.voterId||'';return votingPeople().some(function(p){return p.id===id;})?id:'';}
 function votingRound(){return S.vote.round||'initial';}
 function currentBallots(){return S.votes.filter(function(v){return (v.round||'initial')===votingRound();});}
 function legacyBallots(){return currentBallots().filter(function(v){return !v.participantId;});}
@@ -52,6 +52,6 @@ function castVote(cat,choice){
 }
 function tally(cat){var c={};effectiveVotes().forEach(function(v){if(v.cat===cat&&v.choice){var k=nkey(v.choice);c[k]=c[k]||{name:v.choice,n:0};c[k].n++;}});var list=Object.keys(c).map(function(k){return c[k];}).sort(function(a,b){return b.n-a.n;});var top=list.length?list[0].n:0;return {list:list,winners:list.filter(function(x){return x.n===top&&top>0;})};}
 function votersCount(){var s={};effectiveVotes().forEach(function(v){if(v.choice)s[v.participantId||v.voter||v.id.split('|').slice(2).join('|')]=1;});return Object.keys(s).length;}
-async function startVotingRound(){if(!await askAction("Start voting round",'Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;S.vote.round=uid();S.vote.state='open';tick(S.vote);commit();}
+async function startVotingRound(){if(!await askAction("Start voting round",'Start a new voting round? Current results are retained in the meeting record but excluded from the new tally. Everyone must vote again.'))return;if(L.role==='ge'&&requireControl('ge'))beginBallot();}
 function voteStateText(){ return {closed:"Voting not open yet",open:"🗳 Voting is open",done:"Voting closed — waiting for the Toastmaster to reveal",shown:"🏆 Winners revealed"}[S.vote.state]||""; }
 

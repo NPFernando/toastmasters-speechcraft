@@ -3,8 +3,11 @@ function renderVoteModal(){
   var st=S.vote.state, h='<h3>🗳 Vote</h3>';
   if(st!=="open"){ h+='<p class="muted">'+voteStateText()+'.</p>'; }
   else {
-    h+='<p class="muted" style="margin-top:0">Select the same participant ID on every device. Renaming a participant does not create another ballot. IDs distinguish people with the same name; selection is not authentication.</p>';
+    if(S.vote.unnamed)h+='<p class="muted">Unnamed ballot. Use only this device. Choices sync without your participant ID but peers may infer your vote.</p>';
+    else {
+    h+='<p class="muted" style="margin-top:0">Shared choices are visible in meeting records. Select the same participant ID on every device. Renaming a participant does not create another ballot. IDs distinguish people with the same name; selection is not authentication.</p>';
     h+=voterIdentityHTML();
+    }
     VCATS.forEach(function(c){
       var cands=c.c(), mine=myVote(c.k);
       h+='<div class="wcard"><b>'+c.n+'</b>'+(mine?' <span class="ok">✓</span>':'')+'<div class="chips" style="margin-top:8px">'+
@@ -34,7 +37,13 @@ function maybeShowWinners(force){
   document.getElementById("winBox").innerHTML=winnersHTML()+'<div style="text-align:center;margin-top:14px"><button class="btn primary big1" id="winClose">Close</button></div>';
   document.getElementById("winModal").classList.add("on");
 }
-function setVoteState(st){ S.vote.state=st; tick(S.vote); commit(); }
+function setVoteState(st){
+  const role=st==="shown"?"tmod":"ge";
+  if(L.role!==role||!requireControl(role))return;
+  if(st==="open"&&S.vote.state==="closed"&&!currentBallots().length&&S.access?.unnamed)return beginBallot();
+  if(!({closed:["open"],open:["done"],done:["open","shown"]})[S.vote.state]?.includes(st))return;
+  S.vote.state=st;tick(S.vote);commit();
+}
 
 
 function voterIdentityHTML(){

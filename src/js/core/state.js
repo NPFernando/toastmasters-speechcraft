@@ -1,6 +1,7 @@
 /* ---------- state ---------- */
 function blank(){
   return { v:2, versions:{}, assignmentIds:{}, previousMid:"", mid:uid(), midU:now(),
+    access:{paused:false,restricted:false,unnamed:false,grants:[],u:0},
     timerTurn:{sid:"",id:null,u:0},
     timerDemo:{sid:"",step:0,until:0,u:0},
     meta:{week:"",date:todayISO(),u:0},
@@ -31,6 +32,8 @@ function normalize(st){
   o.evals.forEach(function(e){ if(e&&(e.c1!=null||e.r!=null||e.c2!=null||e.rate)){ if(e.done==null) e.done=!!(e.c1||e.r||e.c2); delete e.c1; delete e.r; delete e.c2; delete e.rate; } });
   o.notes=o.notes.filter(function(n){ return n&&n.enc; });
   o.attend=Array.isArray(st.attend)?st.attend.filter(function(a){return a&&a.id&&a.name;}).map(function(a){ a.u=+a.u||1; a.ord=+a.ord||1; return a; }):[];
+  o.access=Object.assign(b.access,st.access||{});
+  o.access.grants=Array.isArray(o.access.grants)?o.access.grants.filter(g=>g&&typeof g.person==="string"&&typeof g.device==="string"&&["timer","ge","tmod"].includes(g.role)):[];
   o.vote=Object.assign(b.vote, st.vote||{}); o.genotes=Object.assign(b.genotes, st.genotes||{}); if(!o.genotes.fu){o.genotes.fu={};Object.keys(o.genotes).forEach(function(k){if(k!=="u"&&k!=="fu")o.genotes.fu[k]=o.genotes.u||0;});} o.rrcur=Object.assign(b.rrcur, st.rrcur||{}); o.wrap=Object.assign(b.wrap, st.wrap||{}); o.pres=Object.assign(b.pres, st.pres||{}); o.saa=Object.assign(b.saa, st.saa||{}); if(!o.pres.chk||typeof o.pres.chk!=="object") o.pres.chk={}; if(!o.saa.chk||typeof o.saa.chk!=="object") o.saa.chk={};
   o.members=(st.members&&Array.isArray(st.members.list))?{list:st.members.list.filter(function(m){return m&&m.name;}),u:+st.members.u||0,fu:(st.members.fu&&typeof st.members.fu==="object")?st.members.fu:{},tmAwards:!!st.members.tmAwards}:b.members;
   o.tpls=Array.isArray(st.tpls)?st.tpls.filter(function(x){return x&&x.id&&Array.isArray(x.items);}).map(function(x){ x.u=+x.u||1; x.ord=+x.ord||1; return x; }):[];

@@ -34,6 +34,7 @@ function quickTurn(sid,name){
   return match[0];
 }
 async function quickStart(focusMode){
+  if(S.access?.restricted&&!requireControl("timer"))return;
   var sid=L.tab||"tt",field=focusMode?"fNewName":"qname",q=document.getElementById(field),name=q.value.trim();
   function quickTarget(){return focusMode&&!name?undefined:quickTurn(sid,name);}
   var row=quickTarget();

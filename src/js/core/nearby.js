@@ -95,6 +95,7 @@ async function wifiReviewRequest(encoded,room,wire,raw,label,at){
     var key=await crypto.subtle.importKey("spki",pub,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
     if(NET.room!==room||key.algorithm.modulusLength!==2048)return;
     var dialog=document.createElement("dialog");
+    if(admissionClosed()){wire("deny:"+tag);return;}
     dialog.className="mcDialog";
     dialog.setAttribute("aria-labelledby","requestTitle");
     dialog.innerHTML='<h2 id="requestTitle">Join request</h2><p>Only allow this device if both screens show the same number.</p>'+
@@ -107,8 +108,8 @@ async function wifiReviewRequest(encoded,room,wire,raw,label,at){
       setTimeout(()=>{if(dialog.open)dialog.close("no");},Math.max(0,45000-(Date.now()-at)));
     });
     dialog.remove();room.dialog=null;
-    if(!allow){wire("deny:"+tag);return;}
+    if(!allow||admissionClosed()){wire("deny:"+tag);return;}
     var wrapped=await crypto.subtle.encrypt({name:"RSA-OAEP"},key,raw);
-    if(NET.room===room)wire("accept:"+tag+":"+label+":"+wifiB64(wrapped));
+    if(NET.room===room&&!admissionClosed())wire("accept:"+tag+":"+label+":"+wifiB64(wrapped));
   }finally{if(room.dialog){room.dialog.remove();room.dialog=null;}}
 }

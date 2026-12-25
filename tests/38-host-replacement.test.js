@@ -4,7 +4,7 @@ const bundle = fs.readFileSync(path.join(T.ROOT,"index.html"));
 
 // Only the native sockets are simulated. All meeting, approval and election logic
 // runs in the same built portal as the APK.
-module.exports = async (browser,hybrid=false,scenario=null) => {
+module.exports = async (browser,hybrid=false,scenario=null,options={}) => {
   const ips=["192.168.1.22","192.168.1.70","192.168.1.152"];
   const pages=[], listeners=new Set(), edges=ips.map(()=>new Set()), ads=new Map();
   let partition=false;
@@ -74,6 +74,7 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
     T.assert.ok(await host.evaluate(()=>window.pressedControl?.isConnected),"Next stayed mounted during Wi-Fi readiness");
   }finally{await host.mouse.up();}
   await T.pickWho(host,"Original",["coord"]);await T.setCoordPin(host);
+  if(options.beforeJoin)await options.beforeJoin(host,timer);
   const label=ads.get(0), mid=JSON.parse(await T.stored(host)).mid;
   for(const [p,name,role] of [[timer,"Backup","timer"],[speaker,"Taylor","speaker"]]){
     if(p===speaker)await T.eventually(()=>edges[0].has(1),"reciprocal host link");
@@ -82,7 +83,7 @@ module.exports = async (browser,hybrid=false,scenario=null) => {
     T.assert.equal(await p.innerText("#wbox .code"),await host.innerText("dialog .code"));
     await host.click("#wifiAccept");
     await T.eventually(()=>p.isVisible("#wGrid"),role+" reached role selection after approval",30000);
-    await T.pickWho(p,name,[role]);
+    await T.pickWho(p,name,options.extraRoles?.[role]||[role]);
   }
   await T.eventually(()=>edges[2].has(1),"second link ready");
   if(scenario)return scenario({host,timer,speaker,pages,mid,faults});
