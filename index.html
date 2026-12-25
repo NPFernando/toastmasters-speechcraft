@@ -928,6 +928,11 @@ body.dialog-open #app{isolation:isolate}
    #meetingSummary{font-size:.9rem}
  }
 }
+
+/* WebKit includes long native option labels in the page's scroll width.
+   Keep the focus outline inside the field while the picker retains full text. */
+.f:has(> #geAgendaItem){min-width:0;overflow:hidden;padding:4px}
+#geAgendaItem{text-overflow:ellipsis}
 .logo.co[hidden],img[src=""]{display:none!important}
 .clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
 .clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}

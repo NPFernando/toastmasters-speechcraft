@@ -234,3 +234,8 @@
    #meetingSummary{font-size:.9rem}
  }
 }
+
+/* WebKit includes long native option labels in the page's scroll width.
+   Keep the focus outline inside the field while the picker retains full text. */
+.f:has(> #geAgendaItem){min-width:0;overflow:hidden;padding:4px}
+#geAgendaItem{text-overflow:ellipsis}
