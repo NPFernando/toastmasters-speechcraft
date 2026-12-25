@@ -123,7 +123,7 @@ function renderWelcome(){
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
     if(W.add) h+='<div class="wcard" style="margin-bottom:8px"><b>＋ Add a role</b><div class="saved">Pick the extra role you’re doing today. Your other roles stay open.</div></div>';
     else h+=wNamesHTML();
-    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
+    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><button type="button" class="linkbtn" id="rolePreview" aria-haspopup="dialog">New to a role? Find your first step</button><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
   document.getElementById("wbox").innerHTML=h+'<div class="familyCredit">Fernando Family <em>Labs</em></div>';

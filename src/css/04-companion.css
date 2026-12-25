@@ -249,3 +249,12 @@
 #accessList fieldset{min-width:0;margin:.5rem 0;border:1px solid currentColor;border-radius:12px}
 #accessList label,.fileCentre label:has(input[type=checkbox]){display:flex;align-items:center;gap:.5rem;min-height:44px;overflow-wrap:anywhere}
 .fileCentre input[type=checkbox]{width:20px;height:20px;flex-shrink:0}
+
+#planChecks fieldset{min-width:0;border:1px solid currentColor;border-radius:12px;margin:.75rem 0;padding:.75rem}
+#planChecks legend{font-weight:700;padding-inline:.4rem}
+#planChecks label{padding-block:.4rem;line-height:1.45}
+#planChecks label:has(:checked){text-decoration:line-through}
+#guidePaths[hidden],#guidePaths button[hidden]{display:none}
+#guidePaths{flex-wrap:wrap;margin-block:1rem}
+#rolePreview,#beforeHost,#guidePaths button{min-height:44px;white-space:normal}
+#planRole,#previewRole{width:100%;min-width:0;max-width:100%}

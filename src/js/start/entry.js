@@ -33,7 +33,7 @@ function hostPanel(setup){
     '<h3 tabindex="-1">'+(setup?'Start a meeting':'Host this meeting')+'</h3>'+
     (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+hostChoices("startFormat","How will people attend?",formats)+'</div>':
     '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p>Hosting shares the current meeting. Change its type or format in Coordinator settings.</p>')+
-    '<div class="hostActions"><p class="saved" id="hostHint" role="status"></p>'+
+    '<div class="hostActions"><button class="linkbtn" id="beforeHost" aria-haspopup="dialog">What should I prepare?</button><p class="saved" id="hostHint" role="status"></p>'+
     (localJoinAvailable()?'<button class="btn primary" id="wifiHost">Host on local Wi-Fi</button>':'')+
     '<button class="btn'+(localJoinAvailable()?'':' primary')+'" id="wHost">Start with an online code</button>'+
     '<button class="btn" id="hostSolo">Use this device only</button></div></section>';
@@ -87,14 +87,26 @@ function showEntryMenu(trigger){
   d.querySelector("#wReport").onclick=()=>{d.close();openFb();};
 }
 function showGuide(trigger){
-  var d=welcomeDialog("Quick guide",'<div id="guideStep" aria-live="polite"></div><div class="dialogActions"><button class="btn primary" id="guideNext"></button><button class="btn" id="guidePrev">Back</button></div>',trigger);
+  var d=welcomeDialog("Quick guide",'<div id="guideStep" aria-live="polite"></div><div id="guidePaths" class="dialogActions" hidden><button class="btn" data-path="wCode">Enter a code</button><button class="btn" data-path="showHost">Host</button><button class="btn" data-path="wSolo">Work offline</button></div><div class="dialogActions"><button class="btn primary" id="guideNext"></button><button class="btn" id="guidePrev">Back</button></div>',trigger);
   var steps=[
     ["Join or host",localJoinAvailable()?"To host, choose Start a meeting. To join, enter the host’s code, scan their QR or find the meeting on this Wi-Fi. Compare the six digits with the host before joining locally.":"To host, choose Start a meeting. To join, enter the host’s online code or scan a QR invitation. To find nearby meetings, use the Android app or laptop launcher."],
-    ["Choose your role","Use the name on the agenda. Pick all your roles, such as Timer and Evaluator. For voting and feedback without a speaking role, choose Participant."],
+    ["Choose your role","Use the name on the agenda. Pick all your roles, such as Timer and Evaluator. For voting and feedback without a speaking role, choose Participant. Use Role options to open My checklist for each role."],
     ["Keep your work","Check the connection and saved status before leaving. If a save fails, keep the app open while it retries. Practise uses separate sample data."]
   ];
   var at=0,next=d.querySelector("#guideNext"),prev=d.querySelector("#guidePrev");
+  const paths=d.querySelector("#guidePaths");
+  paths.onclick=e=>{
+    const id=e.target.closest("[data-path]")?.dataset.path;
+    if(!id)return;
+    d.addEventListener("close",()=>{
+      const target=document.getElementById(id);
+      if(id==="wCode")target?.focus();else target?.click();
+    },{once:true});
+    d.close();
+  };
   function drawStep(){
+    paths.hidden=at!==2;
+    paths.querySelectorAll("button").forEach(b=>{b.hidden=!document.getElementById(b.dataset.path)?.getClientRects().length;});
     d.querySelector("#guideStep").innerHTML='<div class="eyebrow">Step '+(at+1)+' of 3</div><h3>'+steps[at][0]+'</h3><p>'+steps[at][1]+'</p>';
     next.textContent=at===2?"Done":"Next";prev.hidden=!at;
     if(!at)next.focus();

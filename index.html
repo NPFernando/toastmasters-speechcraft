@@ -943,6 +943,15 @@ body.dialog-open #app{isolation:isolate}
 #accessList fieldset{min-width:0;margin:.5rem 0;border:1px solid currentColor;border-radius:12px}
 #accessList label,.fileCentre label:has(input[type=checkbox]){display:flex;align-items:center;gap:.5rem;min-height:44px;overflow-wrap:anywhere}
 .fileCentre input[type=checkbox]{width:20px;height:20px;flex-shrink:0}
+
+#planChecks fieldset{min-width:0;border:1px solid currentColor;border-radius:12px;margin:.75rem 0;padding:.75rem}
+#planChecks legend{font-weight:700;padding-inline:.4rem}
+#planChecks label{padding-block:.4rem;line-height:1.45}
+#planChecks label:has(:checked){text-decoration:line-through}
+#guidePaths[hidden],#guidePaths button[hidden]{display:none}
+#guidePaths{flex-wrap:wrap;margin-block:1rem}
+#rolePreview,#beforeHost,#guidePaths button{min-height:44px;white-space:normal}
+#planRole,#previewRole{width:100%;min-width:0;max-width:100%}
 .logo.co[hidden],img[src=""]{display:none!important}
 .clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
 .clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}
@@ -12473,7 +12482,7 @@ function renderRoles(){
   else sub=team.length?'Team: '+team.join(" · ")+' · <i>not connected</i>':'Your role on this device · not connected';
   var bar=document.getElementById("roles"),open=bar.querySelector("details.roleTools")?.open;
   var html=roleTabsHTML()+linkBarHTML()+
-    '<details class="roleTools"><summary>Role options</summary><div class="row">'+
+    '<details class="roleTools"><summary>Role options</summary><div class="row"><button class="btn sm" id="myChecklist" aria-haspopup="dialog">My checklist</button>'+
     (isPhoneDevice()?'':'<button class="btn sm" data-open-phone>Open on phone</button>')+
     (FOCUS_ROLES[L.role]?'<button class="btn sm" data-focus="on">Focus</button>':'')+
     '<button class="btn sm" data-change-role>Change role</button></div><small>'+sub+'</small></details>';
@@ -16654,7 +16663,7 @@ function hostPanel(setup){
     '<h3 tabindex="-1">'+(setup?'Start a meeting':'Host this meeting')+'</h3>'+
     (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+hostChoices("startFormat","How will people attend?",formats)+'</div>':
     '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p>Hosting shares the current meeting. Change its type or format in Coordinator settings.</p>')+
-    '<div class="hostActions"><p class="saved" id="hostHint" role="status"></p>'+
+    '<div class="hostActions"><button class="linkbtn" id="beforeHost" aria-haspopup="dialog">What should I prepare?</button><p class="saved" id="hostHint" role="status"></p>'+
     (localJoinAvailable()?'<button class="btn primary" id="wifiHost">Host on local Wi-Fi</button>':'')+
     '<button class="btn'+(localJoinAvailable()?'':' primary')+'" id="wHost">Start with an online code</button>'+
     '<button class="btn" id="hostSolo">Use this device only</button></div></section>';
@@ -16708,14 +16717,26 @@ function showEntryMenu(trigger){
   d.querySelector("#wReport").onclick=()=>{d.close();openFb();};
 }
 function showGuide(trigger){
-  var d=welcomeDialog("Quick guide",'<div id="guideStep" aria-live="polite"></div><div class="dialogActions"><button class="btn primary" id="guideNext"></button><button class="btn" id="guidePrev">Back</button></div>',trigger);
+  var d=welcomeDialog("Quick guide",'<div id="guideStep" aria-live="polite"></div><div id="guidePaths" class="dialogActions" hidden><button class="btn" data-path="wCode">Enter a code</button><button class="btn" data-path="showHost">Host</button><button class="btn" data-path="wSolo">Work offline</button></div><div class="dialogActions"><button class="btn primary" id="guideNext"></button><button class="btn" id="guidePrev">Back</button></div>',trigger);
   var steps=[
     ["Join or host",localJoinAvailable()?"To host, choose Start a meeting. To join, enter the host’s code, scan their QR or find the meeting on this Wi-Fi. Compare the six digits with the host before joining locally.":"To host, choose Start a meeting. To join, enter the host’s online code or scan a QR invitation. To find nearby meetings, use the Android app or laptop launcher."],
-    ["Choose your role","Use the name on the agenda. Pick all your roles, such as Timer and Evaluator. For voting and feedback without a speaking role, choose Participant."],
+    ["Choose your role","Use the name on the agenda. Pick all your roles, such as Timer and Evaluator. For voting and feedback without a speaking role, choose Participant. Use Role options to open My checklist for each role."],
     ["Keep your work","Check the connection and saved status before leaving. If a save fails, keep the app open while it retries. Practise uses separate sample data."]
   ];
   var at=0,next=d.querySelector("#guideNext"),prev=d.querySelector("#guidePrev");
+  const paths=d.querySelector("#guidePaths");
+  paths.onclick=e=>{
+    const id=e.target.closest("[data-path]")?.dataset.path;
+    if(!id)return;
+    d.addEventListener("close",()=>{
+      const target=document.getElementById(id);
+      if(id==="wCode")target?.focus();else target?.click();
+    },{once:true});
+    d.close();
+  };
   function drawStep(){
+    paths.hidden=at!==2;
+    paths.querySelectorAll("button").forEach(b=>{b.hidden=!document.getElementById(b.dataset.path)?.getClientRects().length;});
     d.querySelector("#guideStep").innerHTML='<div class="eyebrow">Step '+(at+1)+' of 3</div><h3>'+steps[at][0]+'</h3><p>'+steps[at][1]+'</p>';
     next.textContent=at===2?"Done":"Next";prev.hidden=!at;
     if(!at)next.focus();
@@ -16849,7 +16870,7 @@ function renderWelcome(){
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
     if(W.add) h+='<div class="wcard" style="margin-bottom:8px"><b>＋ Add a role</b><div class="saved">Pick the extra role you’re doing today. Your other roles stay open.</div></div>';
     else h+=wNamesHTML();
-    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
+    h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><button type="button" class="linkbtn" id="rolePreview" aria-haspopup="dialog">New to a role? Find your first step</button><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
   document.getElementById("wbox").innerHTML=h+'<div class="familyCredit">Fernando Family <em>Labs</em></div>';
@@ -18870,6 +18891,108 @@ function openGuides(ids){
 document.getElementById("repPick").addEventListener("click",function(e){ if(e.target.closest("#guidesAll")) openGuides(); });
 document.getElementById("guidesBtn").addEventListener("click",function(){ openGuides(); });
 document.getElementById("view").addEventListener("click",function(e){ if(e.target.closest("[data-guide]")) openGuides([L.role]); });
+/* Guidance uses the existing role catalogue. Checkmarks belong to this
+   device and meeting, never to the shared meeting record. */
+function preparationAdvice(kind,format){
+  const session={
+    club:"Check the Toastmaster, speakers and evaluators. Agree on timing and voting before opening the meeting.",
+    speechcraft:"Confirm the session number, learning objective and each Speechcrafter’s mentor or evaluator.",
+    workshop:"Confirm who leads each activity, how long it takes and what participants need."
+  }[kind]||"Agree on the agenda, time limits and who will lead each item.";
+  const connection=format==="Hybrid"?"Test one remote connection and the room audio. Use the same meeting for both groups. Share the online invitation only with expected guests.":
+    format==="Online"?"Share the online invitation privately. Test the call and screen sharing separately. Keep this app open for meeting records.":
+    "Use the same Wi-Fi for local sharing. Compare approval numbers before admitting anyone. A single device can also work alone.";
+  return [session,connection];
+}
+function showPreparation(trigger){
+  const kind=document.querySelector('[name=startType]:checked')?.value||meetingKind();
+  const format=document.querySelector('[name=startFormat]:checked')?.value||S.agenda.format||(S.agenda.onlineLink?"Online":"In person");
+  const [session,connection]=preparationAdvice(kind,format);
+  const d=welcomeDialog("Before you host",'<div class="fileCentre"><h3>'+esc(meetingTypes[kind]||"Meeting")+' · '+esc(format)+'</h3>'+
+    '<p>'+esc(session)+'</p><p>'+esc(connection)+'</p><p>Choose Coordinator to set up the agenda. Keep the recovery code safe and check that someone can cover the Timer.</p>'+
+    '<button class="btn primary" id="returnHost">Back to hosting</button></div>',trigger);
+  d.querySelector("#returnHost").onclick=()=>d.close();
+}
+function previewMeetingRoles(trigger){
+  const d=welcomeDialog("Find your role",'<div class="fileCentre"><label class="f">What will you do?<select id="previewRole" class="t"></select></label>'+
+    '<div id="previewAdvice" aria-live="polite"></div><button class="btn primary" id="choosePreview"></button></div>',trigger);
+  const select=d.querySelector("select"),choose=d.querySelector("#choosePreview");
+  for(const r of ROLES)if(ROLE_GUIDE[r.id])select.add(new Option(r.name,r.id));
+  select.value=W.sel?.[0]||"member";
+  const refresh=()=>{
+    const g=ROLE_GUIDE[select.value];
+    d.querySelector("#previewAdvice").innerHTML='<p>'+esc(g.what)+'</p><h3>First step</h3><p>'+esc(g.before[0])+'</p>';
+    choose.textContent=W.sel?.includes(select.value)?"Keep selected":"Select this role";
+  };
+  select.onchange=refresh;refresh();
+  choose.onclick=()=>{
+    const id=select.value;
+    if(W.step!=="role")return d.close();
+    if(!W.sel?.includes(id))W.sel=(W.sel||[]).concat(id);
+    const search=document.getElementById("roleSearch");if(search)search.value="";
+    wRefreshWho();d.close();
+  };
+}
+function showRolePlan(trigger){
+  const mid=S.mid,person=crewId()||L.me||"",roles=myRoles().filter(r=>!!ROLE_GUIDE[r]);
+  if(!roles.length)return;
+  const d=welcomeDialog("My checklist",'<div class="fileCentre"><label class="f">Role<select id="planRole" class="t"></select></label>'+
+    '<p id="planPurpose"></p><div id="planChecks"></div><p id="planStatus" role="status"></p>'+
+    '<button class="btn" id="planPrint">View printable role guide</button></div>',trigger);
+  const select=d.querySelector("select"),list=d.querySelector("#planChecks"),status=d.querySelector("#planStatus");
+  roles.forEach(id=>select.add(new Option(roleObj(id).name,id)));
+  if(roles.includes(L.role))select.value=L.role;
+  function fillPlan(){
+    const role=select.value,g=ROLE_GUIDE[role],format=S.agenda.format||(S.agenda.onlineLink?"Online":"In person");
+    const key=JSON.stringify([mid,person,role]);
+    const saved=L.rolePlan?.[key]||[];
+    d.querySelector("#planPurpose").textContent=meetingLabel()+" · "+format+" · "+g.what;
+    list.replaceChildren();
+    const before=g.before.slice();
+    if(role==="coord"){
+      before.unshift(...preparationAdvice(meetingKind(),format));
+      if(coordUnlocked()){
+        const missing=healthRows().filter(x=>x.st!=="ok");
+        const note=document.createElement("p");note.textContent=missing.length?
+          "Review in Setup · "+missing.map(x=>x.t).join(", "):"No outstanding Setup checks.";
+        list.append(note);
+      }
+    }
+    if(S.access?.restricted&&["timer","ge","tmod"].includes(role)&&!permittedControl(role))
+      before.unshift("Ask the coordinator to approve this device in Manage access.");
+    for(const [title,tasks] of [["Before",before],["During",g.during],["After",g.after]]){
+      const group=document.createElement("fieldset"),legend=document.createElement("legend");
+      legend.textContent=title;group.append(legend);
+      for(const task of tasks){
+        const label=document.createElement("label"),box=document.createElement("input");
+        box.type="checkbox";box.value=title+"|"+task;box.checked=saved.includes(box.value);
+        label.append(box," "+task);group.append(label);
+      }
+      list.append(group);
+    }
+    const progress=()=>{
+      const checked=Array.from(list.querySelectorAll("input:checked"),x=>x.value);
+      status.textContent=checked.length+" of "+list.querySelectorAll("input").length+" done · Personal to this device. Meeting reports are separate.";
+      return checked;
+    };
+    progress();
+    list.onchange=()=>{
+      if(mid!==S.mid||person!==(crewId()||L.me||"")||!myRoles().includes(role)){d.close();return;}
+      const items=Object.entries(L.rolePlan||{}).filter(([id])=>id!==key);
+      L.rolePlan=Object.fromEntries([...items,[key,progress()]]);saveL();
+      if(failedWrites.size)status.textContent+=" Saving pending. Keep this app open.";
+    };
+  }
+  select.onchange=fillPlan;fillPlan();
+  d.querySelector("#planPrint").onclick=()=>{d.close();openGuides([select.value]);};
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("#rolePreview,#beforeHost,#myChecklist");
+  if(!b)return;
+  if(b.id==="rolePreview")previewMeetingRoles(b);
+  else if(b.id==="beforeHost")showPreparation(b);
+  else showRolePlan(b);
+});
 /* ---------- connection check: is this device ready for the meeting? ---------- */
 var CC={rtt:{},sent:0,storage:null};
 function relayStatus(){ try{ var m=Trystero.getRelaySockets(), k=Object.keys(m); return {open:k.filter(function(x){return m[x]&&m[x].readyState===1;}).length,total:k.length}; }catch(e){ return {open:0,total:0}; } }
@@ -19306,7 +19429,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.28.0 · Speaking Club Companion";
+var APP_VERSION="3.29.0 · Speaking Club Companion";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

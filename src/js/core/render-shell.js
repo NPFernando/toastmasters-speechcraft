@@ -140,7 +140,7 @@ function renderRoles(){
   else sub=team.length?'Team: '+team.join(" · ")+' · <i>not connected</i>':'Your role on this device · not connected';
   var bar=document.getElementById("roles"),open=bar.querySelector("details.roleTools")?.open;
   var html=roleTabsHTML()+linkBarHTML()+
-    '<details class="roleTools"><summary>Role options</summary><div class="row">'+
+    '<details class="roleTools"><summary>Role options</summary><div class="row"><button class="btn sm" id="myChecklist" aria-haspopup="dialog">My checklist</button>'+
     (isPhoneDevice()?'':'<button class="btn sm" data-open-phone>Open on phone</button>')+
     (FOCUS_ROLES[L.role]?'<button class="btn sm" data-focus="on">Focus</button>':'')+
     '<button class="btn sm" data-change-role>Change role</button></div><small>'+sub+'</small></details>';
