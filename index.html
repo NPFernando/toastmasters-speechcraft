@@ -12088,12 +12088,12 @@ function endTiming(r,at){
   tick(r);
 }
 function stopRow(sid,id){ var r=findRow(sid,id); if(!r||r.start==null||r.end!=null) return; endTiming(r,now()); commit(); wake(); }
-async function okToStart(){
+async function okToStart(stillValid){
   var run=runningList(); if(!run.length) return true;
   var who=run.map(function(x){return displayName(x.r,x.i)+" ("+x.s.name+", "+fmt(elapsed(x.r,now()))+")";}).join(", ");
   if(!await askAction("Stop and start next",who+" is still being timed.\n\nCancel keeps their timer running.")) return false;
   var current=runningList();
-  if(current.length!==run.length||current.some((x,i)=>x.r!==run[i].r))return false;
+  if((stillValid&&!stillValid())||current.length!==run.length||current.some((x,i)=>x.r!==run[i].r))return false;
   var t=now(); run.forEach(function(x){ endTiming(x.r,t); });
   return true;
 }
@@ -12575,6 +12575,11 @@ function limitsHTML(s){
 }
 function startLabel(sid){
   var q=document.getElementById("qname"), typed=q&&q.value.trim(), nx=firstQueued(sid);
+  if(typed){
+    var turn=quickTurn(sid,typed);
+    if(turn===null)return "Choose a turn";
+    if(turn)return rowState(turn)==="running"?"Already running":"▶ Start scheduled turn";
+  }
   if(!typed&&nx) return "▶ Start next: "+esc(displayName(nx,S.rows[sid].indexOf(nx)));
   return "▶ Start speaker";
 }
@@ -14573,13 +14578,34 @@ liveEl.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.data
 document.addEventListener("change",function(e){ var d=e.target.dataset&&e.target.dataset.edit; if(d==="name"||d==="livename"||d==="tspeaker") remember(e.target.value); });
 
 var view=document.getElementById("view");
-async function quickStart(){
-  var sid=L.tab, q=document.getElementById("qname"), nx=firstQueued(sid);
-  if(!allowLiveAction("quick-timer")||!await okToStart()) return;
-  clearDeviceDraft("qname");
-  if(!q.value.trim()&&nx){ startRow(sid,nx.id); }
-  else { var r=newRow(sid,q.value.trim()); var last=S.rows[sid].reduce(function(peak,row){return Math.max(peak,row.ord||0);},0); r.id="live|"+encodeURIComponent(JSON.stringify([S.mid,sid,last,nkey(r.name)])); remember(r.name); S.rows[sid].push(r); q.value=""; startRow(sid,r.id); }
-  var q2=document.getElementById("qname"); if(q2) q2.focus();
+function quickTurn(sid,name){
+  if(!name)return firstQueued(sid);
+  var match=timerRows(sid).filter(function(r){
+    return (nkey(r.name)===nkey(name)||nkey(baseName(r.name))===nkey(name))&&
+      rowState(r)!=="done"&&!timerAgendaSkipped(sid,r);
+  });
+  if(match.length>1||match.length&&crewByName(baseName(name)).length>1)return null;
+  return match[0];
+}
+async function quickStart(focusMode){
+  var sid=L.tab||"tt",field=focusMode?"fNewName":"qname",q=document.getElementById(field),name=q.value.trim();
+  function quickTarget(){return focusMode&&!name?undefined:quickTurn(sid,name);}
+  var row=quickTarget();
+  if(!allowLiveAction("quick-timer"))return;
+  if(row===null){await showMeetingNotice("Choose a speaker","More than one person or turn matches. Use Start beside the correct entry in the timer list.");return;}
+  if(row&&rowState(row)==="running"){showToastMsg("This timer is already running.");return;}
+  function valid(){return sid===(L.tab||"tt")&&quickTarget()===row&&(!row||rowState(row)==="idle");}
+  if(!await okToStart(valid)||!valid())return;
+  if(!focusMode)clearDeviceDraft("qname");
+  q.value="";
+  if(row)startRow(sid,row.id);
+  else {
+    var r=newRow(sid,name);
+    var last=S.rows[sid].reduce(function(peak,x){return Math.max(peak,x.ord||0);},0);
+    r.id="live|"+encodeURIComponent(JSON.stringify([S.mid,sid,last,nkey(r.name)]));
+    remember(r.name);S.rows[sid].push(r);startRow(sid,r.id);
+  }
+  var q2=document.getElementById(field);if(q2)q2.focus();
 }
 function planSpeakers(){
   var sid=L.tab, q=document.getElementById("qname"), names=q.value.split(/[,;\n]+/).map(function(n){return n.trim();}).filter(Boolean);
@@ -15206,7 +15232,19 @@ function onMsg(pid,m,relayed,lateSnapshot){
   if(changed){ save(); softRender(); crewHint(); wake(); }
   if(first||newMeeting){ refreshPeers(); NET.hello(); }
   W.inviteRole=null;
-  if(closePayload()!==closePayload(remote)) sendTo(pid,{t:"state",state:S});
+  if(closePayload()!==closePayload(remote)){
+    var room=NET.room;
+    if(!room?.wifi||NET.hybrid||relayed)sendTo(pid,{t:"state",state:S});
+    else if(!room.mergeReply){
+      // A burst of simultaneous edits would otherwise trigger a full snapshot
+      // for every sender on every device. Share the latest merged copy once.
+      var mid=S.mid;
+      room.mergeReply=setTimeout(function(){
+        room.mergeReply=null;
+        if(NET.room===room&&NET.synced&&S.mid===mid)NET.act.send(flags({t:"state",state:S}));
+      },NET.mode==="host"?250:850);
+    }
+  }
 }
 /* Retry the initial snapshot separately from transport liveness. */
 setInterval(function(){
@@ -15929,26 +15967,36 @@ function wifiLinks(initial,server,room,handlers){
 
 /* Epochs choose one advertiser after a partition. The IP tie-break only applies
    to equally recent claims. Losing the network role never resets the agenda. */
-function wifiElection(initial,epoch){
+function wifiElection(initial,epoch,recovering){
+  // A saved host is only a candidate. Allow a full discovery retry before reclaiming.
+  var checkUntil=0;
+  function recheck(){recovering=true;checkUntil=0;}
   var leader=initial,term=epoch||1,last=Date.now(),peers=new Map();
   function observe(ip,claim,number,at){
     if(!wifiAddress(ip)||!Number.isSafeInteger(number)||number<1)return;
     peers.set(ip,at);
+    if(recovering&&claim&&number>=term){recovering=false;leader=ip;term=number;}
     if(claim&&(number>term||(number===term&&ip<leader))){
       leader=ip;term=number;
     }
     if(claim&&ip===leader&&number===term)last=at;
   }
-  function poll(local,at){
+  function poll(local,at,mayPromote=true){
     for(var [ip,t] of peers)if(at-t>4500)peers.delete(ip);
+    if(recovering){
+      if(local&&!checkUntil)checkUntil=at+9500;
+      if(!mayPromote||!checkUntil||at<checkUntil)return {ip:leader,term:term,checking:true};
+      recovering=false;
+      if(local===leader)term++;
+    }
     if(local&&leader===local)last=at;
-    else if(local&&at-last>4500&&[local,...peers.keys()].sort()[0]===local){
+    else if(mayPromote&&local&&at-last>4500&&[local,...peers.keys()].sort()[0]===local){
       leader=local;term++;last=at;
     }
     return {ip:leader,term:term};
   }
   function leaderMissing(at){return at-last>4500;}
-  return {observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
+  return {recheck:recheck,checking:()=>!!recovering,observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }
 /* Local rooms run only inside the APK or the laptop's downloaded HTML.
    Synced Android and laptop listeners forward encrypted changes and elect one advertiser. */
@@ -15979,8 +16027,10 @@ function wifiStart(host,ip,key,label){
   var room={wifi:true,label:label,ip:ip}, id=Trystero.selfId, watchdog, last=0;
   var prior=key&&L.conn?.wifi&&L.conn.key===key&&L.conn.label===label?L.conn:null;
   var resumed=!!prior&&prior.mid===S.mid;
-  var election=wifiElection(ip,prior?.term);
+  var election=wifiElection(ip,prior?.term,resumed&&(host||prior.checking));
+  var lastTick=Date.now(),pendingFrames=0,busySince=0,settleUntil=0;
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
+  if(election.checking())host=false;
   var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
   var established=false,lastRepair=0;
   var sent=0, seen=new Map(), forwarded=new Map(), incoming=Promise.resolve(), outgoing=Promise.resolve();
@@ -15992,19 +16042,20 @@ function wifiStart(host,ip,key,label){
   function wire(frame){if(active()&&room.connected)links.broadcast(frame);}
   function record(){
     if(!key||!active())return;
-    var state={wifi:true,mode:NET.mode,ip:room.ip,key:key,label:label,term:election.current().term,
+    var state={wifi:true,mode:NET.mode,checking:election.checking(),ip:room.ip,key:key,label:label,term:election.current().term,
       mid:NET.synced?S.mid:"",peers:links.addresses()};
     var signature=JSON.stringify(state);
     if(signature===lastRecord)return;
     lastRecord=signature;L.conn=state;saveL();
   }
-  function elect(){
+  function elect(mayPromote=false){
     var addr=NET.synced?links.address():"";
-    var result=election.poll(addr,Date.now());
+    var result=election.poll(addr,Date.now(),mayPromote);
     var was=host,old=room.ip;
     if(addr&&result.ip!==addr&&result.ip!==old)links.dial(result.ip,true);
     room.ip=result.ip;
-    if(addr)host=addr===result.ip;
+    if(result.checking)host=false;
+    else if(addr)host=addr===result.ip;
     NET.mode=host?"host":"join";
     if(was!==host||old!==room.ip){
       room.hybridApproval?.close();
@@ -16066,6 +16117,7 @@ function wifiStart(host,ip,key,label){
       }).catch(()=>{});
       return;
     }
+    pendingFrames++;
     incoming=incoming.then(async function(){
       var buf=Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0));
       var clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12),additionalData:context},await secret,buf.slice(12));
@@ -16104,11 +16156,12 @@ function wifiStart(host,ip,key,label){
          p.m.state.previousMid!==S.mid&&p.m.state.mid!==S.previousMid)return;
       onMsg(p.from,p.m);
       record();
-    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ });
+    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ }).finally(function(){pendingFrames--;});
   }
   function linkChanged(){
     if(!active())return;
     if(!room.connected){
+      if(host&&established){election.recheck();elect();}
       room.hybridApproval?.close();
       if(NET.hybrid)stopHybrid();
       NET.reconnecting=NET.synced; NET.awaitingSnapshot=!host;
@@ -16134,7 +16187,7 @@ function wifiStart(host,ip,key,label){
   }
   room.leave=function(){
     room.hybridApproval?.close();
-    clearInterval(watchdog);
+    clearInterval(watchdog);clearTimeout(room.mergeReply);
     if(room.dialog?.open)room.dialog.close("no");
     links.close();
   };
@@ -16142,11 +16195,18 @@ function wifiStart(host,ip,key,label){
   NET.synced=host||resumed;NET.awaitingSnapshot=!host;NET.lastSync=0;NET.reconnecting=false;
   setStatus("wait","Connecting on local Wi-Fi…");
   links.tick(NET.synced);
-  if(!host)links.dial(ip);
+  if(!host&&!election.checking())links.dial(ip);
   if(resumed)for(var peer of prior.peers||[])links.dial(peer);
   record();
   watchdog=setInterval(function(){
     if(!active())return;
+    var tickAt=Date.now();
+    // A slow local event loop is not evidence that the remote host has gone.
+    // Let queued heartbeats catch up before a timed election. Never wait forever.
+    if(tickAt-lastTick>2000)settleUntil=tickAt+4500;
+    var busy=pendingFrames>3||tickAt<settleUntil;
+    busySince=busy?(busySince||tickAt):0;
+    lastTick=tickAt;
     links.tick(NET.synced);
     if(!secret){if(last&&Date.now()-last>50000){stopNet(false);alert("Request expired. Please try again.");}return;}
     if(!NET.synced)return;
@@ -16155,7 +16215,7 @@ function wifiStart(host,ip,key,label){
       heard.delete(pid);delete NET.info[pid];changed=true;
     }
     if(changed)refreshPeers();
-    elect();
+    elect(!busy||tickAt-busySince>=20000);
     var backup=election.backup();
     if(backup&&backup!==links.address()&&backup!==lastDiscoveryHost){
       links.dial(backup,true);
@@ -17737,7 +17797,7 @@ var fUndo=null;
     if(!inFocus()) return;
     if((b=t.closest("[data-ftab]"))){ L.tab=b.dataset.ftab; saveL(); renderAll(); return; }
     if((b=t.closest("[data-fstart]"))){ if(await okToStart()) startRow(L.tab||"tt",b.dataset.fstart); return; }
-    if(t.closest("[data-fstartnew]")){ if(!await okToStart()) return; var sid=L.tab||"tt", nm=(document.getElementById("fNewName").value||"").trim(), r=newRow(sid,nm); S.rows[sid].push(r); if(nm) remember(nm); startRow(sid,r.id); return; }
+    if(t.closest("[data-fstartnew]")){ await quickStart(true); return; }
     if((b=t.closest("[data-fsel]"))){ L.fsel=b.dataset.fsel; if(selectPerson(b.dataset.fsel,L.role)) commit(); else { saveL(); renderAll(); } return; }
     if((b=t.closest("[data-fah]"))){ var who=focusWho(); if(!who) return; var rec=fRec("ah",who), w=b.dataset.fah; rec.c[w]=(rec.c[w]||0)+1; tick(rec); fUndo={id:rec.id,w:w}; commit(); return; }
     if(t.closest("[data-fundo]")){ if(!fUndo) return; var r2=S.ahRows.find(function(x){return x.id===fUndo.id;}); if(r2&&r2.c[fUndo.w]>0){ r2.c[fUndo.w]--; tick(r2); commit(); } fUndo=null; return; }
@@ -18881,7 +18941,7 @@ applyDisplay();
   M.addEventListener("click",function(e){ if(e.target===M||e.target.closest("#howClose")) M.classList.remove("on"); });
 })();
 /* ---------- home, about and clean-up ---------- */
-var APP_VERSION="3.26.1 · Speaking Club Companion";
+var APP_VERSION="3.26.2 · Speaking Club Companion";
 function aboutHTML(){
   var on=!!NET.mode, coord=L.role==="coord";
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+

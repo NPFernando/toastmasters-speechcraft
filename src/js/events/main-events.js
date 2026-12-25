@@ -24,13 +24,34 @@ liveEl.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target.data
 document.addEventListener("change",function(e){ var d=e.target.dataset&&e.target.dataset.edit; if(d==="name"||d==="livename"||d==="tspeaker") remember(e.target.value); });
 
 var view=document.getElementById("view");
-async function quickStart(){
-  var sid=L.tab, q=document.getElementById("qname"), nx=firstQueued(sid);
-  if(!allowLiveAction("quick-timer")||!await okToStart()) return;
-  clearDeviceDraft("qname");
-  if(!q.value.trim()&&nx){ startRow(sid,nx.id); }
-  else { var r=newRow(sid,q.value.trim()); var last=S.rows[sid].reduce(function(peak,row){return Math.max(peak,row.ord||0);},0); r.id="live|"+encodeURIComponent(JSON.stringify([S.mid,sid,last,nkey(r.name)])); remember(r.name); S.rows[sid].push(r); q.value=""; startRow(sid,r.id); }
-  var q2=document.getElementById("qname"); if(q2) q2.focus();
+function quickTurn(sid,name){
+  if(!name)return firstQueued(sid);
+  var match=timerRows(sid).filter(function(r){
+    return (nkey(r.name)===nkey(name)||nkey(baseName(r.name))===nkey(name))&&
+      rowState(r)!=="done"&&!timerAgendaSkipped(sid,r);
+  });
+  if(match.length>1||match.length&&crewByName(baseName(name)).length>1)return null;
+  return match[0];
+}
+async function quickStart(focusMode){
+  var sid=L.tab||"tt",field=focusMode?"fNewName":"qname",q=document.getElementById(field),name=q.value.trim();
+  function quickTarget(){return focusMode&&!name?undefined:quickTurn(sid,name);}
+  var row=quickTarget();
+  if(!allowLiveAction("quick-timer"))return;
+  if(row===null){await showMeetingNotice("Choose a speaker","More than one person or turn matches. Use Start beside the correct entry in the timer list.");return;}
+  if(row&&rowState(row)==="running"){showToastMsg("This timer is already running.");return;}
+  function valid(){return sid===(L.tab||"tt")&&quickTarget()===row&&(!row||rowState(row)==="idle");}
+  if(!await okToStart(valid)||!valid())return;
+  if(!focusMode)clearDeviceDraft("qname");
+  q.value="";
+  if(row)startRow(sid,row.id);
+  else {
+    var r=newRow(sid,name);
+    var last=S.rows[sid].reduce(function(peak,x){return Math.max(peak,x.ord||0);},0);
+    r.id="live|"+encodeURIComponent(JSON.stringify([S.mid,sid,last,nkey(r.name)]));
+    remember(r.name);S.rows[sid].push(r);startRow(sid,r.id);
+  }
+  var q2=document.getElementById(field);if(q2)q2.focus();
 }
 function planSpeakers(){
   var sid=L.tab, q=document.getElementById("qname"), names=q.value.split(/[,;\n]+/).map(function(n){return n.trim();}).filter(Boolean);

@@ -1,0 +1,22 @@
+const {assert,ROOT}=require("./lib");
+const fs=require("fs"),path=require("path"),vm=require("vm");
+module.exports=async()=>{
+  const ctx={wifiAddress:ip=>!!ip};
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT,"src/js/core/wifi-links.js"),"utf8"),ctx);
+  const old="192.168.0.2", current="192.168.0.3", now=Date.now();
+  const election=ctx.wifiElection(old,3,true);
+  assert(election.poll(old,now).checking);
+  election.observe(current,false,4,now+50);
+  election.observe(current,true,2,now+100);
+  assert(election.poll(old,now+5000).checking);
+  election.observe(current,true,4,now+6000);
+  assert.equal(election.poll(old,now+6100).ip,current);
+  assert.equal(election.poll(old,now+10200).ip,current);
+  assert.equal(election.poll(old,now+11000,false).ip,current,"a busy receiver cannot promote from a packet handler");
+  assert.equal(election.poll(old,now+11000,true).ip,old);
+  election.recheck();
+  assert(election.poll(old,now+12000).checking);
+  assert(election.poll(old,now+21000).checking);
+  const alone=election.poll(old,now+22000);
+  assert(!alone.checking&&alone.ip===old&&alone.term===6);
+};

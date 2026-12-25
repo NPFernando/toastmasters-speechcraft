@@ -43,7 +43,7 @@ module.exports=async()=>{
     const sendAll=m=>NET.act.send({...m,host:NET.mode==="host",synced:NET.synced});
     const ctx=n.ctx=vm.createContext({
       crypto:require("node:crypto").webcrypto,btoa,atob,TextEncoder,TextDecoder,
-      setInterval,clearInterval,Trystero:{selfId:"user"+index},PRACTICE:false,packagedPortal:true,
+      setInterval,clearInterval,setTimeout,clearTimeout,Trystero:{selfId:"user"+index},PRACTICE:false,packagedPortal:true,
       wifiDesktop:()=>false,uid:()=>String(index),document:{getElementById:()=>({addEventListener:noop})},
       window:{crypto:require('node:crypto').webcrypto,prompt:radio,addEventListener:(e,f)=>n.handler=f,removeEventListener:()=>n.handler=null},
       NET,S,L:{conn:{wifi:true,mid:S.mid,label,key,term:1}},saveL:noop,stopNet:noop,

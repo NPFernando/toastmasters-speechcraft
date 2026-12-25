@@ -187,24 +187,34 @@ function wifiLinks(initial,server,room,handlers){
 
 /* Epochs choose one advertiser after a partition. The IP tie-break only applies
    to equally recent claims. Losing the network role never resets the agenda. */
-function wifiElection(initial,epoch){
+function wifiElection(initial,epoch,recovering){
+  // A saved host is only a candidate. Allow a full discovery retry before reclaiming.
+  var checkUntil=0;
+  function recheck(){recovering=true;checkUntil=0;}
   var leader=initial,term=epoch||1,last=Date.now(),peers=new Map();
   function observe(ip,claim,number,at){
     if(!wifiAddress(ip)||!Number.isSafeInteger(number)||number<1)return;
     peers.set(ip,at);
+    if(recovering&&claim&&number>=term){recovering=false;leader=ip;term=number;}
     if(claim&&(number>term||(number===term&&ip<leader))){
       leader=ip;term=number;
     }
     if(claim&&ip===leader&&number===term)last=at;
   }
-  function poll(local,at){
+  function poll(local,at,mayPromote=true){
     for(var [ip,t] of peers)if(at-t>4500)peers.delete(ip);
+    if(recovering){
+      if(local&&!checkUntil)checkUntil=at+9500;
+      if(!mayPromote||!checkUntil||at<checkUntil)return {ip:leader,term:term,checking:true};
+      recovering=false;
+      if(local===leader)term++;
+    }
     if(local&&leader===local)last=at;
-    else if(local&&at-last>4500&&[local,...peers.keys()].sort()[0]===local){
+    else if(mayPromote&&local&&at-last>4500&&[local,...peers.keys()].sort()[0]===local){
       leader=local;term++;last=at;
     }
     return {ip:leader,term:term};
   }
   function leaderMissing(at){return at-last>4500;}
-  return {observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
+  return {recheck:recheck,checking:()=>!!recovering,observe:observe,poll:poll,leaderMissing:leaderMissing,backup:()=>Array.from(peers.keys()).filter(ip=>ip!==leader).sort()[0],current:()=>({ip:leader,term:term}),standby:()=>Array.from(peers.keys()).some(x=>x!==leader)};
 }

@@ -183,7 +183,19 @@ function onMsg(pid,m,relayed,lateSnapshot){
   if(changed){ save(); softRender(); crewHint(); wake(); }
   if(first||newMeeting){ refreshPeers(); NET.hello(); }
   W.inviteRole=null;
-  if(closePayload()!==closePayload(remote)) sendTo(pid,{t:"state",state:S});
+  if(closePayload()!==closePayload(remote)){
+    var room=NET.room;
+    if(!room?.wifi||NET.hybrid||relayed)sendTo(pid,{t:"state",state:S});
+    else if(!room.mergeReply){
+      // A burst of simultaneous edits would otherwise trigger a full snapshot
+      // for every sender on every device. Share the latest merged copy once.
+      var mid=S.mid;
+      room.mergeReply=setTimeout(function(){
+        room.mergeReply=null;
+        if(NET.room===room&&NET.synced&&S.mid===mid)NET.act.send(flags({t:"state",state:S}));
+      },NET.mode==="host"?250:850);
+    }
+  }
 }
 /* Retry the initial snapshot separately from transport liveness. */
 setInterval(function(){

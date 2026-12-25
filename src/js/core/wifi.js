@@ -27,8 +27,10 @@ function wifiStart(host,ip,key,label){
   var room={wifi:true,label:label,ip:ip}, id=Trystero.selfId, watchdog, last=0;
   var prior=key&&L.conn?.wifi&&L.conn.key===key&&L.conn.label===label?L.conn:null;
   var resumed=!!prior&&prior.mid===S.mid;
-  var election=wifiElection(ip,prior?.term);
+  var election=wifiElection(ip,prior?.term,resumed&&(host||prior.checking));
+  var lastTick=Date.now(),pendingFrames=0,busySince=0,settleUntil=0;
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
+  if(election.checking())host=false;
   var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
   var established=false,lastRepair=0;
   var sent=0, seen=new Map(), forwarded=new Map(), incoming=Promise.resolve(), outgoing=Promise.resolve();
@@ -40,19 +42,20 @@ function wifiStart(host,ip,key,label){
   function wire(frame){if(active()&&room.connected)links.broadcast(frame);}
   function record(){
     if(!key||!active())return;
-    var state={wifi:true,mode:NET.mode,ip:room.ip,key:key,label:label,term:election.current().term,
+    var state={wifi:true,mode:NET.mode,checking:election.checking(),ip:room.ip,key:key,label:label,term:election.current().term,
       mid:NET.synced?S.mid:"",peers:links.addresses()};
     var signature=JSON.stringify(state);
     if(signature===lastRecord)return;
     lastRecord=signature;L.conn=state;saveL();
   }
-  function elect(){
+  function elect(mayPromote=false){
     var addr=NET.synced?links.address():"";
-    var result=election.poll(addr,Date.now());
+    var result=election.poll(addr,Date.now(),mayPromote);
     var was=host,old=room.ip;
     if(addr&&result.ip!==addr&&result.ip!==old)links.dial(result.ip,true);
     room.ip=result.ip;
-    if(addr)host=addr===result.ip;
+    if(result.checking)host=false;
+    else if(addr)host=addr===result.ip;
     NET.mode=host?"host":"join";
     if(was!==host||old!==room.ip){
       room.hybridApproval?.close();
@@ -114,6 +117,7 @@ function wifiStart(host,ip,key,label){
       }).catch(()=>{});
       return;
     }
+    pendingFrames++;
     incoming=incoming.then(async function(){
       var buf=Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0));
       var clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12),additionalData:context},await secret,buf.slice(12));
@@ -152,11 +156,12 @@ function wifiStart(host,ip,key,label){
          p.m.state.previousMid!==S.mid&&p.m.state.mid!==S.previousMid)return;
       onMsg(p.from,p.m);
       record();
-    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ });
+    }).catch(function(){ /* Discard malformed or unauthenticated packets. */ }).finally(function(){pendingFrames--;});
   }
   function linkChanged(){
     if(!active())return;
     if(!room.connected){
+      if(host&&established){election.recheck();elect();}
       room.hybridApproval?.close();
       if(NET.hybrid)stopHybrid();
       NET.reconnecting=NET.synced; NET.awaitingSnapshot=!host;
@@ -182,7 +187,7 @@ function wifiStart(host,ip,key,label){
   }
   room.leave=function(){
     room.hybridApproval?.close();
-    clearInterval(watchdog);
+    clearInterval(watchdog);clearTimeout(room.mergeReply);
     if(room.dialog?.open)room.dialog.close("no");
     links.close();
   };
@@ -190,11 +195,18 @@ function wifiStart(host,ip,key,label){
   NET.synced=host||resumed;NET.awaitingSnapshot=!host;NET.lastSync=0;NET.reconnecting=false;
   setStatus("wait","Connecting on local Wi-Fi…");
   links.tick(NET.synced);
-  if(!host)links.dial(ip);
+  if(!host&&!election.checking())links.dial(ip);
   if(resumed)for(var peer of prior.peers||[])links.dial(peer);
   record();
   watchdog=setInterval(function(){
     if(!active())return;
+    var tickAt=Date.now();
+    // A slow local event loop is not evidence that the remote host has gone.
+    // Let queued heartbeats catch up before a timed election. Never wait forever.
+    if(tickAt-lastTick>2000)settleUntil=tickAt+4500;
+    var busy=pendingFrames>3||tickAt<settleUntil;
+    busySince=busy?(busySince||tickAt):0;
+    lastTick=tickAt;
     links.tick(NET.synced);
     if(!secret){if(last&&Date.now()-last>50000){stopNet(false);alert("Request expired. Please try again.");}return;}
     if(!NET.synced)return;
@@ -203,7 +215,7 @@ function wifiStart(host,ip,key,label){
       heard.delete(pid);delete NET.info[pid];changed=true;
     }
     if(changed)refreshPeers();
-    elect();
+    elect(!busy||tickAt-busySince>=20000);
     var backup=election.backup();
     if(backup&&backup!==links.address()&&backup!==lastDiscoveryHost){
       links.dial(backup,true);

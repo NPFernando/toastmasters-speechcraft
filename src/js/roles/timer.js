@@ -10,6 +10,11 @@ function limitsHTML(s){
 }
 function startLabel(sid){
   var q=document.getElementById("qname"), typed=q&&q.value.trim(), nx=firstQueued(sid);
+  if(typed){
+    var turn=quickTurn(sid,typed);
+    if(turn===null)return "Choose a turn";
+    if(turn)return rowState(turn)==="running"?"Already running":"▶ Start scheduled turn";
+  }
   if(!typed&&nx) return "▶ Start next: "+esc(displayName(nx,S.rows[sid].indexOf(nx)));
   return "▶ Start speaker";
 }
