@@ -6,4 +6,4 @@ The timer-only screen follows the first running timer, including pauses and timi
 
 Choose **Exit timer view** to see the exit warning. Stop screen sharing or disconnect the external display before choosing **Return to meeting**. Choose **Stay private** to keep displaying the clock.
 
-This is a local display choice. It does not anonymise stored or synchronised data. Other devices keep their own views. A reload or app restart ends this mode. Share only the intended app window and silence device notifications separately.
+This is a local display choice. It does not anonymise stored or synchronised data. Other devices keep their own views. With device storage available, reloading or reopening the app restores timer-only mode before meeting details appear. This also affects new tabs in the same browser profile. Other open tabs keep their own view. If Android opens another workspace, the clock follows that workspace. Exit after you stop sharing and reopen the intended meeting. If a storage warning appears, stop sharing before restarting. Clearing site data removes this protection. Share only the intended app window and silence device notifications separately.

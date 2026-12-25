@@ -37,6 +37,7 @@ if(!openMeetingInvite()){
     if(!L.setup||L.conn.mode==="join") openWelcome("connect");
   } else if(!L.setup) openWelcome("connect");
 }
+recoverPrivateTimer();
 window.addEventListener("hashchange",openMeetingInvite);
 window.addEventListener("pagehide",sayBye);
 window.addEventListener("beforeunload",sayBye);

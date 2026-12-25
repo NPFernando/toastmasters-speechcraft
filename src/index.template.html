@@ -25,6 +25,15 @@
 <meta name="apple-mobile-web-app-title" content="Speaking Club Companion">
 </head>
 <body>
+<script>
+// Run before any meeting markup can be painted, including during a slow offline start.
+(function(){
+  var key="speechcraft.privateTimer.v1", shield=false;
+  try{shield=localStorage.getItem(key)==="on";}catch(e){shield=true;}
+  try{shield=shield||sessionStorage.getItem(key)==="on";}catch(e){}
+  if(shield) document.body.classList.add("privateTimer");
+})();
+</script>
 <div class="wrap" id="app">
   <div id="practiceBar" role="status"></div>
   <header class="top">

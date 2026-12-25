@@ -15,14 +15,33 @@ function privateTimerHTML(){
   return '<div class="pj-lbl">Timer only · Privacy on</div>'+
     '<div class="pj-main '+(sg||"sn")+'"><div class="pj-clock">'+fmt(sec)+'</div>'+
     '<div class="pj-sig">'+esc(label)+'</div></div>'+
+    (!privateTimerSaved?'<p role="alert">Privacy is on for this screen. Storage is unavailable. Stop sharing before restarting.</p>':'')+
     (projLeaving?'<p role="alert">Stop sharing first. The meeting screen can show names and club details.</p>'+
     '<div class="pj-ctl"><button class="btn" data-pjstay>Stay private</button><button class="btn" data-pjreturn>Return to meeting</button></div>':
     '<div class="pj-ctl"><button class="btn" data-pjfull>Full screen</button><button class="btn" data-pjclose>Exit timer view</button></div>');
 }
-var projLeaving=false;
+var projLeaving=false, privateTimerSaved=true;
+function rememberPrivateTimer(active){
+  var key="speechcraft.privateTimer.v1";
+  function writePrivacyFlag(storage){
+    if(active) storage.setItem(key,"on");
+    else storage.removeItem(key);
+    return storage.getItem(key)===(active?"on":null);
+  }
+  try{writePrivacyFlag(sessionStorage);}catch(e){}
+  try{privateTimerSaved=writePrivacyFlag(localStorage);}catch(e){privateTimerSaved=false;}
+}
+function recoverPrivateTimer(){
+  if(!document.body.classList.contains("privateTimer")) return;
+  rememberPrivateTimer(true);
+  projLeaving=false;
+  document.getElementById("proj").classList.add("on");
+  renderProj();
+}
 function openPrivateTimer(){
   projLeaving=false;
   document.body.classList.add("privateTimer");
+  rememberPrivateTimer(true);
   openProj();
 }
 function projHTML(){
@@ -70,6 +89,7 @@ function closeProj(){
   el.replaceChildren(); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
 document.getElementById("proj").addEventListener("click",function(e){
   if(e.target.closest("[data-pjreturn]")){
+    rememberPrivateTimer(false);
     document.body.classList.remove("privateTimer");
     closeProj();
   }else if(e.target.closest("[data-pjclose],[data-pjstay]")) closeProj();
