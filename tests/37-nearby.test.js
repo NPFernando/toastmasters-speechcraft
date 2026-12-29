@@ -67,7 +67,13 @@ module.exports = async browser => {
   // A cancelled Android Back must never approve a destructive action.
   const backEvent=async type=>timer.evaluate(t=>window.dispatchEvent(new Event(t)),type);
   await backEvent("portal-back-ready");
+  // A redraw must not replace unchanged connection text between press and release.
+  const connectionText=await timer.evaluateHandle(()=>document.getElementById("connTxt").firstChild);
+  await timer.click("[data-nav=now]");
+  await timer.click("[data-nav=role]");
+  T.assert.ok(await timer.evaluate(node=>node===document.getElementById("connTxt").firstChild,connectionText),"stable connection target");
   await timer.click("#connBtn");
+  await timer.waitForSelector("#connModal.on");
   await timer.click("#leaveBtn");
   await timer.waitForSelector("dialog.decision[open]");
   T.assert.equal(await timer.evaluate(()=>window.backLayer),"1");

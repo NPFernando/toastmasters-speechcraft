@@ -251,7 +251,9 @@ function syncStatusLabel(){
 function renderConnBtn(){
   var b=document.getElementById("connBtn"), tx=document.getElementById("connTxt");
   b.className="conn"+(NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
-  tx.textContent=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
+  var label=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
+  // Replacing text during a press can interrupt the connection button tap.
+  if(tx.textContent!==label)tx.textContent=label;
   b.title=NET.lastSync?"Last meeting data received at "+new Date(NET.lastSync).toLocaleTimeString():syncStatusLabel();
 }
 function reconnectAdvice(){
