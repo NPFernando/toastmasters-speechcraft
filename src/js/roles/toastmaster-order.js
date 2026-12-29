@@ -96,7 +96,7 @@ function reorderLiveItem(id,targetId,after){
   return true;
 }
 function runMoveEnd(id){
-  var last=liveEditableItems(runItems()).at(-1);
+  var items=liveEditableItems(runItems()),last=items[items.length-1];
   if(last) reorderLiveItem(id,last.id,true);
 }
 function runToggleSkip(id){

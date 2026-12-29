@@ -4,6 +4,9 @@ module.exports=async browser=>{
  p.setDefaultTimeout(4500);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(()=>{
+   // Simulate an older WebView without newer JS helpers or requestClose.
+   Object.hasOwn=undefined;Array.prototype.at=undefined;
+   HTMLDialogElement.prototype.requestClose=undefined;
    window.prompt=(op,v)=>{if(op==="portal:back-state")window.layer=v;return "";};
    Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>{throw Error("denied");}}});
  });
@@ -19,15 +22,24 @@ module.exports=async browser=>{
  await p.click("#wSolo");await p.fill("#wName","Test Timer");await back();
  await p.click("#wSolo");assert.equal(await p.inputValue("#wName"),"Test Timer");
  await T.pickWho(p,null,["timer"]);await layer("0");
- await p.click("#tourStart");await back();await layer("0");
+ await p.click("#tourStart");await emit("portal-back-start");await emit("portal-back-progress");
+ assert(await p.isVisible("#meetingTour .backHint"));await emit("portal-back-cancel");
+ assert(!await p.isVisible(".backHint"));assert(await p.isVisible("#meetingTour"));
+ await back();await layer("0");
  assert(!await p.isVisible("#meetingTour"));
  const nav=id=>p.click('[data-nav="'+id+'"]');
- await nav("now");await nav("agenda");await nav("report");await back();
- assert(await p.isVisible('[data-nav=agenda][aria-current]'));await back();
+ await nav("now");await nav("agenda");
+ await emit("portal-back-start");assert.equal(await p.innerText(".backHint"),"Back to Now");
+ await emit("portal-back-cancel");assert(await p.isVisible('[data-nav=agenda][aria-current]'));
+ await emit("portal-back-start");await nav("report");await emit("portal-back-commit");
+ assert(await p.isVisible("#reportWrap.on"),"Never close a different layer mid-swipe");await back();
+ assert(await p.isVisible('[data-nav=agenda][aria-current]'));await emit("portal-back-start");await emit("portal-back-commit");
  assert(await p.isVisible('[data-nav=now][aria-current]'));await back();await layer("0");
  await nav("more");await back();await layer("0");
  await p.click("[data-tab=ps]");await p.fill('#view input[placeholder^="Speaker name"]',"Test Speaker");await p.click("#qstart");
- await nav("more");await p.click("#privateTimerBtn");await back();
+ await nav("more");await p.click("#privateTimerBtn");
+ await emit("portal-back-start");assert(!await p.isVisible(".backHint"));await emit("portal-back-cancel");
+ assert(!await p.isVisible("[data-pjstay]"));await back();
  assert(await p.isVisible("[data-pjstay]"));await back();
  assert(!await p.isVisible("#view"));assert(!await p.isVisible("[data-pjreturn]"));
  await back();await p.click("[data-pjreturn]");await layer("0");

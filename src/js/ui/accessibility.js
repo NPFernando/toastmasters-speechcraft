@@ -77,9 +77,9 @@ function autoLabel(root){
     if(e.key!=="Tab") return;
     var list=items(active), current=document.activeElement;
     if(!list.length){ e.preventDefault(); focus(active); return; }
-    if(!list.includes(current)||(e.shiftKey&&current===list[0])||(!e.shiftKey&&current===list.at(-1))){
+    if(!list.includes(current)||(e.shiftKey&&current===list[0])||(!e.shiftKey&&current===list[list.length-1])){
       e.preventDefault();
-      focus(e.shiftKey?list.at(-1):list[0]);
+      focus(e.shiftKey?list[list.length-1]:list[0]);
     }
   },true);
 })();

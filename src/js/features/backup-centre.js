@@ -117,7 +117,7 @@ const meetingFiles=(function(){
       failed:["Save failed","Could not confirm the written file. Keep the original meeting and try another location."],
       requested:["Download requested","Choose the downloaded JSON file to verify its contents before relying on it."]
     };
-    if(!Object.hasOwn(messages,status))return;
+    if(!Object.prototype.hasOwnProperty.call(messages,status))return;
     const [title,text]=messages[status];setSaved(title);
     const d=notify(title,text);
     if(status==="requested"||status==="verified"){

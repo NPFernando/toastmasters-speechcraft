@@ -33,7 +33,7 @@ function trackChanges(){
 function applyVersion(s,k,h){
   var field=k.slice(k.indexOf(".")+1), v=JSON.parse(h.value);
   if(k.startsWith("role.")){
-    if(Object.hasOwn(s.people,field)) {s.people[field]=v||"";s.peopleU[field]=h.time;}
+    if(Object.prototype.hasOwnProperty.call(s.people,field)) {s.people[field]=v||"";s.peopleU[field]=h.time;}
     return;
   }
   var ag=s.agenda;
@@ -53,7 +53,7 @@ function cleanVersions(raw){
   for(var [k,list] of Object.entries(raw||{})){
     if(!validEditKey(k)||!Array.isArray(list))continue;
     var ok=list.filter(h=>{
-      if(!h||typeof h.id!=="string"||typeof h.by!=="string"||!Number.isSafeInteger(h.time)||!h.seen||!Object.hasOwn(h.seen,h.author))return false;
+      if(!h||typeof h.id!=="string"||typeof h.by!=="string"||!Number.isSafeInteger(h.time)||!h.seen||!Object.prototype.hasOwnProperty.call(h.seen,h.author))return false;
       if(!Object.keys(h.seen).every(d=>/^d[\w-]+$/.test(d)&&Number.isSafeInteger(h.seen[d])&&h.seen[d]>0))return false;
       try{
         if(h.value===null)return true;
@@ -73,7 +73,7 @@ function mergeVersions(a,b){
     var heads=all.filter(h=>!all.some(g=>g!==h&&g.seen[h.author]>=h.seen[h.author]&&
       Object.keys(h.seen).every(d=>g.seen[d]>=h.seen[d])&&Object.keys(g.seen).some(d=>g.seen[d]>(h.seen[d]||0))));
     heads.sort((x,y)=>x.time-y.time||(x.id<y.id?-1:1));
-    var best=heads.at(-1);
+    var best=heads[heads.length-1];
     if((!left.length||!right.length)&&editTime(a,k)>best.time){delete a.versions[k];continue;}
     a.versions[k]=heads;
     applyVersion(a,k,best);

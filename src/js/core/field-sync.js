@@ -52,7 +52,7 @@ function mergeRoleEdit(a,b){
     if(key.startsWith("chk|")){
       field=key.slice(4); target=result.chk||(result.chk={}); source=b.chk||{};
     }
-    if(Object.hasOwn(source,field)) target[field]=clone(source[field]); else delete target[field];
+    if(Object.prototype.hasOwnProperty.call(source,field)) target[field]=clone(source[field]); else delete target[field];
   });
   result.u=Math.max(a.u||0,b.u||0);
   return result;

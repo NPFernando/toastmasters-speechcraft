@@ -26,7 +26,7 @@ function setDeviceDraft(key,value){
 function clearDeviceDraft(){
   Array.from(arguments).forEach(function(id){
     var key=deviceDraftKey(id);
-    if(Object.hasOwn(deviceDraftValues(),key)) setDeviceDraft(key,null);
+    if(Object.prototype.hasOwnProperty.call(deviceDraftValues(),key)) setDeviceDraft(key,null);
   });
 }
 // Unsubmitted role assignments stay local. They never enter the shared agenda
@@ -47,7 +47,7 @@ function restoreDeviceForms(){
   }
   (DEVICE_DRAFT_FIELDS[L.role]||[]).forEach(function(id){
     var key=deviceDraftKey(id), input=document.querySelector("#view #"+id);
-    if(input&&document.activeElement!==input&&Object.hasOwn(values,key)){
+    if(input&&document.activeElement!==input&&Object.prototype.hasOwnProperty.call(values,key)){
       if(values[key]===null){
         input.value=input.tagName==="SELECT"?(input.options[0]||{}).value||"":input.defaultValue;
       } else input.value=values[key];

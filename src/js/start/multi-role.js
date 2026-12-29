@@ -42,7 +42,7 @@ function switchRole(id){
 function dropRole(id){ if(dutyActive(id))return; L.roles=baseRoles(); if(L.roles.length<2) return; saveRoleChoices([id],false); L.roles=L.roles.filter(function(r){return r!==id;}); if(L.role===id) L.role=L.roles[0]; saveL(); NET.hello(); renderAll(); }
 /* Stored evaluator pairs can outlive the speaker's place on the agenda. */
 function agendaPreparedSpeakers(){
-  return Object.hasOwn(S.agenda.assign,"speakers")?asList("speakers"):preparedSpeakers();
+  return Object.prototype.hasOwnProperty.call(S.agenda.assign,"speakers")?asList("speakers"):preparedSpeakers();
 }
 function activeEvaluatorPairs(kind){
   var names=(kind==="ps"?agendaPreparedSpeakers():ttSpeakers()).map(nkey);

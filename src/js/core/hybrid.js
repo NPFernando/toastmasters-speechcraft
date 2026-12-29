@@ -117,7 +117,7 @@ function hybridMessage(pid,m){
     if(!m.host||h||!NET.synced||m.mid!==S.mid||typeof m.from!=="string"||
        !NET.info[pid]?.host||m.from===Trystero.selfId||m.from===pid||
        !["who","ping","bye","saved-copy","timer-clock-request","timer-clock-response"].includes(m.packet?.t))return true;
-    if(!Object.hasOwn(NET.info,m.from)||viaHost.has(m.from)){
+    if(!Object.prototype.hasOwnProperty.call(NET.info,m.from)||viaHost.has(m.from)){
       viaHost.set(m.from,pid);
       onMsg(m.from,{...m.packet,state:null,host:false},true);
       if(m.packet.t==="bye")viaHost.delete(m.from);

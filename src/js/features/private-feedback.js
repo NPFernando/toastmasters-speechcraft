@@ -64,7 +64,7 @@ function meetingEvalDrafts(){
   if(!L.evDraftsByMeeting[S.mid]){
     var legacy={};
     S.evals.forEach(function(entry){
-      if(L.evDrafts&&Object.hasOwn(L.evDrafts,entry.id)) legacy[entry.id]=L.evDrafts[entry.id];
+      if(L.evDrafts&&Object.prototype.hasOwnProperty.call(L.evDrafts,entry.id)) legacy[entry.id]=L.evDrafts[entry.id];
     });
     L.evDraftsByMeeting[S.mid]=legacy;
     if(L.evDrafts){
@@ -237,11 +237,11 @@ function syncPrivateDrafts(){
         var draft=wordDraft();
         if(r.key==="word"){
           Object.keys(WORD_FIELDS).forEach(function(id){
-            if(!hasDraftPatch(person,"word|"+id,r.u)&&Object.hasOwn(value.fields||{},id)) draft[id]=value.fields[id];
+            if(!hasDraftPatch(person,"word|"+id,r.u)&&Object.prototype.hasOwnProperty.call(value.fields||{},id)) draft[id]=value.fields[id];
           });
         } else {
           var wordField=r.key.slice(5);
-          if(Object.hasOwn(WORD_FIELDS,wordField)){
+          if(Object.prototype.hasOwnProperty.call(WORD_FIELDS,wordField)){
             if(value.text===null) delete draft[wordField]; else draft[wordField]=value.text;
           }
         }
@@ -300,7 +300,7 @@ function applyEvaluationDraft(person,record,value){
     return;
   }
   ["submitted","submittedAt","sentKx","by","changed"].forEach(function(key){
-    if(Object.hasOwn(value,key)) draft[key]=value[key];
+    if(Object.prototype.hasOwnProperty.call(value,key)) draft[key]=value[key];
   });
   EVAL_DRAFT_FIELDS.forEach(function(key){
     if(!hasDraftPatch(person,id+suffix+key,record.u)) setEvaluationField(draft,key,evaluationField(value,key));
