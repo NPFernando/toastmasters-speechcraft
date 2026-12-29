@@ -44,10 +44,28 @@ for marker in ("%%QRREADER%%","%%CSS%%", "%%JS%%", "%%LOGO_TM%%", "%%LOGO_CO%%",
 dupes = [n for n, c in __import__("collections").Counter(re.findall(r"^\s*function\s+([A-Za-z_$][\w$]*)\s*\(", js, re.M)).items() if c > 1]
 if dupes: sys.exit("duplicate function names across src/js: %s" % dupes)
 out = os.path.join(root, "index.html")
+# Hash published LF bytes, including on Windows checkouts.
+import hashlib, json
+from pathlib import Path
+def sha(data): return hashlib.sha256(data).hexdigest()
+files = {"index.html": sha(html.encode())}
+for name in ("manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"):
+    data = (Path(root)/name).read_bytes()
+    files[name] = sha(data.replace(b"\r\n", b"\n") if name.endswith(".webmanifest") else data)
+release = dict(version=re.search(r'var APP_VERSION="([^"]+)"',js)[1],revision=sha(json.dumps(files).encode())[:20],files=files)
+worker = Path(root)/"sw.js"
+before = worker.read_text(encoding="utf8")
+header = "const RELEASE = "+json.dumps(release,ensure_ascii=False,separators=(",",":"))+";"
+after = re.sub(r"^const RELEASE = .*;$",lambda _:header,before,flags=re.M)
+if header not in after: sys.exit("Missing worker manifest")
+if "--check" in sys.argv:
+    if after != before: sys.exit("Run python src/build.py to update sw.js")
+else:
+    worker.write_bytes(after.encode())
 if "--check" in sys.argv:
     cur = open(out, encoding="utf-8").read() if os.path.exists(out) else ""
     if cur != html:
         print("index.html is out of date: run  python3 src/build.py"); sys.exit(1)
     print("index.html is up to date"); sys.exit(0)
-open(out, "w", encoding="utf-8").write(html)
+Path(out).write_bytes(html.encode())
 print("built index.html (%d KB)" % (len(html.encode("utf-8")) // 1024))

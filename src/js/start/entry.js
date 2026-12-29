@@ -72,6 +72,12 @@ function showEntryMenu(trigger){
   var d=welcomeDialog("Menu",'<h3>Appearance</h3><div class="seg" role="group" aria-label="Appearance">'+
     ["auto","light","dark"].map(key=>'<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>').join("")+'</div>'+
     textOptionsHTML()+'<div class="dialogActions"><button id="guideMenu" class="btn">Quick guide</button><button class="btn" id="entryPrivacy">Privacy &amp; backups</button><button class="btn" id="wReport">Report a problem</button><a href="'+REPO_URL+'" target="_blank" rel="noopener">Source code</a><a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues</a></div>',trigger);
+  if(offlineWeb()){
+    var offline=document.createElement("button");
+    offline.className="btn";offline.textContent="Offline readiness";
+    offline.onclick=()=>{d.close();showOfflineCheck(trigger);};
+    d.querySelector(".dialogActions").appendChild(offline);
+  }
   var manual=document.getElementById("manualConnection");
   if(manual&&!document.getElementById("joinPanel").hidden){
     var help=document.createElement("button");help.className="btn";help.textContent="Trouble joining on Wi-Fi?";
