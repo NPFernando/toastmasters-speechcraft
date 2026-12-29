@@ -35,6 +35,8 @@
 })();
 </script>
 <div class="wrap" id="app">
+  <button class="sectionJump" id="jumpView" aria-controls="view">Skip to current section</button>
+  <button class="sectionJump" id="jumpTimer" aria-controls="live" hidden>Skip to live timer</button>
   <div id="practiceBar" role="status"></div>
   <header class="top">
     <div class="brand">
@@ -109,7 +111,7 @@
   <nav class="roles" id="roles"></nav>
   <div id="floorIncoming"></div>
   <div id="agendaLine" class="agline"></div>
-  <div id="live"></div>
+  <div id="live" role="region" aria-label="Live timing" tabindex="-1"></div>
   <div id="timerHandoff"></div>
   <div id="nowStrip"></div>
   <div id="timerDemoDisplay" role="status"></div>
@@ -120,7 +122,7 @@
     <button class="linkbtn" id="tourSkip" aria-label="Skip meeting tour">Skip</button>
   </aside>
   <section id="roleTasks" aria-label="Role shortcuts"></section>
-  <main id="view"></main>
+  <main id="view" tabindex="-1" aria-label="My role"></main>
   <div id="voteBar" class="votebar"></div>
   <div id="finSheet"></div>
   <div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>

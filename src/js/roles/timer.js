@@ -29,11 +29,11 @@ function timeStats(sids,t){
 function statsText(ts,label){ if(!ts.n) return ""; var s="Speaking time "+fmtLong(ts.speak); if(ts.span!=null) s+=" · "+label+" "+clock(ts.from)+" – "+clock(ts.to)+" ("+fmtLong(ts.span)+")"; return s; }
 function timerHTML(){
   var s=sessionOf(L.tab)||SESSIONS[0], rows=timerRows(s.id), t=now();
-  var h='<nav class="tabs">'+SESSIONS.map(function(x){ var rs=timerRows(x.id), run=rs.some(function(r){return rowState(r)==="running";});
-      return '<button class="tab'+(x.id===s.id?' active':'')+'" data-tab="'+x.id+'">'+x.name+'<span class="cnt">('+rs.length+')</span>'+(run?'<span class="dot"></span>':'')+'</button>'; }).join("")+'</nav>';
+  var h='<nav class="tabs" aria-label="Timing categories">'+SESSIONS.map(function(x){ var rs=timerRows(x.id), run=rs.some(function(r){return rowState(r)==="running";});
+      return '<button class="tab'+(x.id===s.id?' active':'')+'" data-tab="'+x.id+'" aria-pressed="'+(x.id===s.id)+'">'+x.name+'<span class="cnt">('+rs.length+')</span>'+(run?'<span class="dot"></span>':'')+'</button>'; }).join("")+'</nav>';
   h+=timerDemoControls(s.id);
   h+='<section class="card panel">'+limitsHTML(s)+
-    '<div class="quick"><input class="t" id="qname" list="roster" autocomplete="off" placeholder="Speaker name (optional, you can add it later)">'+
+    '<div class="quick"><input class="t" id="qname" aria-label="Speaker name (optional)" list="roster" autocomplete="off" placeholder="Speaker name (optional, you can add it later)">'+
     '<button class="btn go" id="qstart">'+startLabel(s.id)+'</button>'+
     '<button class="btn" id="qplan" title="Add speakers now and start them later. Separate several names with commas.">+ Add to list</button>'+
     '<button class="btn" id="qadd" title="Forgot to time someone? Add them and type their time">✎ Add time manually</button></div>';
@@ -61,13 +61,15 @@ function timerHTML(){
 var lastSig={};
 function renderLive(){
   var el=document.getElementById("live");
-  if(myRoles().indexOf("timer")<0){ el.classList.remove("on"); el.innerHTML=""; return; }
+  var hasTimer=myRoles().includes("timer");
+  document.getElementById("jumpTimer").hidden=!hasTimer||!runningList().length;
+  if(!hasTimer){ el.classList.remove("on"); el.innerHTML=""; return; }
   var t=now(), h="", focusedId=null, a=document.activeElement;
   if(a&&a.dataset&&a.dataset.edit==="livename"){ focusedId=a.closest(".liveitem").dataset.id; }
   runningList().forEach(function(x){
     var sec=timerElapsed(x.sid,x.r,t), sg=signal(x.sid,sec,x.r);
-    h+='<div class="liveitem '+sg+'" data-sid="'+x.sid+'" data-id="'+x.r.id+'"><div class="clock" data-live="clock">'+fmt(sec)+'</div>'+
-      '<div class="who"><input class="livename" data-edit="livename" list="roster" autocomplete="off" value="'+esc(x.r.name)+'" placeholder="Speaker '+(x.i+1)+' – type name"><span>'+x.s.name+' · <span data-live="next">'+nextSignalText(x.sid,sec,x.r)+'</span></span></div>'+
+    h+='<div role="group" aria-label="'+esc(x.s.name)+' · Speaker '+(x.i+1)+'" class="liveitem '+sg+'" data-sid="'+x.sid+'" data-id="'+x.r.id+'"><div class="clock" data-live="clock" role="timer" aria-label="Elapsed time" aria-live="off">'+fmt(sec)+'</div>'+
+      '<div class="who"><input class="livename" aria-label="Speaker name" data-edit="livename" list="roster" autocomplete="off" value="'+esc(x.r.name)+'" placeholder="Speaker '+(x.i+1)+' – type name"><span>'+x.s.name+' · <span data-live="next">'+nextSignalText(x.sid,sec,x.r)+'</span></span></div>'+
       '<span class="sigbanner" data-live="banner">'+bannerText(x.sid,sg)+'</span><span class="pill '+(sg||"sn")+'" data-live="pill" role="status" aria-atomic="true">'+sigLabel(sg,x.r)+'</span>'+
       '<button class="btn" data-act="livepause" title="'+(x.r.paused?'Carry on timing':'Stop the clock for a moment, e.g. a microphone or Zoom problem')+'">'+(x.r.paused?'▶ Resume':'⏸ Pause')+'</button><button class="btn stop" data-act="livestop">'+(ownSpeech(x.r)?"Finish my speech":'■ Stop')+'</button></div>';
   });

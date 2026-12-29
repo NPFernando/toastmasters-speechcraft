@@ -1116,6 +1116,45 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
   #meetingTour select{width:100%;max-width:100%;min-height:44px}
 }
 @media print{#tourOffer,#meetingTour,#tourReplay{display:none!important}}
+/* Keep jumps first in reading order without taking space from the meeting. */
+.sectionJump{position:fixed;left:8px;top:8px;max-width:calc(100vw - 16px);z-index:150;
+  transform:translateY(calc(-100% - 20px));min-height:48px;padding:10px 16px;
+  font:inherit;font-weight:700;background:var(--brand);color:var(--brand-ink);
+  border:2px solid var(--card);border-radius:12px}
+.sectionJump:focus{transform:none}
+@media print{.sectionJump{display:none}}
+@media screen {
+  #app :is(button,summary,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range])),
+  #wbox #wCode,dialog.mcDialog :is(button,select){min-height:44px}
+  #app :is(button,select),dialog.mcDialog button{min-width:min(44px,100%)}
+  #bnav button{min-width:0}
+  #app :is(button,select,summary,textarea,input,a):focus-visible,
+  dialog.mcDialog :is(button,select,input,a):focus-visible{
+    outline:3px solid var(--mar);outline-offset:2px;box-shadow:0 0 0 2px var(--card)}
+  #view:focus-visible,#live:focus-visible{outline:3px solid var(--mar);outline-offset:2px}
+  #view,#live{scroll-margin-block-start:10px}
+  html.big #app :is(.taskLink,.liveitem .who span,.tab,.mi small,.tourLabel){font-size:.86rem}
+  html.big #app :is(.tab,.taskLink,.mi){white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+  html.big #app .livename{font-size:1rem;max-width:100%}
+  html.big #wbox #wCode{font-size:1rem!important}
+  html.big #app .liveitem .who{min-width:min(100%,200px)}
+}
+@media screen and (max-width:640px) {
+  html{scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  #bnav button{font-size:clamp(12px,3.2vw,14px)}
+  html.big #bnav button{font-size:min(.8rem,4.65vw);letter-spacing:-.015em}
+  html.big #bnav{gap:1px}
+  html.big #app .tabs{flex-wrap:wrap}
+  html.big #app .tab{flex:1 1 122px}
+  html.big #app .liveitem .who{flex-basis:100%}
+  html.big #app .liveitem{position:static}
+}
+@media screen and (min-width:540px) and (max-width:1099px) and (max-height:480px){
+  html.big #bnav button{font-size:min(.8rem,16px)}
+}
+@media screen and (max-height:540px),screen and (max-width:640px){
+  html.big #live,html.big #nowStrip{position:static}
+}
 .logo.co[hidden],img[src=""]{display:none!important}
 .clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
 .clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}
@@ -1145,6 +1184,8 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
 })();
 </script>
 <div class="wrap" id="app">
+  <button class="sectionJump" id="jumpView" aria-controls="view">Skip to current section</button>
+  <button class="sectionJump" id="jumpTimer" aria-controls="live" hidden>Skip to live timer</button>
   <div id="practiceBar" role="status"></div>
   <header class="top">
     <div class="brand">
@@ -1219,7 +1260,7 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
   <nav class="roles" id="roles"></nav>
   <div id="floorIncoming"></div>
   <div id="agendaLine" class="agline"></div>
-  <div id="live"></div>
+  <div id="live" role="region" aria-label="Live timing" tabindex="-1"></div>
   <div id="timerHandoff"></div>
   <div id="nowStrip"></div>
   <div id="timerDemoDisplay" role="status"></div>
@@ -1230,7 +1271,7 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
     <button class="linkbtn" id="tourSkip" aria-label="Skip meeting tour">Skip</button>
   </aside>
   <section id="roleTasks" aria-label="Role shortcuts"></section>
-  <main id="view"></main>
+  <main id="view" tabindex="-1" aria-label="My role"></main>
   <div id="voteBar" class="votebar"></div>
   <div id="finSheet"></div>
   <div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
@@ -12798,11 +12839,11 @@ function timeStats(sids,t){
 function statsText(ts,label){ if(!ts.n) return ""; var s="Speaking time "+fmtLong(ts.speak); if(ts.span!=null) s+=" · "+label+" "+clock(ts.from)+" – "+clock(ts.to)+" ("+fmtLong(ts.span)+")"; return s; }
 function timerHTML(){
   var s=sessionOf(L.tab)||SESSIONS[0], rows=timerRows(s.id), t=now();
-  var h='<nav class="tabs">'+SESSIONS.map(function(x){ var rs=timerRows(x.id), run=rs.some(function(r){return rowState(r)==="running";});
-      return '<button class="tab'+(x.id===s.id?' active':'')+'" data-tab="'+x.id+'">'+x.name+'<span class="cnt">('+rs.length+')</span>'+(run?'<span class="dot"></span>':'')+'</button>'; }).join("")+'</nav>';
+  var h='<nav class="tabs" aria-label="Timing categories">'+SESSIONS.map(function(x){ var rs=timerRows(x.id), run=rs.some(function(r){return rowState(r)==="running";});
+      return '<button class="tab'+(x.id===s.id?' active':'')+'" data-tab="'+x.id+'" aria-pressed="'+(x.id===s.id)+'">'+x.name+'<span class="cnt">('+rs.length+')</span>'+(run?'<span class="dot"></span>':'')+'</button>'; }).join("")+'</nav>';
   h+=timerDemoControls(s.id);
   h+='<section class="card panel">'+limitsHTML(s)+
-    '<div class="quick"><input class="t" id="qname" list="roster" autocomplete="off" placeholder="Speaker name (optional, you can add it later)">'+
+    '<div class="quick"><input class="t" id="qname" aria-label="Speaker name (optional)" list="roster" autocomplete="off" placeholder="Speaker name (optional, you can add it later)">'+
     '<button class="btn go" id="qstart">'+startLabel(s.id)+'</button>'+
     '<button class="btn" id="qplan" title="Add speakers now and start them later. Separate several names with commas.">+ Add to list</button>'+
     '<button class="btn" id="qadd" title="Forgot to time someone? Add them and type their time">✎ Add time manually</button></div>';
@@ -12830,13 +12871,15 @@ function timerHTML(){
 var lastSig={};
 function renderLive(){
   var el=document.getElementById("live");
-  if(myRoles().indexOf("timer")<0){ el.classList.remove("on"); el.innerHTML=""; return; }
+  var hasTimer=myRoles().includes("timer");
+  document.getElementById("jumpTimer").hidden=!hasTimer||!runningList().length;
+  if(!hasTimer){ el.classList.remove("on"); el.innerHTML=""; return; }
   var t=now(), h="", focusedId=null, a=document.activeElement;
   if(a&&a.dataset&&a.dataset.edit==="livename"){ focusedId=a.closest(".liveitem").dataset.id; }
   runningList().forEach(function(x){
     var sec=timerElapsed(x.sid,x.r,t), sg=signal(x.sid,sec,x.r);
-    h+='<div class="liveitem '+sg+'" data-sid="'+x.sid+'" data-id="'+x.r.id+'"><div class="clock" data-live="clock">'+fmt(sec)+'</div>'+
-      '<div class="who"><input class="livename" data-edit="livename" list="roster" autocomplete="off" value="'+esc(x.r.name)+'" placeholder="Speaker '+(x.i+1)+' – type name"><span>'+x.s.name+' · <span data-live="next">'+nextSignalText(x.sid,sec,x.r)+'</span></span></div>'+
+    h+='<div role="group" aria-label="'+esc(x.s.name)+' · Speaker '+(x.i+1)+'" class="liveitem '+sg+'" data-sid="'+x.sid+'" data-id="'+x.r.id+'"><div class="clock" data-live="clock" role="timer" aria-label="Elapsed time" aria-live="off">'+fmt(sec)+'</div>'+
+      '<div class="who"><input class="livename" aria-label="Speaker name" data-edit="livename" list="roster" autocomplete="off" value="'+esc(x.r.name)+'" placeholder="Speaker '+(x.i+1)+' – type name"><span>'+x.s.name+' · <span data-live="next">'+nextSignalText(x.sid,sec,x.r)+'</span></span></div>'+
       '<span class="sigbanner" data-live="banner">'+bannerText(x.sid,sg)+'</span><span class="pill '+(sg||"sn")+'" data-live="pill" role="status" aria-atomic="true">'+sigLabel(sg,x.r)+'</span>'+
       '<button class="btn" data-act="livepause" title="'+(x.r.paused?'Carry on timing':'Stop the clock for a moment, e.g. a microphone or Zoom problem')+'">'+(x.r.paused?'▶ Resume':'⏸ Pause')+'</button><button class="btn stop" data-act="livestop">'+(ownSpeech(x.r)?"Finish my speech":'■ Stop')+'</button></div>';
   });
@@ -18372,6 +18415,12 @@ function setView(v){
 function renderNav(){
   var el=document.getElementById("bnav"); if(!el) return;
   var v=curView();
+  var label=v==="role"?"My role · "+(roleObj(L.role)?.name||"Meeting"):v==="now"?"Now":"Agenda";
+  var main=document.getElementById("view"), jump=document.getElementById("jumpView");
+  if(main.getAttribute("aria-label")!==label){
+    main.setAttribute("aria-label",label);
+    jump.textContent="Skip to "+label;
+  }
   var html=[["role","My role"],["now","Now"],["agenda","Agenda"],["report","Report"],["more","More"]].map(function(item){
     var id=item[0], selected=v===id;
     return '<button data-nav="'+id+'" class="'+(selected?'on':id==="report"||id==="more"?'mob':'')+'"'+
@@ -18392,7 +18441,16 @@ document.getElementById("bnav").addEventListener("click",function(e){
   if(n==="report"){ document.getElementById("openReport").click(); return; }
   if(n==="more"){ e.stopPropagation(); openMoreMenu(); return; }
   setView(n);
+  // Keyboard and assistive technology activation should reach the chosen section.
+  if(e.detail===0)focusMeetingSection("view");
 });
+function focusMeetingSection(id){
+  var section=document.getElementById(id);
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:"start",behavior:"instant"});
+}
+document.getElementById("jumpView").onclick=()=>focusMeetingSection("view");
+document.getElementById("jumpTimer").onclick=()=>focusMeetingSection("live");
 
 /* the meeting at a glance, for everyone */
 function agendaProgress(){ var its=runItems().filter(function(i){return !isSkipped(i.id);}), done=its.filter(function(i){return S.run.started&&S.run.started[i.id]!=null;}).length; return {done:done,n:its.length}; }

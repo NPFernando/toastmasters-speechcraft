@@ -14,6 +14,12 @@ function setView(v){
 function renderNav(){
   var el=document.getElementById("bnav"); if(!el) return;
   var v=curView();
+  var label=v==="role"?"My role · "+(roleObj(L.role)?.name||"Meeting"):v==="now"?"Now":"Agenda";
+  var main=document.getElementById("view"), jump=document.getElementById("jumpView");
+  if(main.getAttribute("aria-label")!==label){
+    main.setAttribute("aria-label",label);
+    jump.textContent="Skip to "+label;
+  }
   var html=[["role","My role"],["now","Now"],["agenda","Agenda"],["report","Report"],["more","More"]].map(function(item){
     var id=item[0], selected=v===id;
     return '<button data-nav="'+id+'" class="'+(selected?'on':id==="report"||id==="more"?'mob':'')+'"'+
@@ -34,7 +40,16 @@ document.getElementById("bnav").addEventListener("click",function(e){
   if(n==="report"){ document.getElementById("openReport").click(); return; }
   if(n==="more"){ e.stopPropagation(); openMoreMenu(); return; }
   setView(n);
+  // Keyboard and assistive technology activation should reach the chosen section.
+  if(e.detail===0)focusMeetingSection("view");
 });
+function focusMeetingSection(id){
+  var section=document.getElementById(id);
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:"start",behavior:"instant"});
+}
+document.getElementById("jumpView").onclick=()=>focusMeetingSection("view");
+document.getElementById("jumpTimer").onclick=()=>focusMeetingSection("live");
 
 /* the meeting at a glance, for everyone */
 function agendaProgress(){ var its=runItems().filter(function(i){return !isSkipped(i.id);}), done=its.filter(function(i){return S.run.started&&S.run.started[i.id]!=null;}).length; return {done:done,n:its.length}; }
