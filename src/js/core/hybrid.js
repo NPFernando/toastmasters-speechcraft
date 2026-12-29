@@ -19,6 +19,9 @@ function stopHybrid(){
   var h=NET.hybrid;
   if(!h)return;
   NET.hybrid=null;
+  // Drop the previous invite and QR immediately, even while this panel is hidden.
+  var panel=document.querySelector("#connBox [data-wifi-sharing]");
+  if(panel){panel.textContent="";panel.lastHTML=null;}
   for(var pid of h.peers)delete NET.info[pid];
   try{h.room.leave();}catch(e){}
 }

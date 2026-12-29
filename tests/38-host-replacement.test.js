@@ -136,8 +136,11 @@ module.exports = async (browser,hybrid=false,scenario=null,options={}) => {
   await T.eventually(async()=>JSON.parse(await T.stored(speaker)).rows.tt[0]?.end,"speaker received stop");
   await host.fill("[data-ag=venue]","Offline venue");await host.press("[data-ag=venue]","Tab");
   if(hybrid){
-    await host.click("#connBtn");
     await host.waitForSelector("#hybridStop",{state:"detached",timeout:12000});
+    T.assert.ok(!(await host.innerText("#connBox")).includes(oldCode),"Old invitation cleared while hidden");
+    await host.click("#connBtn");
+    await host.waitForSelector("#connModal.on");
+    T.assert.equal(await host.locator("#hybridStop").count(),0);
     await host.click("#connClose");
     await guest.fill("[data-sp=title]","Offline guest edit");
     await guest.press("[data-sp=title]","Tab");
