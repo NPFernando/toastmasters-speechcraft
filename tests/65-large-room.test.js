@@ -5,6 +5,15 @@ module.exports=async()=>{
  const env={atob,setTimeout:fn=>queue.push(fn),NET:{room,mode:"host",synced:true,act:{send:m=>sent.push(m)}},S:{mid:"first"},flags:m=>m};
  vm.runInNewContext(wifi.slice(wifi.indexOf("function wifiDuplicateFilter"),wifi.indexOf("function wifiStart"))+
  sync.slice(sync.indexOf("function scheduleWifiRepair"),sync.indexOf("function onMsg")),env);
+ const scope={setTimeout,clearTimeout},wire=[],groups=[];
+ vm.runInNewContext(source("wifi-links"),scope);
+ const batch=scope.wifiForwardQueue(frame=>wire.push(frame),frames=>{groups.push(frames.length);wire.push(...frames)});
+ const sentFrames=Array.from({length:70},(_,i)=>String(i));
+ sentFrames.forEach(batch.push);batch.flush();
+ assert.deepEqual(groups,[32,32,6]);assert.deepEqual(wire,sentFrames);
+ batch.push("small");batch.push("x".repeat(131073));
+ assert.deepEqual(wire.slice(-2),["small","x".repeat(131073)]);
+ batch.push("stale");batch.cancel();batch.flush();assert(!wire.includes("stale"));
  const applied=[],started=[];
  let done=0,live=true,release;
  const blocked=new Promise(resolve=>release=resolve);
