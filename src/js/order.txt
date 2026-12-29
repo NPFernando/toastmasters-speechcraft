@@ -82,6 +82,7 @@ features/meeting-workflows.js
 features/device-drafts.js
 ui/textarea-size.js
 ui/sheets.js
+ui/first-tour.js
 ui/meeting-return.js
 ui/android-back.js
 start/boot.js

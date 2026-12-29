@@ -19,6 +19,8 @@ module.exports=async browser=>{
  await p.click("#wSolo");await p.fill("#wName","Test Timer");await back();
  await p.click("#wSolo");assert.equal(await p.inputValue("#wName"),"Test Timer");
  await T.pickWho(p,null,["timer"]);await layer("0");
+ await p.click("#tourStart");await back();await layer("0");
+ assert(!await p.isVisible("#meetingTour"));
  const nav=id=>p.click('[data-nav="'+id+'"]');
  await nav("now");await nav("agenda");await nav("report");await back();
  assert(await p.isVisible('[data-nav=agenda][aria-current]'));await back();

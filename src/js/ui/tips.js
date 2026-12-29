@@ -44,6 +44,7 @@ function taskTarget(selector){
   return document.querySelector(selector.startsWith("#live ")||selector.startsWith("#nowStrip ")?selector:"#view :is("+selector+")");
 }
 function renderTasks(){
+  refreshTourOffer();
   var root=document.getElementById("roleTasks");
   var task=taskContext();
   root.hidden=!task||curView()!=="role"||inFocus();

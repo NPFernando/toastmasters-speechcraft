@@ -1,0 +1,17 @@
+@media screen {
+  #tourOffer:not([hidden]){display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 10px;margin-bottom:10px;border-radius:16px;background:var(--chip)}
+  #tourOffer button,#meetingTour button{min-height:44px}
+  #tourStart{background:transparent;border:0;text-align:left;font-weight:650;color:var(--ink)}
+  #tourSkip{color:var(--ink);padding-inline:10px}
+  #meetingTour{overflow-wrap:anywhere}
+  #meetingTour .tourTrack{display:flex;gap:6px;margin:12px 0 18px}
+  #meetingTour .tourTrack span{flex:1;height:5px;background:var(--line);border-radius:4px}
+  #meetingTour .tourTrack .done{background:var(--mar)}
+  #meetingTour .tourLabel{font-size:.9rem;font-weight:650;margin:0 0 10px}
+  #meetingTour p{line-height:1.5}
+  #meetingTour .tourCue{border-inline-start:3px solid var(--mar);background:var(--chip);padding:12px;border-radius:4px 12px 12px 4px}
+  #meetingTour .tourActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #tourNext{margin-inline-start:auto}
+  #meetingTour select{width:100%;max-width:100%;min-height:44px}
+}
+@media print{#tourOffer,#meetingTour,#tourReplay{display:none!important}}

@@ -65,6 +65,7 @@
           </section>
           <section class="moregroup" aria-labelledby="moreHelp">
             <h3 id="moreHelp">Help and practice</h3>
+            <button class="mi" id="tourReplay" aria-haspopup="dialog">Replay meeting tour</button>
             <button class="mi" id="howBtn">❓ How to use</button>
             <button class="mi" id="guidesBtn">📘 Printable role guides</button>
             <button class="mi" id="practiceBtn">🎓 Practice meeting<small>Try roles with sample data</small></button>
@@ -114,6 +115,10 @@
   <div id="timerDemoDisplay" role="status"></div>
   <div id="nudge" role="status" aria-live="polite"></div>
   <div id="companion" class="companion"></div>
+  <aside id="tourOffer" aria-label="First meeting" hidden>
+    <button class="btn" id="tourStart" aria-haspopup="dialog">Take a quick tour</button>
+    <button class="linkbtn" id="tourSkip" aria-label="Skip meeting tour">Skip</button>
+  </aside>
   <section id="roleTasks" aria-label="Role shortcuts"></section>
   <main id="view"></main>
   <div id="voteBar" class="votebar"></div>
