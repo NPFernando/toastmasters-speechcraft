@@ -35,6 +35,7 @@ function hostPanel(setup){
   var formats=[["In person","people","In person","Everyone is in the room"],["Online","screen","Online","Everyone joins remotely"],["Hybrid","wifi","Hybrid","In the room and online"]];
   return '<section id="hostPanel" hidden><button id="backJoin" class="linkbtn">'+welcomeIcon("back")+' Back to join</button>'+
     '<h3 tabindex="-1">'+(setup?'Start a meeting':'Host this meeting')+'</h3>'+
+    (packagedPortal?'<p class="saved">App files installed · Nearby meetings work on shared Wi-Fi without internet.</p>':'')+
     (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+hostChoices("startFormat","How will people attend?",formats)+'</div>':
     '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p>Hosting shares the current meeting. Change its type or format in Coordinator settings.</p>')+
     '<div class="hostActions"><button class="linkbtn" id="beforeHost" aria-haspopup="dialog">What should I prepare?</button><p class="saved" id="hostHint" role="status"></p>'+
@@ -76,7 +77,7 @@ function showEntryMenu(trigger){
   var d=welcomeDialog("Menu",'<h3>Appearance</h3><div class="seg" role="group" aria-label="Appearance">'+
     ["auto","light","dark"].map(key=>'<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>').join("")+'</div>'+
     textOptionsHTML()+'<div class="dialogActions"><button id="guideMenu" class="btn">Quick guide</button><button class="btn" id="entryPrivacy">Privacy &amp; backups</button><button class="btn" id="wReport">Report a problem</button><a href="'+REPO_URL+'" target="_blank" rel="noopener">Source code</a><a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues</a></div>',trigger);
-  if(offlineWeb()){
+  if(offlineWeb()||packagedPortal){
     var offline=document.createElement("button");
     offline.className="btn";offline.textContent="Offline readiness";
     offline.onclick=()=>{d.close();showOfflineCheck(trigger);};

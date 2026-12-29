@@ -56,6 +56,12 @@ module.exports=async browser=>{
     await p.click("[data-tab=ps]");await p.fill('#view input[placeholder^="Speaker name"]',"QA Speaker");await p.click("#qstart");
     await p.waitForSelector("#live .clock");
     const before=await p.evaluate(()=>JSON.parse(localStorage["speechcraftMeeting.v2"]).rows.ps[0].start);
+    await p.click("[data-nav=more]");await p.click("#offlineBtn");
+    await check("Ready to use offline");
+    await p.click("#offlineRepair");await check("Ready to use offline");
+    await p.keyboard.press("Escape");
+    await p.waitForSelector("#offlineStatus",{state:"detached"});
+    assert(await p.isVisible("#live .clock"));
     await p.evaluate(async()=>{await fetch("sw.js",{cache:"no-store"});await navigator.serviceWorker.getRegistration().then(r=>r.update())});
     assert.equal(await p.evaluate(()=>JSON.parse(localStorage["speechcraftMeeting.v2"]).rows.ps[0].start),before);
     status=503;await p.goto(url+"?as=practice");await p.waitForSelector("#wSolo",{state:"attached"});

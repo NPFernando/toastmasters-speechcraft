@@ -1,0 +1,7 @@
+#offlineEntry{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:12px;width:100%;min-height:48px;
+  border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit;text-align:left}
+#offlineEntry [role=status]{flex:1;font-size:.94rem;line-height:1.3;overflow-wrap:anywhere}
+#offlineEntry::before{content:"";width:10px;height:10px;border:2px solid currentColor;border-radius:50%}
+#offlineEntry[data-state=ready]::before{background:var(--brand);border-color:var(--brand)}
+#offlineEntry:not([data-state=ready],[data-state=checking],[data-state=repairing]){border-color:var(--mar)}
+#offlineEntry:focus-visible{outline:3px solid var(--mar);outline-offset:2px}

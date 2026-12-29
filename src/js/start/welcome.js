@@ -33,7 +33,7 @@ document.getElementById("qrBox").addEventListener("click",function(e){
   else if(t.closest("#qrClose")) document.getElementById("qrModal").classList.remove("on");
 });
 document.getElementById("qrModal").addEventListener("click",function(e){ if(e.target.id==="qrModal") e.target.classList.remove("on"); });
-function openWelcome(step){ W.linkPerson=""; W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); }
+function openWelcome(step){ W.linkPerson=""; W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); if(offlineWeb()&&document.readyState==="complete")checkOfflineFiles(); }
 function closeWelcome(resume){
   L.view=resume===true?meetingReturn.savedView():"role";
   if(resume!==true)meetingReturn.clear();
@@ -117,6 +117,7 @@ function renderWelcome(){
     } else {
       var setup=!L.setup&&!S.pin.hash&&!S.agenda.u&&!S.meta.week;
       h+='<div id="joinPanel" class="entryGrid">'+joinPanel()+'<div class="entryList">'+
+        offlineEntryHTML()+
         entryRow("showHost","plus",setup?"Start a meeting":"Host this meeting",setup?"Club meeting, Speechcraft or workshop":esc(GROUP+" · "+S.meta.date))+
         (!setup&&!PRACTICE?entryRow("prepareNext","calendar","Prepare next meeting","Review the draft and backup options"):"")+
         clubChooser()+

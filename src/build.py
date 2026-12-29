@@ -52,7 +52,13 @@ files = {"index.html": sha(html.encode())}
 for name in ("manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"):
     data = (Path(root)/name).read_bytes()
     files[name] = sha(data.replace(b"\r\n", b"\n") if name.endswith(".webmanifest") else data)
-release = dict(version=re.search(r'var APP_VERSION="([^"]+)"',js)[1],revision=sha(json.dumps(files).encode())[:20],files=files)
+# Identify the loaded page independently of the marketing version.
+# Hash the placeholder build, then hash the final bytes in the worker manifest.
+shell_id = sha(json.dumps(files).encode())[:20]
+assert html.count("%%OFFLINE_SHELL%%")==1
+html = html.replace("%%OFFLINE_SHELL%%",shell_id)
+files["index.html"] = sha(html.encode())
+release = dict(version=re.search(r'var APP_VERSION="([^"]+)"',js)[1],revision=sha(json.dumps(files).encode())[:20],shell=shell_id,files=files)
 worker = Path(root)/"sw.js"
 before = worker.read_text(encoding="utf8")
 header = "const RELEASE = "+json.dumps(release,ensure_ascii=False,separators=(",",":"))+";"

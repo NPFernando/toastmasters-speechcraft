@@ -1,5 +1,5 @@
 /* Only the verified application shell belongs here. Meeting data lives elsewhere. */
-const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"0f554dbf49a059404a05","files":{"index.html":"847679d2d66562c6e0ccb967327bd6e50d6727a6d3c8fdfacc365a2ddc231e1f","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
+const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"128e2674fe5cc3e7fec9","shell":"d4828394d54c67f20a61","files":{"index.html":"bf65a492852ff0c79799ce1f0d3d1efb759c5e6df9cc57858034cd6bb8a68d96","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
 const ROOT=self.registration.scope;
 const CACHE="speechcraft-v40-"+ROOT+"-"+RELEASE.revision;
 const names=Object.keys(RELEASE.files);
@@ -51,7 +51,7 @@ self.addEventListener("message",e=>{
       if(e.data.offline==="repair")await repair();
       ok=await verified(await caches.open(CACHE));
     }catch{}
-    e.ports[0].postMessage({ok,version:RELEASE.version});
+    e.ports[0].postMessage({ok,version:RELEASE.version,shell:RELEASE.shell});
   })());
 });
 async function serve(req,name){

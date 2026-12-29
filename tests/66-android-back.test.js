@@ -16,6 +16,12 @@ module.exports=async browser=>{
  const layer=async expected=>assert.equal(await p.evaluate(()=>window.layer),expected);
  const back=async()=>{await layer("1");await emit("portal-back");};
  await emit("portal-back-ready");await layer("0");
+ assert.match(await p.textContent("#hostPanel"),/App files installed/);
+ await p.click("#entryMenu");
+ await p.locator("dialog button").filter({hasText:"Offline readiness"}).click();
+ await p.waitForSelector("dialog:has-text('App files are installed')");
+ assert(!await p.isVisible("#offlineRepair"));
+ await back();await layer("0");
  await p.click("#showHost");await back();await layer("0");
  await p.click("#scanInvite");await p.waitForSelector("#scanClose");await back();
  assert(!await p.isVisible("#scanClose"));await layer("0");
