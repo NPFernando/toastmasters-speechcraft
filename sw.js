@@ -1,5 +1,5 @@
 /* Only the verified application shell belongs here. Meeting data lives elsewhere. */
-const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"a544e80e6feb83b960ee","files":{"index.html":"38748c7583c57e8749e0de3ebfcc238aa99b54ff8f304563892aff3b63b7a3e5","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
+const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"76c9a50dca5666e2a6e5","files":{"index.html":"5c225c60d3ba51f382c50b3e8d61cfab0ea8f1e218b55e0e6066006fe98e9412","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
 const ROOT=self.registration.scope;
 const CACHE="speechcraft-v40-"+ROOT+"-"+RELEASE.revision;
 const names=Object.keys(RELEASE.files);
@@ -63,7 +63,13 @@ async function serve(req,name){
   if(name!=="index.html"&&cached)return cached;
   try{
     const res=await fetch(req);
-    if(cached&&(res.status>=500||res.status===200&&!/^text\/html\b/i.test(res.headers.get("content-type")||"")))return cached;
+    if(cached&&res.status>=500)return cached;
+    if(cached&&res.status===200){
+      if(!/^text\/html\b/i.test(res.headers.get("content-type")||""))return cached;
+      // Reject truncated responses and captive portals without masking a new release.
+      const page=await res.clone().text();
+      if(!page.includes('var APP_VERSION="')||!page.trimEnd().endsWith("</html>"))return cached;
+    }
     return res;
   }catch(err){if(cached)return cached;throw err;}
 }

@@ -21,9 +21,10 @@ async function offlineProbe(repair){
   await navigator.serviceWorker.ready;
   const worker=navigator.serviceWorker.controller;
   if(!worker)return "Offline setup is finishing. Reopen the app when the meeting ends to check again.";
-  const response=await new Promise(resolve=>{
+  const response=await new Promise((resolve,reject)=>{
     const channel=new MessageChannel();
-    channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data);};
+    const expiry=setTimeout(()=>{channel.port1.close();reject();},19000);
+    channel.port1.onmessage=e=>{clearTimeout(expiry);channel.port1.close();resolve(e.data);};
     worker.postMessage({offline:repair?"repair":"check"},[channel.port2]);
   });
   if(response.version!==APP_VERSION)return "The saved version differs. Reopen online after the meeting to update.";

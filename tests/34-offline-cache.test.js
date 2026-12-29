@@ -45,6 +45,8 @@ module.exports=async browser=>{
     await p.click("#offlineRetry");await check("missing");
     partial=true;
     await p.click("#offlineRepair");await check("missing");assert.equal(await size(),5);
+    const nav=await ctx.newPage();
+    await nav.goto(url+"?as=other");await nav.waitForSelector("#wSolo",{state:"attached",timeout:6000});await nav.close();
     partial=false;
     await p.click("#offlineRepair");await check("Ready to use offline");assert.equal(await size(),6);
     assert.equal(await p.evaluate(()=>localStorage.fixture),"original");
