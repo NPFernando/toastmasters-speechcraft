@@ -85,11 +85,10 @@
   #bnav{position:fixed}
 }
 @media screen and (prefers-reduced-motion:no-preference){
-  #bnav button{transition:background-color .16s,color .16s}
   #moreMenu.on,.modal.on>.mbox,#reportWrap.on>.reportShell{animation:coastEnter .16s ease-out}
   dialog.mcDialog[open]::backdrop{animation:mcFade .16s ease-out}
   @keyframes mcFade{from{opacity:0}to{opacity:1}}
-  @keyframes mcSheet{from{opacity:.5;transform:translateY(26px)}to{opacity:1;transform:none}}
+  @keyframes mcSheet{from{transform:translateY(26px)}to{transform:none}}
   @media(max-width:640px) and (min-height:481px),(max-width:539px) and (min-height:350px){
     #moreMenu.on,dialog.mcDialog[open]{animation:mcSheet .2s cubic-bezier(.2,.72,.2,1)}
   }

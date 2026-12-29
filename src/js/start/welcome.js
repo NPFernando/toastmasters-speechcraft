@@ -217,7 +217,11 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }
   if(t.closest("#entryMenu")){showEntryMenu(t.closest("button"));return;}
   if(t.closest("#entryGuide")){showGuide(t.closest("button"));return;}
-  if(t.closest("#prepareNext")){prepareNextMeeting();return;}
+  if(t.closest("#prepareNext")){
+    // WebKit pointer activation may leave focus on the page body.
+    t.closest("#prepareNext").focus({preventScroll:true});
+    prepareNextMeeting();return;
+  }
   if(t.closest("#showHost")){showHost(true);return;}
   if(t.closest("#backJoin")){showHost(false);return;}
   if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }

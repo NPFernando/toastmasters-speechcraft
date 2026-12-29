@@ -16,6 +16,13 @@ module.exports=async b=>{
  await p.click("#wSolo");await T.pickWho(p,"Amara",["timer"]);
  await p.click("[data-tab=ps]");await p.fill('#view input[placeholder^="Speaker name"]',"Test Speaker");await p.click("#qstart");
  await p.waitForSelector("[data-act=livepause]");
+ // Text must retain its contrast even on the first animated frame.
+ await p.emulateMedia({reducedMotion:"no-preference"});
+ const opacity=await p.evaluate(()=>{
+   document.querySelector("[data-nav=agenda]").click();
+   return document.querySelector("#view").getAnimations().flatMap(a=>a.effect.getKeyframes().map(k=>Number(k.opacity??1)));
+ });
+ assert(opacity.every(o=>o===1),"No fading meeting text");
  await p.emulateMedia({reducedMotion:"reduce",colorScheme:"dark"});
  await p.click("[data-nav=now]");
  assert.equal(await p.evaluate(()=>document.querySelector("#view").getAnimations().length),0);

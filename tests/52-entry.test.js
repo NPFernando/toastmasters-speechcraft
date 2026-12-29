@@ -48,6 +48,7 @@ module.exports = async browser => {
   await page.setInputFiles("dialog input[type=file]",{name:"bad.png",mimeType:"image/png",buffer:Buffer.from("damaged")});
   await page.waitForSelector("dialog:has-text('Could not open')");
   await page.keyboard.press("Escape");
+  await page.waitForSelector("#scanClose",{state:"detached"});
   T.assert.equal(await page.evaluate(()=>document.activeElement.id),"scanInvite");
   await page.click("#showHost");
   for(const type of ["general","club","speechcraft","workshop"]){

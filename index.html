@@ -1091,11 +1091,10 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
   #bnav{position:fixed}
 }
 @media screen and (prefers-reduced-motion:no-preference){
-  #bnav button{transition:background-color .16s,color .16s}
   #moreMenu.on,.modal.on>.mbox,#reportWrap.on>.reportShell{animation:coastEnter .16s ease-out}
   dialog.mcDialog[open]::backdrop{animation:mcFade .16s ease-out}
   @keyframes mcFade{from{opacity:0}to{opacity:1}}
-  @keyframes mcSheet{from{opacity:.5;transform:translateY(26px)}to{opacity:1;transform:none}}
+  @keyframes mcSheet{from{transform:translateY(26px)}to{transform:none}}
   @media(max-width:640px) and (min-height:481px),(max-width:539px) and (min-height:350px){
     #moreMenu.on,dialog.mcDialog[open]{animation:mcSheet .2s cubic-bezier(.2,.72,.2,1)}
   }
@@ -17265,7 +17264,11 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }
   if(t.closest("#entryMenu")){showEntryMenu(t.closest("button"));return;}
   if(t.closest("#entryGuide")){showGuide(t.closest("button"));return;}
-  if(t.closest("#prepareNext")){prepareNextMeeting();return;}
+  if(t.closest("#prepareNext")){
+    // WebKit pointer activation may leave focus on the page body.
+    t.closest("#prepareNext").focus({preventScroll:true});
+    prepareNextMeeting();return;
+  }
   if(t.closest("#showHost")){showHost(true);return;}
   if(t.closest("#backJoin")){showHost(false);return;}
   if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }
@@ -18332,8 +18335,9 @@ function setView(v){
   L.view=v; saveL(); renderAll(); window.scrollTo(0,0);
   // Only explicit tab changes animate. Timer ticks and peer updates stay still.
   var view=document.getElementById("view");
+  if(view?.tabMotion) view.tabMotion.cancel();
   if(previous!==v&&view?.animate&&matchMedia("(prefers-reduced-motion:no-preference)").matches){
-    view.animate([{opacity:.72,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],
+    view.tabMotion=view.animate([{transform:"translateY(5px)"},{transform:"translateY(0)"}],
       {duration:160,easing:"cubic-bezier(.2,.7,.2,1)"});
   }
 }

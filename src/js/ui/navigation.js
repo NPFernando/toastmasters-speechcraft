@@ -5,8 +5,9 @@ function setView(v){
   L.view=v; saveL(); renderAll(); window.scrollTo(0,0);
   // Only explicit tab changes animate. Timer ticks and peer updates stay still.
   var view=document.getElementById("view");
+  if(view?.tabMotion) view.tabMotion.cancel();
   if(previous!==v&&view?.animate&&matchMedia("(prefers-reduced-motion:no-preference)").matches){
-    view.animate([{opacity:.72,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],
+    view.tabMotion=view.animate([{transform:"translateY(5px)"},{transform:"translateY(0)"}],
       {duration:160,easing:"cubic-bezier(.2,.7,.2,1)"});
   }
 }
