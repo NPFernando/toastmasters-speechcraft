@@ -2,7 +2,7 @@
 function curView(){ return L.view==="now"||L.view==="agenda"?L.view:"role"; }
 function setView(v){
   var previous=curView();
-  L.view=v; saveL(); renderAll(); window.scrollTo(0,0);
+  L.view=v; saveL(); renderAll(); window.scrollTo(0,0); meetingReturn.remember();
   // Only explicit tab changes animate. Timer ticks and peer updates stay still.
   var view=document.getElementById("view");
   if(view?.tabMotion) view.tabMotion.cancel();

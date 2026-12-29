@@ -29,8 +29,22 @@ function clearDeviceDraft(){
     if(Object.hasOwn(deviceDraftValues(),key)) setDeviceDraft(key,null);
   });
 }
+// Unsubmitted role assignments stay local. They never enter the shared agenda
+// or the private draft queue. Match both the author and crew identity.
+function assignmentDraftKey(k){return "local|assignment|"+JSON.stringify([crewId(),k]);}
+function saveAssignmentDraft(k,text){
+  var values=deviceDraftValues(), key=assignmentDraftKey(k);
+  if(text)values[key]=text;else delete values[key];
+  saveL();
+}
 function restoreDeviceForms(){
   var values=deviceDraftValues();
+  if(L.role==="coord"&&coordUnlocked()){
+    document.querySelectorAll("#view [data-rpadd-in]").forEach(function(input){
+      var text=values[assignmentDraftKey(input.dataset.rpaddIn)];
+      if(typeof text==="string"&&input!==document.activeElement)input.value=text;
+    });
+  }
   (DEVICE_DRAFT_FIELDS[L.role]||[]).forEach(function(id){
     var key=deviceDraftKey(id), input=document.querySelector("#view #"+id);
     if(input&&document.activeElement!==input&&Object.hasOwn(values,key)){
@@ -44,6 +58,9 @@ function restoreDeviceForms(){
 }
 function captureDeviceForm(event){
   var input=event.target, id=input.id;
+  if(input.dataset.rpaddIn&&L.role==="coord"&&coordUnlocked()){
+    saveAssignmentDraft(input.dataset.rpaddIn,input.value); return;
+  }
   if((DEVICE_DRAFT_FIELDS[L.role]||[]).includes(id)) setDeviceDraft(deviceDraftKey(id),input.value);
 }
 function syncDeviceSettings(){

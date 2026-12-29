@@ -1,0 +1,37 @@
+const T=require("./lib"),assert=require("node:assert/strict");
+module.exports=async b=>{
+ const p=await T.device(b,{url:T.FILE,phone:true});
+ await T.solo(p,"Coordinator",["coord"]);await T.setCoordPin(p);
+ const field="[data-rpadd-in=speakers]",draft="Unsubmitted Example";
+ const mid=JSON.parse(await T.stored(p)).mid;
+ await p.fill(field,draft);
+ assert(!(await T.stored(p)).includes(draft));
+ await p.click("[data-nav=agenda]");
+ await p.waitForTimeout(280);
+ const y=await p.evaluate(()=>{window.scrollTo(0,385);return scrollY});
+ assert(y>100);
+ const check=async()=>{
+   await p.waitForSelector('[data-nav=agenda][aria-current]');
+   await p.waitForFunction(y=>Math.abs(scrollY-y)<6,y,{timeout:4000});
+   assert.equal(JSON.parse(await T.stored(p)).mid,mid);
+ };
+ await p.click("[data-nav=more]");await p.click("#homeMi");await p.click("#wSolo2");await check();
+ await p.evaluate(()=>{window.dispatchEvent(new Event("pagehide"));window.scrollTo(0,0);window.dispatchEvent(new Event("pageshow"));});
+ await check();
+ await p.reload();await check();
+ await p.click("[data-nav=role]");await p.waitForSelector(field);
+ assert.equal(await p.inputValue(field),draft);
+ await p.click("[data-rpadd=speakers]");await p.reload();await p.waitForSelector(field);
+ assert.equal(await p.inputValue(field),"");
+ const saved=JSON.parse(await T.stored(p));
+ assert.deepEqual(saved.agenda.assign.speakers,[draft]);
+ await p.fill(field,"Second draft");
+ await p.click("[data-nav=more]");await p.click("#homeMi");await p.click("#wChange");
+ await T.pickWho(p,"Timer",["timer"]);await p.fill("#qname","Still typing");
+ await p.reload();await p.waitForSelector("#qname");
+ assert.equal(await p.inputValue("#qname"),"Still typing");
+ assert.equal(await p.isVisible(field),false);
+ assert(!(await T.stored(p)).includes("Second draft"));
+ assert.equal(JSON.parse(await T.stored(p)).mid,mid);
+ T.noErrors(p);
+};

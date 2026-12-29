@@ -6,6 +6,7 @@ seedPractice(); shadowSync(); try{ cleanSampleLeak(); }catch(e){} renderAll(); w
 function openMeetingInvite(){
   var params=new URLSearchParams(location.hash.slice(1)), code=cleanCode(params.get("join"));
   if(code.length!==6) return false;
+  meetingReturn.clear();
   var person=params.get("person"), role=params.get("role"), co=params.get("co");
   if(co){ L.pendingCo=cleanCode(co); saveL(); }
   try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
@@ -38,6 +39,7 @@ if(!openMeetingInvite()){
   } else if(!L.setup) openWelcome("connect");
 }
 recoverPrivateTimer();
+meetingReturn.restore();
 window.addEventListener("hashchange",openMeetingInvite);
 window.addEventListener("pagehide",sayBye);
 window.addEventListener("beforeunload",sayBye);

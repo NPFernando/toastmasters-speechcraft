@@ -19,9 +19,9 @@ function aboutHTML(){
 }
 function openAbout(){ document.getElementById("aboutBox").innerHTML=aboutHTML(); document.getElementById("aboutModal").classList.add("on"); }
 function closeAbout(){ document.getElementById("aboutModal").classList.remove("on"); }
-document.getElementById("homeBtn").addEventListener("click",function(){ closeAbout(); openWelcome("connect"); });
-document.getElementById("homeMi").addEventListener("click",function(){ closeAbout(); openWelcome("connect"); });
-document.querySelector(".brand h1").addEventListener("click",function(){ openWelcome("connect"); });
+document.getElementById("homeBtn").addEventListener("click",function(){ closeAbout(); meetingReturn.remember(); openWelcome("connect"); });
+document.getElementById("homeMi").addEventListener("click",function(){ closeAbout(); meetingReturn.remember(); openWelcome("connect"); });
+document.querySelector(".brand h1").addEventListener("click",function(){ meetingReturn.remember(); openWelcome("connect"); });
 document.getElementById("aboutBtn").addEventListener("click",openAbout);
 document.getElementById("aboutModal").addEventListener("click",async function(e){
   var t=e.target;
@@ -29,7 +29,7 @@ document.getElementById("aboutModal").addEventListener("click",async function(e)
   if(t.closest("#cleanDevice")){
     if(!await askAction("Review device reset","Reset this device?\n\nEverything saved in this browser for this app is deleted: the meeting, member list, Coordinator PIN, your role, drafts and feedback keys."+(NET.mode?"\n\nThis device leaves the meeting. The other devices keep their data.":""))) return;
     if(!await askAction("Reset this device","Are you sure? This can't be undone.")) return;
-    resetting=true; try{ stopNet(true); }catch(err){}
+    resetting=true; meetingReturn.clear(); try{ stopNet(true); }catch(err){}
     [KEY,LKEY,OLDKEY,OLDNAMES,FKEY,PKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} });
     resetting=true; S=blank(); L={role:"timer"};
     location.replace(location.pathname+location.search);

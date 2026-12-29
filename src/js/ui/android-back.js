@@ -23,7 +23,7 @@ if(packagedPortal) (function(){
         if(button)return ()=>button.click();
         var expanded=overlay.querySelector("details[open]");
         if(expanded)return ()=>{expanded.open=false;};
-        if(L.setup&&!W.fresh&&(!NET.mode||NET.synced))return closeWelcome;
+        if(L.setup&&!W.fresh&&(!NET.mode||NET.synced))return ()=>closeWelcome(true);
         return null;
       }
       return function(){

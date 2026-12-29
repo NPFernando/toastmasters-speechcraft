@@ -78,6 +78,8 @@ module.exports = async browser => {
   await timer.waitForSelector("#connModal",{state:"hidden"});
   T.assert.equal(await timer.evaluate(()=>window.backLayer),"0");
   T.assert.ok(connected.has(1)&&await online());
+  await timer.fill("#qname","Unsaved timer entry");
+  await timer.click("[data-nav=agenda]");
   connected.delete(2);
   await emit(speaker,"lost");
   await speaker.fill("[data-sp=title]","Saved while disconnected");
@@ -87,5 +89,9 @@ module.exports = async browser => {
   await T.eventually(async()=> (await Promise.all(pages.map(T.stored))).every(text=>
     text.includes("Saved while disconnected")&&text.includes("Changed by host")),"both independent edits converge",25000);
   T.assert.ok(packets.every(data=>!data.includes("Saved while disconnected")&&!data.includes("Local-only venue")));
+  T.assert.ok(await timer.isVisible("[data-nav=agenda][aria-current]"));
+  await timer.click("[data-nav=role]");
+  T.assert.equal(await timer.inputValue("#qname"),"Unsaved timer entry");
+  T.assert.ok(!(await T.stored(host)).includes("Unsaved timer entry"));
   T.noErrors(...pages);
 };

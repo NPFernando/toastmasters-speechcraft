@@ -34,13 +34,18 @@ document.getElementById("qrBox").addEventListener("click",function(e){
 });
 document.getElementById("qrModal").addEventListener("click",function(e){ if(e.target.id==="qrModal") e.target.classList.remove("on"); });
 function openWelcome(step){ W.linkPerson=""; W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); }
-function closeWelcome(){ L.view="role"; L.setup=true; saveL(); document.getElementById("welcome").classList.remove("on"); renderAll(); window.scrollTo(0,0); }
+function closeWelcome(resume){
+  L.view=resume===true?meetingReturn.savedView():"role";
+  if(resume!==true)meetingReturn.clear();
+  L.setup=true; saveL(); document.getElementById("welcome").classList.remove("on"); renderAll();
+  if(resume!==true||!meetingReturn.restore())window.scrollTo(0,0);
+}
 function refreshWelcome(){
   if(document.getElementById("welcome").classList.contains("on") && W.step==="guest" && !W.guestDone){ var gc=document.getElementById("gCheck"); if(gc){ var ok=NET.status==="on"&&NET.synced; gc.disabled=!ok; if(gc.nextElementSibling) gc.nextElementSibling.textContent=ok?"":(NET.msg||"Connecting to the meeting…"); } }
   if(document.getElementById("welcome").classList.contains("on") && W.step==="connect"){
     if(W.pressing!=null){W.deferredConnection=true;return;}
     renderWelcome();
-    if(W.auto && NET.synced && NET.status==="on" && (NET.peers.length>1||NET.mode==="host")){ W.auto=false; closeWelcome(); }
+    if(W.auto && NET.synced && NET.status==="on" && (NET.peers.length>1||NET.mode==="host")){ W.auto=false; closeWelcome(true); }
     else if(W.advance && NET.status==="on" && NET.synced && NET.peers.length>1){ W.advance=false; W.step="role"; renderWelcome(); }
   }
   if(document.getElementById("qrModal").classList.contains("on")) renderPhoneQR();
@@ -210,11 +215,11 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wNext")){ wFinish(); return; }
   if(t.closest("#wNextWho")||t.closest("#wChange")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; W.step="role"; renderWelcome(); return; }
   if(t.closest("#wToJoin")||t.closest("#wToJoin2")){ if(W.add) return; W.step="connect"; renderWelcome(); return; }
-  if(t.closest("#wCancel")){ W.add=false; closeWelcome(); return; }
+  if(t.closest("#wCancel")){ W.add=false; closeWelcome(true); return; }
   if(t.closest("#wJoin")){lookupCode(document.getElementById("wCode").value);return;}
   if(t.closest("#wHost")){ if(!onlineSupported())return; startHost(makeCode()); renderWelcome(); return; }
   if(t.closest("#wRejoin")){ var lc=L.lastCode; W.code=lc; if(L.lastHost) startHost(lc); else startJoin(lc); W.auto=true; renderWelcome(); return; }
-  if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }
+  if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(true); return; }
   if(t.closest("#entryMenu")){showEntryMenu(t.closest("button"));return;}
   if(t.closest("#entryGuide")){showGuide(t.closest("button"));return;}
   if(t.closest("#prepareNext")){
@@ -224,8 +229,8 @@ wbox.addEventListener("click",function(e){
   }
   if(t.closest("#showHost")){showHost(true);return;}
   if(t.closest("#backJoin")){showHost(false);return;}
-  if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }
-  if(t.closest("#wDone")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; closeWelcome(); return; }
+  if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(true); return; } W.step="role"; renderWelcome(); return; }
+  if(t.closest("#wDone")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; closeWelcome(true); return; }
   if(t.closest("#wLeave")){ stopNet(false); W.code=""; W.step="connect"; document.getElementById("welcome").classList.add("on"); renderWelcome(); return; }
   if(t.closest("#wCopyCode")){ try{ navigator.clipboard.writeText(fmtCode(NET.code)); t.textContent="Copied ✓"; }catch(err){} return; }
   if(t.closest("#wCopyLink")){ try{ navigator.clipboard.writeText(inviteLink(NET.code)); t.textContent="Link copied ✓"; }catch(err){} return; }

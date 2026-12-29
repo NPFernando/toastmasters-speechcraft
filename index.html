@@ -15074,6 +15074,7 @@ document.addEventListener("fullscreenchange",function(){ if(!document.fullscreen
     var ra=t.closest("[data-rpadd]"); if(ra){
       var k=ra.dataset.rpadd, box=document.querySelector('[data-rpadd-in="'+k+'"]'), v=(box.value||"").trim(); if(!v) return;
       var arr=asList(k); v.split(/[,;]+/).map(function(x){return x.trim();}).filter(Boolean).forEach(function(n){ if(arr.indexOf(n)<0) arr.push(n); });
+      saveAssignmentDraft(k,"");
       S.agenda.assign[k]=arr; agChanged(); applyAgenda(); commit(); var b2=document.querySelector('[data-rpadd-in="'+k+'"]'); if(b2) b2.focus(); return;
     }
     var rd=t.closest("[data-rpdel]");
@@ -17081,13 +17082,18 @@ document.getElementById("qrBox").addEventListener("click",function(e){
 });
 document.getElementById("qrModal").addEventListener("click",function(e){ if(e.target.id==="qrModal") e.target.classList.remove("on"); });
 function openWelcome(step){ W.linkPerson=""; W.name=null; W.step=step||"connect"; W.fresh=!L.setup; W.sel=[]; document.getElementById("welcome").classList.add("on"); renderWelcome(); }
-function closeWelcome(){ L.view="role"; L.setup=true; saveL(); document.getElementById("welcome").classList.remove("on"); renderAll(); window.scrollTo(0,0); }
+function closeWelcome(resume){
+  L.view=resume===true?meetingReturn.savedView():"role";
+  if(resume!==true)meetingReturn.clear();
+  L.setup=true; saveL(); document.getElementById("welcome").classList.remove("on"); renderAll();
+  if(resume!==true||!meetingReturn.restore())window.scrollTo(0,0);
+}
 function refreshWelcome(){
   if(document.getElementById("welcome").classList.contains("on") && W.step==="guest" && !W.guestDone){ var gc=document.getElementById("gCheck"); if(gc){ var ok=NET.status==="on"&&NET.synced; gc.disabled=!ok; if(gc.nextElementSibling) gc.nextElementSibling.textContent=ok?"":(NET.msg||"Connecting to the meeting…"); } }
   if(document.getElementById("welcome").classList.contains("on") && W.step==="connect"){
     if(W.pressing!=null){W.deferredConnection=true;return;}
     renderWelcome();
-    if(W.auto && NET.synced && NET.status==="on" && (NET.peers.length>1||NET.mode==="host")){ W.auto=false; closeWelcome(); }
+    if(W.auto && NET.synced && NET.status==="on" && (NET.peers.length>1||NET.mode==="host")){ W.auto=false; closeWelcome(true); }
     else if(W.advance && NET.status==="on" && NET.synced && NET.peers.length>1){ W.advance=false; W.step="role"; renderWelcome(); }
   }
   if(document.getElementById("qrModal").classList.contains("on")) renderPhoneQR();
@@ -17257,11 +17263,11 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wNext")){ wFinish(); return; }
   if(t.closest("#wNextWho")||t.closest("#wChange")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; W.step="role"; renderWelcome(); return; }
   if(t.closest("#wToJoin")||t.closest("#wToJoin2")){ if(W.add) return; W.step="connect"; renderWelcome(); return; }
-  if(t.closest("#wCancel")){ W.add=false; closeWelcome(); return; }
+  if(t.closest("#wCancel")){ W.add=false; closeWelcome(true); return; }
   if(t.closest("#wJoin")){lookupCode(document.getElementById("wCode").value);return;}
   if(t.closest("#wHost")){ if(!onlineSupported())return; startHost(makeCode()); renderWelcome(); return; }
   if(t.closest("#wRejoin")){ var lc=L.lastCode; W.code=lc; if(L.lastHost) startHost(lc); else startJoin(lc); W.auto=true; renderWelcome(); return; }
-  if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(); return; }
+  if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(true); return; }
   if(t.closest("#entryMenu")){showEntryMenu(t.closest("button"));return;}
   if(t.closest("#entryGuide")){showGuide(t.closest("button"));return;}
   if(t.closest("#prepareNext")){
@@ -17271,8 +17277,8 @@ wbox.addEventListener("click",function(e){
   }
   if(t.closest("#showHost")){showHost(true);return;}
   if(t.closest("#backJoin")){showHost(false);return;}
-  if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(); return; } W.step="role"; renderWelcome(); return; }
-  if(t.closest("#wDone")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; closeWelcome(); return; }
+  if(t.closest("#wSolo,#hostSolo")){ if(L.setup&&!W.fresh){ closeWelcome(true); return; } W.step="role"; renderWelcome(); return; }
+  if(t.closest("#wDone")){ if(NET.mode==="join"&&(!NET.synced||NET.status!=="on")) return; closeWelcome(true); return; }
   if(t.closest("#wLeave")){ stopNet(false); W.code=""; W.step="connect"; document.getElementById("welcome").classList.add("on"); renderWelcome(); return; }
   if(t.closest("#wCopyCode")){ try{ navigator.clipboard.writeText(fmtCode(NET.code)); t.textContent="Copied ✓"; }catch(err){} return; }
   if(t.closest("#wCopyLink")){ try{ navigator.clipboard.writeText(inviteLink(NET.code)); t.textContent="Link copied ✓"; }catch(err){} return; }
@@ -18332,7 +18338,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshLiv
 function curView(){ return L.view==="now"||L.view==="agenda"?L.view:"role"; }
 function setView(v){
   var previous=curView();
-  L.view=v; saveL(); renderAll(); window.scrollTo(0,0);
+  L.view=v; saveL(); renderAll(); window.scrollTo(0,0); meetingReturn.remember();
   // Only explicit tab changes animate. Timer ticks and peer updates stay still.
   var view=document.getElementById("view");
   if(view?.tabMotion) view.tabMotion.cancel();
@@ -18777,7 +18783,7 @@ function practiceBarHTML(){
   if(PRACTICE){ bar.innerHTML=practiceBarHTML(); bar.classList.add("on"); document.body.classList.add("practice"); }
   bar.addEventListener("click",async function(e){
     if(e.target.closest("#prLeave")){ try{ stopNet(true); }catch(err){} location.href=practiceUrl(false); }
-    else if(e.target.closest("#prReset")){ if(!await askAction("Restart practice","Start the practice meeting over with fresh sample data?")) return; resetting=true; try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }
+    else if(e.target.closest("#prReset")){ if(!await askAction("Restart practice","Start the practice meeting over with fresh sample data?")) return; resetting=true; meetingReturn.clear(); try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }
   });
   var pb=document.getElementById("practiceBtn"); if(pb) pb.addEventListener("click",function(){ if(PRACTICE) return; location.href=practiceUrl(true); });
 })();
@@ -19969,9 +19975,9 @@ function aboutHTML(){
 }
 function openAbout(){ document.getElementById("aboutBox").innerHTML=aboutHTML(); document.getElementById("aboutModal").classList.add("on"); }
 function closeAbout(){ document.getElementById("aboutModal").classList.remove("on"); }
-document.getElementById("homeBtn").addEventListener("click",function(){ closeAbout(); openWelcome("connect"); });
-document.getElementById("homeMi").addEventListener("click",function(){ closeAbout(); openWelcome("connect"); });
-document.querySelector(".brand h1").addEventListener("click",function(){ openWelcome("connect"); });
+document.getElementById("homeBtn").addEventListener("click",function(){ closeAbout(); meetingReturn.remember(); openWelcome("connect"); });
+document.getElementById("homeMi").addEventListener("click",function(){ closeAbout(); meetingReturn.remember(); openWelcome("connect"); });
+document.querySelector(".brand h1").addEventListener("click",function(){ meetingReturn.remember(); openWelcome("connect"); });
 document.getElementById("aboutBtn").addEventListener("click",openAbout);
 document.getElementById("aboutModal").addEventListener("click",async function(e){
   var t=e.target;
@@ -19979,7 +19985,7 @@ document.getElementById("aboutModal").addEventListener("click",async function(e)
   if(t.closest("#cleanDevice")){
     if(!await askAction("Review device reset","Reset this device?\n\nEverything saved in this browser for this app is deleted: the meeting, member list, Coordinator PIN, your role, drafts and feedback keys."+(NET.mode?"\n\nThis device leaves the meeting. The other devices keep their data.":""))) return;
     if(!await askAction("Reset this device","Are you sure? This can't be undone.")) return;
-    resetting=true; try{ stopNet(true); }catch(err){}
+    resetting=true; meetingReturn.clear(); try{ stopNet(true); }catch(err){}
     [KEY,LKEY,OLDKEY,OLDNAMES,FKEY,PKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} });
     resetting=true; S=blank(); L={role:"timer"};
     location.replace(location.pathname+location.search);
@@ -20244,8 +20250,22 @@ function clearDeviceDraft(){
     if(Object.hasOwn(deviceDraftValues(),key)) setDeviceDraft(key,null);
   });
 }
+// Unsubmitted role assignments stay local. They never enter the shared agenda
+// or the private draft queue. Match both the author and crew identity.
+function assignmentDraftKey(k){return "local|assignment|"+JSON.stringify([crewId(),k]);}
+function saveAssignmentDraft(k,text){
+  var values=deviceDraftValues(), key=assignmentDraftKey(k);
+  if(text)values[key]=text;else delete values[key];
+  saveL();
+}
 function restoreDeviceForms(){
   var values=deviceDraftValues();
+  if(L.role==="coord"&&coordUnlocked()){
+    document.querySelectorAll("#view [data-rpadd-in]").forEach(function(input){
+      var text=values[assignmentDraftKey(input.dataset.rpaddIn)];
+      if(typeof text==="string"&&input!==document.activeElement)input.value=text;
+    });
+  }
   (DEVICE_DRAFT_FIELDS[L.role]||[]).forEach(function(id){
     var key=deviceDraftKey(id), input=document.querySelector("#view #"+id);
     if(input&&document.activeElement!==input&&Object.hasOwn(values,key)){
@@ -20259,6 +20279,9 @@ function restoreDeviceForms(){
 }
 function captureDeviceForm(event){
   var input=event.target, id=input.id;
+  if(input.dataset.rpaddIn&&L.role==="coord"&&coordUnlocked()){
+    saveAssignmentDraft(input.dataset.rpaddIn,input.value); return;
+  }
   if((DEVICE_DRAFT_FIELDS[L.role]||[]).includes(id)) setDeviceDraft(deviceDraftKey(id),input.value);
 }
 function syncDeviceSettings(){
@@ -20347,6 +20370,63 @@ document.addEventListener("click",function(e){
     ["pointerup","pointercancel","lostpointercapture"].forEach(function(t){head.addEventListener(t,end)});
   });
 })();
+/* Keep one local bookmark per workspace. Never write scroll events to meeting
+   state or capture form values, passwords, invites or dialog content here. */
+var meetingReturn=(function(){
+  var key=LKEY+".place", timer, pending, frame;
+  function placeStorage(){return packagedPortal?localStorage:sessionStorage;}
+  function scope(){return JSON.stringify([S.mid,L.role,crewId(),L.me||""]);}
+  function section(){
+    if(curView()!=="role")return curView();
+    return [L.role,inFocus(),L.role==="coord"?coTab():L.role==="timer"?L.tab:""].join("/");
+  }
+  function allowed(){
+    return L.setup&&!resetting&&!document.body.classList.contains("privateTimer")&&
+      !document.querySelector("#welcome.on,#proj.on,#stage.on");
+  }
+  function read(){
+    try{
+      var p=JSON.parse(placeStorage().getItem(key));
+      if(p&&p.scope===scope()&&["now","role","agenda"].includes(p.view)&&
+        Number.isFinite(p.y)&&p.y>=0&&Number.isFinite(p.at)&&p.at<=Date.now()&&Date.now()-p.at<12*3600000)return p;
+    }catch(e){}
+    return null;
+  }
+  function recordPlace(){
+    clearTimeout(timer);
+    if(!allowed()||frame)return;
+    var p={scope:scope(),section:section(),view:curView(),y:Math.round(Math.max(0,scrollY)),at:Date.now()};
+    try{placeStorage().setItem(key,JSON.stringify(p));}catch(e){}
+  }
+  function restore(){
+    var p=read();
+    if(!allowed()||!p||p.view!==curView()||p.section!==section())return false;
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(function(){
+      frame=0;
+      if(!allowed()||p.scope!==scope()||p.section!==section())return;
+      window.scrollTo({top:p.y,behavior:"instant"});
+    });
+    return true;
+  }
+  function cancelReturn(){cancelAnimationFrame(frame);frame=0;}
+  ["pointerdown","keydown","wheel","touchstart"].forEach(function(type){
+    window.addEventListener(type,cancelReturn,{capture:true,passive:true});
+  });
+  function pause(){if(!pending)recordPlace();pending=true;}
+  function resume(){if(pending){pending=false;restore();}}
+  window.addEventListener("scroll",function(){
+    clearTimeout(timer);
+    if(!document.hidden&&allowed())timer=setTimeout(recordPlace,220);
+  },{passive:true});
+  document.addEventListener("visibilitychange",function(){if(document.hidden)pause();else resume();});
+  window.addEventListener("pagehide",pause);
+  window.addEventListener("pageshow",resume);
+  return {remember:recordPlace,restore,savedView:function(){return read()?.view||"role";},clear:function(){
+    cancelReturn();clearTimeout(timer);pending=false;
+    try{placeStorage().removeItem(key);}catch(e){}
+  }};
+})();
 /* The system owns Back at the root and while the keyboard is open.
    Register only while the activity has a local layer to dismiss. */
 if(packagedPortal) (function(){
@@ -20372,7 +20452,7 @@ if(packagedPortal) (function(){
         if(button)return ()=>button.click();
         var expanded=overlay.querySelector("details[open]");
         if(expanded)return ()=>{expanded.open=false;};
-        if(L.setup&&!W.fresh&&(!NET.mode||NET.synced))return closeWelcome;
+        if(L.setup&&!W.fresh&&(!NET.mode||NET.synced))return ()=>closeWelcome(true);
         return null;
       }
       return function(){
@@ -20425,6 +20505,7 @@ seedPractice(); shadowSync(); try{ cleanSampleLeak(); }catch(e){} renderAll(); w
 function openMeetingInvite(){
   var params=new URLSearchParams(location.hash.slice(1)), code=cleanCode(params.get("join"));
   if(code.length!==6) return false;
+  meetingReturn.clear();
   var person=params.get("person"), role=params.get("role"), co=params.get("co");
   if(co){ L.pendingCo=cleanCode(co); saveL(); }
   try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
@@ -20457,6 +20538,7 @@ if(!openMeetingInvite()){
   } else if(!L.setup) openWelcome("connect");
 }
 recoverPrivateTimer();
+meetingReturn.restore();
 window.addEventListener("hashchange",openMeetingInvite);
 window.addEventListener("pagehide",sayBye);
 window.addEventListener("beforeunload",sayBye);
