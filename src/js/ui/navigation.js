@@ -1,14 +1,23 @@
 /* ---------- navigation: My role · Now · Agenda (+ Report, More) ---------- */
 function curView(){ return L.view==="now"||L.view==="agenda"?L.view:"role"; }
-function setView(v){ L.view=v; saveL(); renderAll(); window.scrollTo(0,0); }
+function setView(v){
+  var previous=curView();
+  L.view=v; saveL(); renderAll(); window.scrollTo(0,0);
+  // Only explicit tab changes animate. Timer ticks and peer updates stay still.
+  var view=document.getElementById("view");
+  if(previous!==v&&view?.animate&&matchMedia("(prefers-reduced-motion:no-preference)").matches){
+    view.animate([{opacity:.72,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],
+      {duration:160,easing:"cubic-bezier(.2,.7,.2,1)"});
+  }
+}
 function renderNav(){
   var el=document.getElementById("bnav"); if(!el) return;
-  var r=roleObj(L.role)||{icon:"👤",name:"Role"}, v=curView();
-  var html=[["role",r.icon,"My role"],["now","📡","Now"],["agenda","📋","Agenda"],["report","📄","Report"],["more","⋯","More"]].map(function(item){
+  var v=curView();
+  var html=[["role","My role"],["now","Now"],["agenda","Agenda"],["report","Report"],["more","More"]].map(function(item){
     var id=item[0], selected=v===id;
     return '<button data-nav="'+id+'" class="'+(selected?'on':id==="report"||id==="more"?'mob':'')+'"'+
       (selected?' aria-current="page"':'')+(id==="report"?' aria-haspopup="dialog" aria-controls="reportWrap"':'')+
-      (id==="more"?' aria-expanded="false" aria-controls="moreMenu"':'')+'><span aria-hidden="true">'+item[1]+'</span>'+item[2]+'</button>';
+      (id==="more"?' aria-expanded="false" aria-controls="moreMenu"':'')+'>'+welcomeIcon(id==="agenda"?"calendar":id)+item[1]+'</button>';
   }).join("");
   if(el.navHTML!==html){
     var focused=document.activeElement?.dataset.nav;

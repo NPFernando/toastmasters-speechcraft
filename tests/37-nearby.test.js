@@ -32,6 +32,7 @@ module.exports = async browser => {
     });
     await page.addInitScript(()=>{
       window.prompt=(msg,data)=>{
+        if(msg==="portal:back-state"){window.backLayer=data;return "";}
         if(msg==="portal:wifi-address")return "192.168.1.22";
         window.adapter(msg.slice("portal:wifi-".length),data);
         return "";
@@ -63,6 +64,20 @@ module.exports = async browser => {
   }
   const online=async()=> (await Promise.all(pages.map(p=>p.innerText("#connTxt")))).every(s=>s.includes("3 online"));
   await T.eventually(online,"three devices synced",20000);
+  // A cancelled Android Back must never approve a destructive action.
+  const backEvent=async type=>timer.evaluate(t=>window.dispatchEvent(new Event(t)),type);
+  await backEvent("portal-back-ready");
+  await timer.click("#connBtn");
+  await timer.click("#leaveBtn");
+  await timer.waitForSelector("dialog.decision[open]");
+  T.assert.equal(await timer.evaluate(()=>window.backLayer),"1");
+  await backEvent("portal-back");
+  await timer.waitForSelector("dialog.decision",{state:"detached"});
+  T.assert.ok(await timer.isVisible("#leaveBtn"));
+  await backEvent("portal-back");
+  await timer.waitForSelector("#connModal",{state:"hidden"});
+  T.assert.equal(await timer.evaluate(()=>window.backLayer),"0");
+  T.assert.ok(connected.has(1)&&await online());
   connected.delete(2);
   await emit(speaker,"lost");
   await speaker.fill("[data-sp=title]","Saved while disconnected");

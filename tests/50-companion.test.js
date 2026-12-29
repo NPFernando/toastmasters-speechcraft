@@ -58,7 +58,9 @@ module.exports = async browser => {
     T.assert.equal(updated.mid,saved.mid);
     T.assert.equal(updated.agenda.meetingType,type);
     T.assert.deepEqual(updated.rows,saved.rows);
-    await host.click("#openReport");
+    T.assert.equal(await host.isVisible("#openReport"),false);
+    await host.click('[data-nav="report"]');
+    await host.waitForSelector("#reportWrap.on");
     const report=await host.innerText("#report");
     T.assert.equal(report.includes("Week 4 of 10"),type==="speechcraft");
     T.assert.ok(report.includes("Hybrid"));

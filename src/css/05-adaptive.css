@@ -1,0 +1,96 @@
+/* One set of destinations, repositioned without replacing controls on resize. */
+@media screen {
+  #bnav button{min-height:46px;min-width:0;line-height:1.2}
+  #bnav .mcIcon{width:22px;height:22px;stroke-width:1.85}
+  #bnav [aria-current],#bnav [aria-expanded=true]{background:var(--brand);color:var(--brand-ink)}
+  #moreMenu{color:var(--ink)}
+  #moreMenu .morehead{display:flex;align-items:center;justify-content:space-between;background:var(--card);gap:8px}
+  #moreClose{order:1;font:normal 25px/1 system-ui}
+  #moreMenu .morehead h2{font:normal 1.45rem/1.2 var(--display)}
+  .morewrap:has(#moreMenu.on)::before{content:"";position:fixed;inset:0;z-index:47;background:rgb(8 27 43 / .38)}
+  #app .morewrap{position:static}
+  #moreMenu{position:fixed;inset:12px max(12px,calc((100vw - 1068px)/2)) auto auto;
+    max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);border-radius:20px}
+  #moreMenu .morehead{position:sticky;top:-10px;z-index:1}
+  body:has(#moreMenu.on){overflow:hidden}
+  .modal .mbox{overflow-wrap:anywhere}
+  #app .top .brand{flex:1 1 290px}
+  #app .top .hbtns{max-width:100%}
+  #app .top .conn{min-height:44px;white-space:normal}
+  #app .top .logo.co img{max-width:94px}
+}
+@media screen and (min-width:1100px) {
+  #app .top{padding:14px 20px}
+  #app .top .brand{gap:8px}
+  #app .top .hbtns{justify-content:flex-end}
+  #app .top .brand h1{font-size:clamp(1.15rem,1.8vw,1.5rem)}
+  #bnav{gap:8px}
+  #bnav button{padding:10px 18px}
+  .dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:640px) {
+  #bnav{padding-inline:max(5px,env(safe-area-inset-left)) max(5px,env(safe-area-inset-right))}
+  #bnav button{min-height:54px;gap:4px;padding:5px 1px;font-size:clamp(11px,3vw,13px)}
+  #bnav .on{border-radius:12px}
+  #app .top .brand{flex-basis:100%}
+}
+@media screen and (min-width:641px) and (max-width:1099px),
+       screen and (min-width:540px) and (max-width:640px) and (max-height:480px) and (min-height:300px) {
+  :root{--rail:clamp(78px,10.2vw,96px);--rail-inset:max(8px,env(safe-area-inset-left))}
+  body{padding-bottom:0}
+  #app{padding:14px max(14px,env(safe-area-inset-right)) 20px calc(var(--rail-inset) + var(--rail) + 14px)}
+  #bnav{position:fixed;z-index:44;inset:max(14px,env(safe-area-inset-top)) auto auto var(--rail-inset);
+    width:var(--rail);max-height:calc(100vh - 28px);max-height:calc(100dvh - max(14px,env(safe-area-inset-top)) - max(14px,env(safe-area-inset-bottom)));
+    margin:0;display:flex;flex-direction:column;gap:5px;padding:6px;border:1px solid var(--line);border-radius:20px;overflow:auto;overscroll-behavior:contain;box-shadow:0 4px 18px #06273b0a}
+  #bnav button,#bnav .mob{display:flex;flex:0 0 auto;flex-direction:column;min-height:70px;
+    font-size:.8rem;gap:6px;padding:8px 1px;border-radius:14px}
+  #bnav [data-nav=report]{border-top:1px solid var(--line)}
+  #app :is(#homeBtn,#moreBtn,#openReport){display:none!important}
+  #app .mi.mobonly:not([hidden]){display:block}
+  #app .top{padding:10px 15px;gap:8px}
+  #app .top .brand{flex:1 1 245px;gap:6px}
+  #app .top .brand h1{font-size:1.24rem;text-align:left}
+  #app .top .brand .logo{height:42px}
+  #app .top .hbtns{width:auto;flex:0 1 auto;margin-left:auto}
+  #app .top .hbtns:has(#saved:empty){gap:0}
+  #app .top .hbtns{flex-direction:column-reverse;align-items:flex-end;gap:4px}
+  #moreMenu{inset:14px auto auto calc(var(--rail-inset) + var(--rail) + 10px);width:min(390px,calc(100vw - var(--rail-inset) - var(--rail) - 24px));min-width:0}
+  .dgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+  .dgrid>*{min-width:0}
+  #voteBar,#toast,#finSheet{bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media screen and (min-width:540px) and (max-width:1099px) and (max-height:480px) and (min-height:300px){
+  #bnav{gap:2px;padding:4px}
+  #bnav button,#bnav .mob{min-height:clamp(48px,16dvh,64px);gap:3px;padding:4px 0;font-size:12px}
+  #app .top .brand h1 small{display:none}
+  #app .top{padding:6px 10px}
+  #app .top .hbtns{flex-direction:row;align-items:center}
+  #app .top .hbtns #saved{max-width:9em;text-align:end}
+  #app .top .brand{flex-basis:210px}
+  #app .top .brand h1{font-size:1.1rem}
+  #live,#nowStrip{position:static}
+}
+@media screen and (max-width:640px) and (min-height:481px),
+       screen and (max-width:539px) and (min-height:350px){
+  #moreMenu,dialog.mcDialog[open]{position:fixed;inset:auto 0 0;margin:0 auto;
+    box-sizing:border-box;width:100%;max-width:100%;max-height:92vh;max-height:92dvh;
+    border-radius:24px 24px 0 0;border-width:1px 0 0;padding-bottom:max(18px,env(safe-area-inset-bottom));
+    overflow:auto;overscroll-behavior:contain;box-shadow:0 -8px 28px #071f3526}
+  #moreMenu{padding:10px 14px max(16px,env(safe-area-inset-bottom))}
+  #moreMenu .morehead,dialog.mcDialog .dialogHead{touch-action:pan-x;position:sticky;top:-1px;z-index:2;
+    background:var(--card);padding:16px 0 8px}
+  #moreMenu .morehead{top:-10px}
+  dialog.mcDialog:has(.dialogHead){padding-top:0}
+  #moreMenu .morehead::before,dialog.mcDialog .dialogHead::before{content:"";position:absolute;top:7px;left:calc(50% - 20px);width:40px;height:4px;border-radius:4px;background:var(--muted);opacity:.48}
+  #bnav{position:fixed}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+  #bnav button{transition:background-color .16s,color .16s}
+  #moreMenu.on,.modal.on>.mbox,#reportWrap.on>.reportShell{animation:coastEnter .16s ease-out}
+  dialog.mcDialog[open]::backdrop{animation:mcFade .16s ease-out}
+  @keyframes mcFade{from{opacity:0}to{opacity:1}}
+  @keyframes mcSheet{from{opacity:.5;transform:translateY(26px)}to{opacity:1;transform:none}}
+  @media(max-width:640px) and (min-height:481px),(max-width:539px) and (min-height:350px){
+    #moreMenu.on,dialog.mcDialog[open]{animation:mcSheet .2s cubic-bezier(.2,.72,.2,1)}
+  }
+}

@@ -1,6 +1,10 @@
 /* Welcome actions share one visual language across the browser and WebView. */
 function welcomeIcon(name){
   var paths={
+    role:"M16 21v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2M9.5 10a4 4 0 1 0 0-8 4 4 0 1 0 0 8M16 11l2 2 4-5",
+    now:"M12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14",
+    report:"M5 3h10l4 4v14H5zM14 3v5h5M9 16v-3M12 16v-6M15 16v-2",
+    more:"M5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2M12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2M19 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2",
     menu:"M4 6h16M4 12h16M4 18h16",
     qr:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3M14 21h3M21 21h-1",
     wifi:"M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20v-1",

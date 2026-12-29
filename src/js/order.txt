@@ -81,4 +81,6 @@ ui/home-about.js
 features/meeting-workflows.js
 features/device-drafts.js
 ui/textarea-size.js
+ui/sheets.js
+ui/android-back.js
 start/boot.js

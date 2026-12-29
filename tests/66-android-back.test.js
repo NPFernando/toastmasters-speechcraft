@@ -1,0 +1,34 @@
+const T=require("./lib"),assert=require("node:assert/strict"),fs=require("fs"),path=require("path");
+module.exports=async browser=>{
+ const p=await browser.newPage({viewport:{width:390,height:820}});
+ p.setDefaultTimeout(4500);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(()=>{
+   window.prompt=(op,v)=>{if(op==="portal:back-state")window.layer=v;return "";};
+   Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>{throw Error("denied");}}});
+ });
+ await p.route("**/*",r=>r.request().isNavigationRequest()?r.fulfill({contentType:"text/html",body:fs.readFileSync(path.join(T.ROOT,"index.html"))}):r.abort());
+ await p.goto("https://appassets.androidplatform.net/");
+ const emit=async type=>{await p.evaluate(t=>window.dispatchEvent(new Event(t)),type);await p.waitForTimeout(80);};
+ const layer=async expected=>assert.equal(await p.evaluate(()=>window.layer),expected);
+ const back=async()=>{await layer("1");await emit("portal-back");};
+ await emit("portal-back-ready");await layer("0");
+ await p.click("#showHost");await back();await layer("0");
+ await p.click("#scanInvite");await p.waitForSelector("#scanClose");await back();
+ assert(!await p.isVisible("#scanClose"));await layer("0");
+ await p.click("#wSolo");await p.fill("#wName","Test Timer");await back();
+ await p.click("#wSolo");assert.equal(await p.inputValue("#wName"),"Test Timer");
+ await T.pickWho(p,null,["timer"]);await layer("0");
+ const nav=id=>p.click('[data-nav="'+id+'"]');
+ await nav("now");await nav("agenda");await nav("report");await back();
+ assert(await p.isVisible('[data-nav=agenda][aria-current]'));await back();
+ assert(await p.isVisible('[data-nav=now][aria-current]'));await back();await layer("0");
+ await nav("more");await back();await layer("0");
+ await p.click("[data-tab=ps]");await p.fill('#view input[placeholder^="Speaker name"]',"Test Speaker");await p.click("#qstart");
+ await nav("more");await p.click("#privateTimerBtn");await back();
+ assert(await p.isVisible("[data-pjstay]"));await back();
+ assert(!await p.isVisible("#view"));assert(!await p.isVisible("[data-pjreturn]"));
+ await back();await p.click("[data-pjreturn]");await layer("0");
+ await nav("now");assert.match(await p.innerText("body"),/Test Speaker/);await back();
+ assert(await p.isVisible("[data-act=livepause]"));assert.deepEqual(errors,[]);
+};
