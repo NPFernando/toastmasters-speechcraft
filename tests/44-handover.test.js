@@ -34,7 +34,15 @@ module.exports=async b=>{
   const restored=await timer.context().newPage();
   restored.on("dialog",d=>d.accept());
   await restored.goto(T.URL);
-  await T.eventually(async()=>/3 of 3 devices saved/.test(await c.innerText("#deviceCheck")),"rejoined",22000);
+  await T.eventually(async()=>/3 online/.test(await c.innerText("#connTxt")),"Timer reconnects to the meeting",20000);
+  try{
+    await T.eventually(async()=>/3 of 3 devices saved/.test(await c.innerText("#deviceCheck")),"rejoined Timer confirms identical records",22000);
+  }catch(e){
+    console.log(await c.innerText("#deviceCheck"));
+    const lead=await read(c),returned=await read(restored);
+    console.log("Differences",Object.keys(lead).filter(k=>JSON.stringify(lead[k])!==JSON.stringify(returned[k])));
+    throw e;
+  }
   T.assert.equal((await read(restored)).rows.tt.length,1);
   T.assert.equal((await read(restored)).rows.tt[0].start,start);
   await T.eventually(async()=>!(await backup.isVisible("[data-rtab=timer]")),"cover ended");
