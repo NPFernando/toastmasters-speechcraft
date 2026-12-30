@@ -20,6 +20,7 @@ function offlineDisplay(state,message){
   offlineState=state;
   const entry=document.getElementById("offlineEntry");
   if(entry){entry.dataset.state=state;entry.querySelector("span").textContent=offlineLabels[state];}
+  updateUI();
   const status=document.getElementById("offlineStatus");
   if(status)status.textContent=message||offlineLabels[state];
   for(const id of ["offlineRetry","offlineRepair"]){
@@ -37,13 +38,9 @@ async function offlineProbe(repair){
   // Wait for this tab to be controlled, including first-time activation.
   for(let i=0;i<120;i++){
     const worker=navigator.serviceWorker.controller;
-    if(worker&&worker===reg.active&&worker.state==="activated"&&!reg.installing&&!reg.waiting){
-      const response=await new Promise((resolve,reject)=>{
-        const channel=new MessageChannel();
-        const expiry=setTimeout(()=>{channel.port1.close();reject();},5000);
-        channel.port1.onmessage=e=>{clearTimeout(expiry);channel.port1.close();resolve(e.data);};
-        worker.postMessage({offline:repair?"repair":"check"},[channel.port2]);
-      });
+    if(worker&&worker===reg.active&&worker.state==="activated"){
+      const response=await updateMessage(worker,{offline:repair?"repair":"check"});
+      await inspectUpdate(reg);
       if(worker!==navigator.serviceWorker.controller)continue;
       if(response.shell!==offlineShell||response.version!==APP_VERSION)return "stale";
       return response.ok?"ready":"missing";
@@ -92,10 +89,12 @@ if(offlineWeb()){
 }
 function showOfflineCheck(trigger){
   if(packagedPortal){
-    welcomeDialog("Offline readiness","<p>App files are installed on this device. No browser download is needed.</p><p>Work offline on one device, or keep everyone on the same Wi-Fi for a nearby meeting. Online guests need internet.</p>",trigger);
+    welcomeDialog("Offline readiness","<p>App files are installed on this device. No browser download is needed. Finish the meeting and confirm your work is saved before installing an Android update.</p><p>Work offline on one device, or keep everyone on the same Wi-Fi for a nearby meeting. Online guests need internet.</p>",trigger);
     return;
   }
-  const d=welcomeDialog("Offline readiness",'<p role="status" id="offlineStatus"></p><p>Repair needs internet and checks only app files. It leaves meetings and backups untouched. Nearby meetings require the Android app or laptop launcher.</p><div class="dialogActions"><button class="btn" id="offlineRetry">Check again</button><button class="btn" id="offlineRepair">Repair offline files</button></div>',trigger);
+  const d=welcomeDialog("Offline readiness",'<p role="status" id="offlineStatus"></p><p id="updateStatus" role="status"></p><div id="updateActions" hidden><div class="dialogActions"><button class="btn primary" id="updNow">Update now</button><button class="btn" id="updLater">Later</button></div></div><p>Repair needs internet and checks only app files. It leaves meetings and backups untouched. Nearby meetings require the Android app or laptop launcher.</p><div class="dialogActions"><button class="btn" id="offlineRetry">Check again</button><button class="btn" id="offlineRepair">Repair offline files</button></div>',trigger);
+  d.querySelector("#updNow").onclick=()=>applyUpdate(d);
+  d.querySelector("#updLater").onclick=()=>{deferredShell=updateCandidate?.shell;d.close();updateUI();};
   d.querySelector("#offlineRetry").onclick=()=>checkOfflineFiles();
   d.querySelector("#offlineRepair").onclick=()=>checkOfflineFiles(true);
   offlineDisplay(offlineState);
@@ -108,17 +107,81 @@ document.getElementById("installBtn").addEventListener("click",function(){
   if(isIOS()) alert("To install on iPhone or iPad:\n\n1. Tap the Share button (square with an arrow) in Safari\n2. Choose \u201cAdd to Home Screen\u201d\n3. Tap Add");
 });
 updateInstallBtn();
-/* a newer version on the website: offer a one-tap update (never reload by itself, e.g. while someone is being timed) */
-var updShown=false;
-function checkForUpdate(){
-  if(packagedPortal||wifiDesktop()||updShown||location.protocol==="file:"||!window.fetch) return;
-  fetch("sw.js",{cache:"no-store"}).then(function(r){ return r.ok?r.text():""; }).then(function(t){
-    var m=t&&t.match(/const RELEASE = \{"version":"([^"]+)"/); if(!m||m[1]===APP_VERSION) return;
-    updShown=true; var el=document.createElement("div"); el.className="updbar"; el.setAttribute("role","status");
-    el.innerHTML='🆕 A new version of the app is ready ('+esc(m[1].split(" ")[0])+'). <button class="btn sm" id="updNow">Update now</button><button class="linkbtn" id="updLater">Later</button>';
-    document.body.appendChild(el);
-    el.addEventListener("click",async function(e){ if(e.target.id==="updNow"){ if(anyRunning()&&!await askAction("Update now","Someone is being timed. The timer keeps running after the update, but update now?")) return; location.reload(); } else if(e.target.id==="updLater"){ el.remove(); } });
-  }).catch(function(){});
+// Keep the controlled page on its working release until the user chooses to switch.
+let updateCandidate=null, deferredShell="", applying=false;
+function safeUpdateHome(){
+  return !!document.querySelector("#welcome.on #joinPanel:not([hidden])")&&W.step==="connect"&&
+    !document.querySelector("#wCode")?.value&&!NET.mode&&!anyRunning()&&!S.run?.cur&&
+    !failedWrites.size&&!recoveryFailures.size&&!resetting&&!document.body.classList.contains("privateTimer")&&
+    !Array.from(document.querySelectorAll("dialog[open]")).some(d=>!d.querySelector("#offlineStatus"));
 }
-setTimeout(checkForUpdate,20000); setInterval(checkForUpdate,300000);
-document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") checkForUpdate(); });
+function updateMessage(worker,data){
+  return new Promise((resolve,reject)=>{
+    const channel=new MessageChannel();
+    const expiry=setTimeout(()=>{channel.port1.close();reject();},8000);
+    channel.port1.onmessage=e=>{clearTimeout(expiry);channel.port1.close();resolve(e.data);};
+    worker.postMessage(data,[channel.port2]);
+  });
+}
+function updateUI(){
+  const c=updateCandidate, safe=c&&safeUpdateHome();
+  const label=document.querySelector("#offlineEntry span");
+  if(label)label.textContent=safe&&offlineState==="ready"&&c.shell!==deferredShell?"Verified update available":offlineLabels[offlineState];
+  const note=document.querySelector("#updateStatus");
+  if(!note||applying)return;
+  note.textContent=!c?"":safe?"A verified update is ready. Updating will reopen the app.":"Update held. Finish timing, save your work and return Home after disconnecting.";
+  document.querySelector("#updateActions").hidden=!safe;
+}
+async function inspectUpdate(reg){
+  const worker=reg.waiting;
+  if(!worker){updateCandidate=null;updateUI();return;}
+  const result=await updateMessage(worker,{offline:"check"}).catch(()=>null);
+  if(worker!==reg.waiting)return;
+  updateCandidate=result?.ok&&result.shell&&result.shell!==offlineShell?{reg,worker,shell:result.shell}:null;
+  updateUI();
+}
+async function applyUpdate(d){
+  const c=updateCandidate;
+  if(applying||!c||!safeUpdateHome()||c.worker!==c.reg.waiting){updateUI();return;}
+  if(offlineFlight)await offlineFlight;
+  if(applying||!d.open||!safeUpdateHome()||c.worker!==c.reg.waiting||c.shell!==updateCandidate?.shell){updateUI();return;}
+  applying=true;
+  const note=d.querySelector("#updateStatus"),button=d.querySelector("#updNow");
+  button.disabled=true;note.textContent="Checking the update…";
+  try{
+    const reply=await updateMessage(c.worker,{offline:"apply",shell:c.shell});
+    if(reply.busy){note.textContent="Save your work and close other tabs for this app, then try again.";return;}
+    if(!reply.ok){
+      updateCandidate=null;
+      d.querySelector("#updateActions").hidden=true;
+      const label=document.querySelector("#offlineEntry span");
+      if(label)label.textContent=offlineLabels[offlineState];
+      throw Error();
+    }
+    for(let i=0;i<80;i++){
+      if(navigator.serviceWorker.controller===c.worker&&c.worker.state==="activated"){
+        if(d.open&&safeUpdateHome())location.reload();
+        return;
+      }
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    throw Error();
+  }catch{note.textContent="Could not confirm the update. Keep this page open and check again online.";}
+  finally{applying=false;button.disabled=false;}
+}
+if(offlineWeb()&&navigator.serviceWorker){
+  navigator.serviceWorker.ready.then(reg=>{
+    if(reg.scope!==new URL("./",location.href).href)return;
+    const watch=()=>{
+      const worker=reg.installing;
+      if(worker)worker.addEventListener("statechange",()=>inspectUpdate(reg));
+      inspectUpdate(reg);
+    };
+    reg.addEventListener("updatefound",watch);watch();
+    const check=()=>{if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{});};
+    setInterval(check,300000);
+    window.addEventListener("online",check);
+    document.addEventListener("visibilitychange",check);
+    document.addEventListener("input",e=>{if(e.target.id==="wCode")updateUI();});
+  });
+}

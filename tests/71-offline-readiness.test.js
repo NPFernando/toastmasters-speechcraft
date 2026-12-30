@@ -4,7 +4,7 @@ module.exports=async browser=>{
  const held=new Promise(resolve=>release=resolve);
  const files=["index.html","sw.js","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png"];
  const server=http.createServer(async(req,res)=>{
-   const file=req.url.split("?")[0].slice(1)||"index.html";
+   const file=req.url==="/preview.html"?"index.html":req.url.split("?")[0].slice(1)||"index.html";
    if(!files.includes(file)){res.writeHead(404);return res.end();}
    res.setHeader("Content-Type",file==="sw.js"?"text/javascript":file==="index.html"?"text/html; charset=utf-8":file.endsWith("png")?"image/png":"application/manifest+json");
    res.setHeader("Cache-Control","no-store");
@@ -31,7 +31,8 @@ module.exports=async browser=>{
    await p.keyboard.press("Escape");await p.waitForSelector("#offlineStatus",{state:"detached"});
    assert.equal(await p.evaluate(()=>document.activeElement.id),"offlineEntry");
    assert(await p.evaluate(()=>document.querySelector("#welcome").scrollWidth<=innerWidth));
-   mismatch=true;await p.reload();await wait("stale");
+   mismatch=true;await p.reload();await wait("ready");
+   await p.goto(url+"preview.html");await wait("stale");
    mismatch=false;await p.reload();await wait("ready");
    // Stop the origin entirely. Some WebKit ports bypass workers for setOffline.
    server.close();server.closeAllConnections();

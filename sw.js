@@ -1,5 +1,5 @@
 /* Only the verified application shell belongs here. Meeting data lives elsewhere. */
-const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"128e2674fe5cc3e7fec9","shell":"d4828394d54c67f20a61","files":{"index.html":"bf65a492852ff0c79799ce1f0d3d1efb759c5e6df9cc57858034cd6bb8a68d96","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
+const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"44588499adb46689570b","shell":"cdfe0e4f3f5d288d442e","files":{"index.html":"164722f8ff26c040fb8c46f9557ccf390bd7ea5ecb4d47df39d0a462b6e536e7","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
 const ROOT=self.registration.scope;
 const CACHE="speechcraft-v40-"+ROOT+"-"+RELEASE.revision;
 const names=Object.keys(RELEASE.files);
@@ -30,8 +30,9 @@ function repair(){
   if(!repairing)repairing=populate().finally(()=>{repairing=null;});
   return repairing;
 }
-self.addEventListener("install",e=>e.waitUntil(repair().then(()=>self.skipWaiting())));
+self.addEventListener("install",e=>e.waitUntil(repair()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
+  if(!await verified(await caches.open(CACHE)))return;
   for(const key of await caches.keys()){
     if(key===CACHE)continue;
     if(key.startsWith("speechcraft-v40-"+ROOT+"-"))await caches.delete(key);
@@ -44,12 +45,20 @@ self.addEventListener("activate",e=>e.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 self.addEventListener("message",e=>{
-  if(!e.ports[0]||!["check","repair"].includes(e.data?.offline))return;
+  if(!e.ports[0]||!["check","repair","apply"].includes(e.data?.offline))return;
   e.waitUntil((async()=>{
     let ok=false;
     try{
       if(e.data.offline==="repair")await repair();
       ok=await verified(await caches.open(CACHE));
+      if(e.data.offline==="apply"){
+        if(!ok||e.data.shell!==RELEASE.shell||!e.source?.url||!e.source.url.startsWith(ROOT))return e.ports[0].postMessage({ok:false});
+        const tabs=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+        if(tabs.some(t=>t.id!==e.source.id&&t.url.startsWith(ROOT)))return e.ports[0].postMessage({busy:true});
+        ok=false;
+        await self.skipWaiting();
+        ok=true;
+      }
     }catch{}
     e.ports[0].postMessage({ok,version:RELEASE.version,shell:RELEASE.shell});
   })());
@@ -64,12 +73,8 @@ async function serve(req,name){
   try{
     const res=await fetch(req);
     if(cached&&res.status>=500)return cached;
-    if(cached&&res.status===200){
-      if(!/^text\/html\b/i.test(res.headers.get("content-type")||""))return cached;
-      // Reject truncated responses and captive portals without masking a new release.
-      const page=await res.clone().text();
-      if(!page.includes('var APP_VERSION="')||!page.trimEnd().endsWith("</html>"))return cached;
-    }
+    // Keep navigation on the verified release while the replacement downloads or waits.
+    if(cached&&res.status===200&&!await valid(name,res.clone()))return cached;
     return res;
   }catch(err){if(cached)return cached;throw err;}
 }
