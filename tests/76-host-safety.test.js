@@ -24,7 +24,12 @@ module.exports=async browser=>{
   T.assert.equal((await local(host)).hostSafety,undefined);
   await remove.click();await T.acceptDecision(host,"Remove device");
   const notice=guest.getByRole("heading",{name:"Device removed"});
-  await notice.waitFor();
+  const removed=async phase=>{
+    await T.eventually(async()=>(await local(guest)).conn===null,phase+" must disconnect the removed device",20000);
+    await notice.waitFor();
+    await T.eventually(async()=>/2 online/.test(await timer.innerText("#connTxt")),phase+" must also leave the Timer peer",20000);
+  };
+  await removed("Initial removal");
   T.assert.equal((await local(guest)).conn,null);
   T.assert.deepEqual((await local(host)).hostSafety,{mid,blocked:[id]});
   T.assert.equal((await state(guest)).mid,mid);
@@ -33,10 +38,13 @@ module.exports=async browser=>{
   T.assert.equal((await local(timer)).conn.mode,"join");
   // Re-opening the invitation gives a new transport ID but the same local identity.
   const rejoin=async()=>{
+    await guest.locator("dialog[open]").getByRole("button",{name:"Close",exact:true}).click();
+    await notice.waitFor({state:"detached"});
     await guest.goto("about:blank");
     await guest.goto(T.URL+"#join="+code);
   };
-  await rejoin();await notice.waitFor();
+  await rejoin();
+  await removed("Rejoining while blocked");
   T.assert.equal((await local(guest)).conn,null);
   await host.locator("[data-host-list] button").filter({hasText:"Allow again"}).click();
   await T.acceptDecision(host,"Allow again");

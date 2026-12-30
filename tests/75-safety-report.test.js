@@ -5,7 +5,7 @@ module.exports=async browser=>{
   await p.context().setOffline(true);
   const saved=await T.stored(p), detail="Private fixture 752933";
   const open=async()=>{await p.click('[data-nav="more"]');await p.click("#safetyReport");await p.waitForSelector("#safetyText");};
-  const close=async()=>{await p.keyboard.press("Escape");await p.waitForSelector("#safetyText",{state:"detached"});};
+  const close=async()=>{await p.locator("dialog[open]").getByRole("button",{name:"Close",exact:true}).click();await p.waitForSelector("#safetyText",{state:"detached"});};
   await p.evaluate(()=>{
     window.copiedReports=[];
     window.open=()=>{throw Error("Unexpected external navigation");};
