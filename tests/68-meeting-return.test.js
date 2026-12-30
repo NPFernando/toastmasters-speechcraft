@@ -1,15 +1,17 @@
 const T=require("./lib"),assert=require("node:assert/strict");
 module.exports=async b=>{
- const p=await T.device(b,{url:T.FILE,phone:true});
+ const p=await T.device(b,{url:T.SITE,phone:true});
  await T.solo(p,"Coordinator",["coord"]);await T.setCoordPin(p);
  const field="[data-rpadd-in=speakers]",draft="Unsubmitted Example";
  const mid=JSON.parse(await T.stored(p)).mid;
  await p.fill(field,draft);
  assert(!(await T.stored(p)).includes(draft));
  await p.click("[data-nav=agenda]");
- await p.waitForTimeout(280);
+ await p.waitForSelector('[data-nav=agenda][aria-current]');
+ await p.waitForFunction(()=>JSON.parse(localStorage["speechcraftMeeting.local"]).view==="agenda");
  const y=await p.evaluate(()=>{window.scrollTo(0,385);return scrollY});
  assert(y>100);
+ await p.waitForFunction(y=>Math.abs(JSON.parse(sessionStorage["speechcraftMeeting.local.place"]||"{}").y-y)<6,y);
  const check=async()=>{
    await p.waitForSelector('[data-nav=agenda][aria-current]');
    await p.waitForFunction(y=>Math.abs(scrollY-y)<6,y,{timeout:4000});

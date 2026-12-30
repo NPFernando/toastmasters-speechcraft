@@ -1,6 +1,19 @@
 // Minimal Nostr relay for local testing only (ephemeral, in-memory).
 const {WebSocketServer}=require('ws');
-const wss=new WebSocketServer({host:'127.0.0.1',port:+(process.env.RELAY_PORT||7000)});
+const http=require("node:http"),fs=require("node:fs"),path=require("node:path");
+const port=+(process.env.RELAY_PORT||7000);
+// Use the same HTTP origin across tabs and full navigations. Restrict reads
+// to the exact public release files; never expose the workspace directory.
+const published=new Set(["index.html","sw.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png","icon-maskable-512.png"]);
+const server=http.createServer((req,res)=>{
+  const file=req.url.split("?")[0].slice(1)||"index.html";
+  if(req.method!=="GET"||!published.has(file)){res.writeHead(404);return res.end();}
+  res.setHeader("Cache-Control","no-store");
+  res.setHeader("Content-Type",file==="sw.js"?"text/javascript":file==="index.html"?"text/html; charset=utf-8":file.endsWith("png")?"image/png":"application/manifest+json");
+  res.end(fs.readFileSync(path.resolve(__dirname,"..",file)));
+});
+const wss=new WebSocketServer({server});
+server.listen(port,"127.0.0.1");
 const subs=new Set(); // {ws,id,filters}
 const match=(f,ev)=>{
   if(f.kinds&&!f.kinds.includes(ev.kind)) return false;

@@ -1,6 +1,6 @@
 const T=require("./lib");
 module.exports=async browser=>{
-  const host=await T.device(browser),timer=await T.device(browser),guest=await T.device(browser);
+  const host=await T.device(browser,{url:T.SITE}),timer=await T.device(browser,{url:T.SITE}),guest=await T.device(browser,{url:T.SITE});
   const code=await T.host(host,"Host",["coord"]);
   await T.setCoordPin(host);
   await T.join(timer,code,"Alex",["timer"]);
@@ -41,7 +41,9 @@ module.exports=async browser=>{
     await guest.locator("dialog[open]").getByRole("button",{name:"Close",exact:true}).click();
     await notice.waitFor({state:"detached"});
     await guest.goto("about:blank");
-    await guest.goto(T.URL+"#join="+code);
+    await guest.goto(T.SITE+"#join="+code);
+    T.assert.equal((await local(guest)).devId,id,"Device identity persists across invite navigation");
+    T.assert.equal((await local(guest)).safetyOrigin?.mid,mid,"Saved host association persists");
   };
   await rejoin();
   await removed("Rejoining while blocked");

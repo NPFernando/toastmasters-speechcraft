@@ -1,6 +1,6 @@
 const T=require("./lib");
 module.exports=async b=>{
-  const c=await T.device(b), timer=await T.device(b), backup=await T.device(b,{phone:true});
+  const c=await T.device(b,{url:T.SITE}), timer=await T.device(b,{url:T.SITE}), backup=await T.device(b,{phone:true,url:T.SITE});
   const code=await T.host(c,"Lead",["coord"]);await T.setCoordPin(c);
   await T.join(timer,code,"Taylor",["timer"]);
   await T.join(backup,code,"Alex",["member"]);
@@ -33,7 +33,7 @@ module.exports=async b=>{
   T.assert.equal((await read(c)).fin.filter(x=>x.role==="timer").length,1);
   const restored=await timer.context().newPage();
   restored.on("dialog",d=>d.accept());
-  await restored.goto(T.URL);
+  await restored.goto(T.SITE);
   await T.eventually(async()=>/3 online/.test(await c.innerText("#connTxt")),"Timer reconnects to the meeting",20000);
   try{
     await T.eventually(async()=>/3 of 3 devices saved/.test(await c.innerText("#deviceCheck")),"rejoined Timer confirms identical records",22000);

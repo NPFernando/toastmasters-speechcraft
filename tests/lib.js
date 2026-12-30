@@ -14,6 +14,7 @@ const ROOT = path.resolve(__dirname, "..");
 const PORT = process.env.RELAY_PORT || "7000";
 const FILE = "file://" + path.join(ROOT, "index.html");
 const URL = FILE + "?relay=ws://127.0.0.1:" + PORT;
+const SITE = "http://127.0.0.1:" + PORT + "/?relay=ws://127.0.0.1:" + PORT;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function startRelay() {
@@ -88,4 +89,4 @@ async function acceptDecision(page,label,{reload=false}={}){
   await page.waitForFunction(text=>document.querySelector("dialog.decision[open] [data-accept]")?.textContent!==text,label);
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 }
-module.exports = { acceptDecision, chromium, browserType, BROWSER, IS_WEBKIT, assert, sleep, ROOT, FILE, URL, startRelay, device, host, join, solo, pickWho, setCoordPin, coTab, addMembers, setRole, eventually, noErrors, stored };
+module.exports = { acceptDecision, chromium, browserType, BROWSER, IS_WEBKIT, assert, sleep, ROOT, FILE, URL, SITE, startRelay, device, host, join, solo, pickWho, setCoordPin, coTab, addMembers, setRole, eventually, noErrors, stored };
