@@ -1,5 +1,5 @@
 /* Only the verified application shell belongs here. Meeting data lives elsewhere. */
-const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"44588499adb46689570b","shell":"cdfe0e4f3f5d288d442e","files":{"index.html":"164722f8ff26c040fb8c46f9557ccf390bd7ea5ecb4d47df39d0a462b6e536e7","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
+const RELEASE = {"version":"3.33.0 · Speaking Club Companion","revision":"fcab885e5f9ecd86a3fe","shell":"96373da671b9dfb47edd","files":{"index.html":"d59006ed738ecfa42c41cf2d4fa4798cd9a5e3096c1b17c55b9da1220370a11b","manifest.webmanifest":"21eb84020ebf1c6d88e50541bc0d87d69312445b9f18466db5cde7e94e0b684b","icon-192.png":"67750a0ae9ccc5eef6903f2b59d8746100d323661f1cc1fb103bb6f736ecc9b6","icon-512.png":"5f51c3279105ee8e1f10965130880ab8195b6955c123dfd906369cee9b7b7bfd","icon-maskable-512.png":"93ab533cd67a3ec8d28c1bdfb9eb1f3d5bb122ad045bbfd9608c4a3c456cc50f","apple-touch-icon.png":"60a6c5a4a622a3c44192106ccf641f9ddd1a72b4d24c1747f5902237de5b1978"}};
 const ROOT=self.registration.scope;
 const CACHE="speechcraft-v40-"+ROOT+"-"+RELEASE.revision;
 const names=Object.keys(RELEASE.files);
@@ -14,6 +14,31 @@ async function verified(cache){
   for(const name of names)if(!await valid(name,await cache.match(url(name))))return false;
   return true;
 }
+// This redundant copy contains only static, build-pinned files. Never copy meeting storage.
+const RESCUE_PREFIX="speechcraft-rescue-"+ROOT+"-";
+const RESCUE=RESCUE_PREFIX+RELEASE.revision;
+async function checkedFile(cache,name){
+  try{
+    const hit=await cache.match(url(name));
+    if(await valid(name,hit?.clone()))return hit;
+  }catch{}
+}
+let recovering;
+function recoverLaunch(){
+  if(!recovering)recovering=restoreFiles().finally(()=>{recovering=null;});
+  return recovering;
+}
+async function restoreFiles(){
+  const primary=await caches.open(CACHE), reserve=await caches.open(RESCUE);
+  for(const name of names){
+    const main=await checkedFile(primary,name);
+    const spare=await checkedFile(reserve,name);
+    if(!main&&!spare)return false;
+    if(!main)await primary.put(url(name),spare);
+    if(!spare)await reserve.put(url(name),main);
+  }
+  return true;
+}
 let repairing;
 async function populate(){
   const cache=await caches.open(CACHE);
@@ -23,6 +48,9 @@ async function populate(){
     return res;
   }));
   // Validate the complete download before touching any existing entry.
+  const reserve=await caches.open(RESCUE);
+  for(let i=0;i<names.length;i++)await reserve.put(url(names[i]),files[i].clone());
+  if(!await verified(reserve))throw Error("Recovery verification failed");
   for(let i=0;i<names.length;i++)await cache.put(url(names[i]),files[i]);
   if(!await verified(cache))throw Error("Offline verification failed");
 }
@@ -32,9 +60,10 @@ function repair(){
 }
 self.addEventListener("install",e=>e.waitUntil(repair()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
-  if(!await verified(await caches.open(CACHE)))return;
+  if(!await recoverLaunch()||!await verified(await caches.open(CACHE)))return;
   for(const key of await caches.keys()){
-    if(key===CACHE)continue;
+    if(key===CACHE||key===RESCUE)continue;
+    if(key.startsWith(RESCUE_PREFIX)){await caches.delete(key);continue;}
     if(key.startsWith("speechcraft-v40-"+ROOT+"-"))await caches.delete(key);
     else if(/^speechcraft-v\d+$/.test(key)){
       const old=await caches.open(key);
@@ -66,15 +95,19 @@ self.addEventListener("message",e=>{
 async function serve(req,name){
   let cached;
   try{
-    const hit=await (await caches.open(CACHE)).match(url(name));
-    if(await valid(name,hit?.clone()))cached=hit;
+    if(name==="index.html")await recoverLaunch().catch(()=>false);
+    cached=await checkedFile(await caches.open(CACHE),name);
+    if(!cached)cached=await checkedFile(await caches.open(RESCUE),name);
   }catch{}
   if(name!=="index.html"&&cached)return cached;
   try{
     const res=await fetch(req);
     if(cached&&res.status>=500)return cached;
     // Keep navigation on the verified release while the replacement downloads or waits.
-    if(cached&&res.status===200&&!await valid(name,res.clone()))return cached;
+    if(res.status===200&&!await valid(name,res.clone())){
+      if(cached)return cached;
+      return new Response("The app files could not be verified. Reconnect and reopen this page. Your saved meetings have not been changed.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});
+    }
     return res;
   }catch(err){if(cached)return cached;throw err;}
 }

@@ -72,6 +72,7 @@ function wifiOrderedReceiver(prepare,apply,finished,active){
   };
 }
 function wifiStart(host,ip,key,label){
+  if(!rulesAgreed())return participationRules(()=>{wifiStart(host,ip,key,label);if(document.querySelector("#welcome.on"))renderWelcome();else renderConnBox();});
   var duplicateFrame=wifiDuplicateFilter();
   if(!wifiAvailable() || (host&&!packagedPortal&&!wifiDesktop()) || !wifiAddress(ip)||((host||key)&&!/^[0-9A-F]{32}$/.test(key))){
     alert("Check your Wi-Fi connection and host address."); return;

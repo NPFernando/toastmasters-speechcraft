@@ -3,6 +3,7 @@ const fs = require("node:fs"), path = require("node:path");
 
 module.exports = async browser => {
   const context = await browser.newContext();
+    await context.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","1");});
   try {
     const p = await context.newPage();
     const html = fs.readFileSync(path.join(T.ROOT,"index.html"),"utf8")

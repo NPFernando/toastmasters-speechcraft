@@ -87,23 +87,25 @@ function markWriting(id){
   clearTimeout(markTimers[id]);
   markTimers[id]=setTimeout(function(){
     if(S.mid!==mid) return;
-    var d=meetingEvalDrafts()[id]; if(!d||d.submitted) return;
+    var d=meetingEvalDrafts()[id]; if(!d||d.submitted||feedbackTargetBlocked(d.speaker)) return;
     var rec=upsert(["evals"],id,{kind:d.kind,speaker:d.speaker});
     if(rec.state!=="writing"){ rec.by=by||"Evaluator"; rec.kind=d.kind; rec.speaker=d.speaker; rec.turnId=d.turnId||null; rec.state="writing"; rec.done=false; rec.enc=null; tick(rec); commitQuiet(); }
   },1200);
 }
 /* Submit: encrypt the final version for the speaker and share it */
 function submitDraft(id,resend){
-  var d=meetingEvalDrafts()[id]; if(!d) return Promise.resolve(false);
+  var d=meetingEvalDrafts()[id]; if(!d||feedbackTargetBlocked(d.speaker)) return Promise.resolve(false);
   var mid=S.mid;
   d.by=d.by||myName()||"Evaluator";
+  if(!resend)d.authorId=crewId()||personFor(d.by);
   if(!resend){ d.submitted=true; d.changed=false; d.submittedAt=now(); }
   saveL(); clearTimeout(markTimers[id]);
   var rec=upsert(["evals"],id,{kind:d.kind,speaker:d.speaker});
+  rec.authorId=d.authorId||rec.authorId||personFor(d.by);
   rec.by=d.by; rec.kind=d.kind; rec.speaker=d.speaker; rec.turnId=d.turnId||null; rec.done=true; rec.at=d.submittedAt; delete rec.c1; delete rec.r; delete rec.c2; delete rec.rate;
   if(!keyRec(d.speaker)){ rec.state="queued"; rec.enc=null; rec.pending=true; tick(rec); commit(); return Promise.resolve(false); }
   return encryptFor(d.speaker,{c1:d.c1,r:d.r,c2:d.c2,rate:d.rate||{},kind:d.kind,topic:d.topic||"",by:d.by,at:d.submittedAt}).then(function(enc){
-    if(S.mid!==mid) return false;
+    if(S.mid!==mid||feedbackTargetBlocked(d.speaker)) return false;
     var r2=S.evals.find(function(x){return x.id===id;})||rec;
     r2.enc=enc; r2.state="submitted"; r2.pending=false; r2.done=true; r2.at=d.submittedAt; tick(r2); d.sentKx=enc.kx; saveL(); commit(); return true;
   }).catch(function(){ return false; });
@@ -113,17 +115,19 @@ function pendingNotes(){
   return L.notesByMeeting[S.mid]||(L.notesByMeeting[S.mid]={});
 }
 function sendNote(to,text){
+  if(feedbackTargetBlocked(to)) return Promise.reject(new Error('Blocked recipient'));
   var id="note|"+uid(), note={id:id,to:to,text:text};
-  if(keyRec(to)) return deliverNote(note);
+  if(keyRec(to)) return deliverNote(note).then(sent=>{if(!sent)throw Error('Delivery paused');return sent;});
   pendingNotes()[id]=note;
   saveL(); queuePrivateDraft(draftOwner(),"pending|"+id,note);
   return Promise.resolve(false);
 }
 function deliverNote(note){
+  if(feedbackTargetBlocked(note.to)) return Promise.resolve(false);
   var mid=S.mid;
   if(S.notes.some(function(n){return n.id===note.id;})) return Promise.resolve(true);
   return encryptFor(note.to,{text:note.text}).then(function(enc){
-    if(S.mid!==mid) return false;
+    if(S.mid!==mid||feedbackTargetBlocked(note.to)) return false;
     if(!S.notes.some(function(n){return n.id===note.id;})){
       S.notes.push({id:note.id,to:note.to,enc:enc,ord:maxOrd(S.notes)+1,u:now()}); commit();
     }
@@ -153,6 +157,7 @@ function flushPending(){
 }
 setInterval(flushPending,5000);
 function evStateText(speaker,d){
+  if(feedbackTargetBlocked(speaker)) return 'Sending paused. This participant is blocked on this device.';
   d=d||{};
   if(!d.submitted) return '✍ <b>Draft</b> — unlock your feedback PIN on each device to sync it privately. Tap <b>Submit</b>; then only <b>'+esc(speaker)+'</b> can read it.';
   if(d.changed) return '✏️ You changed this after submitting. Tap <b>Update submission</b> to send the new version.';
@@ -160,6 +165,7 @@ function evStateText(speaker,d){
   return '✅ <b>Submitted</b> '+(d.submittedAt?'at '+new Date(d.submittedAt).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})+' ':'')+'— only '+esc(speaker)+' can read it (encrypted).';
 }
 function evSubmitBtn(d){
+  if(d?.speaker&&feedbackTargetBlocked(d.speaker))return '';
   d=d||{};
   if(!d.submitted) return '<button class="btn go big1" id="evSubmit">✅ Submit evaluation</button>';
   if(d.changed) return '<button class="btn go" id="evSubmit">Update submission</button>';
@@ -171,8 +177,10 @@ function refreshEvState(){
   if(st) st.innerHTML=evStateText(dr.d.speaker,dr.d); if(sb) sb.innerHTML=evSubmitBtn(dr.d);
 }
 function evalStatusLabel(e){ return e.state==="writing"?"✍ writing":e.state==="queued"?"⏳ submitted, waiting for the speaker's PIN":"✅ submitted"; }
-function submittedEvals(name){ return S.evals.filter(function(e){ return nkey(e.speaker)===nkey(name) && e.enc && e.done && (e.state==="submitted"||!e.state); }); }
+function storedEvaluations(name){ return S.evals.filter(function(e){ return nkey(e.speaker)===nkey(name) && e.enc && e.done && (e.state==="submitted"||!e.state); }); }
 
+
+function submittedEvals(name){ return storedEvaluations(name).filter(visibleEvaluation); }
 
 /* Drafts use the author's feedback key. The meeting only receives ciphertext. */
 var draftReads=new Set(), draftWrites=new Map();

@@ -13,7 +13,7 @@ function applySpeech(s){
     rows.forEach(function(r){ if(rowState(r)!=="idle") return; if(lim) r.lim=lim; else delete r.lim; tick(r); });
   }
 }
-function feedbackCounts(name){ return {ev:submittedEvals(name).length, notes:S.notes.filter(function(n){return nkey(n.to)===nkey(name)&&n.enc;}).length}; }
+function feedbackCounts(name){ return {ev:submittedEvals(name).length, notes:visibleNotes(name).length}; }
 function checkNewFeedback(){
   if(L.role!=="speaker"&&L.role!=="member") return;
   var nm=L.role==="speaker"?myName():L.cardName; if(!nm) return;

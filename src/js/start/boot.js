@@ -6,6 +6,7 @@ seedPractice(); shadowSync(); try{ cleanSampleLeak(); }catch(e){} renderAll(); w
 function openMeetingInvite(){
   var params=new URLSearchParams(location.hash.slice(1)), code=cleanCode(params.get("join"));
   if(code.length!==6) return false;
+  if(!rulesAgreed()){participationRules(openMeetingInvite);return true;}
   meetingReturn.clear();
   var person=params.get("person"), role=params.get("role"), co=params.get("co");
   if(co){ L.pendingCo=cleanCode(co); saveL(); }

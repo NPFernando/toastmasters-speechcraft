@@ -14,6 +14,7 @@ module.exports = async (browser,hybrid=false,scenario=null,options={}) => {
   }
   async function device(i){
     const context=await browser.newContext();
+    await context.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","1");});
     const page=pages[i]=await context.newPage();
     page._errors=[];
     page.on("pageerror",e=>page._errors.push(e.message));

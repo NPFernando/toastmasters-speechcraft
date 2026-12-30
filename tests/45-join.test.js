@@ -12,6 +12,7 @@ module.exports = async browser => {
   }
   async function device() {
     const context=await browser.newContext({viewport:{width:360,height:800}});
+    await context.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","1");});
     const page=await context.newPage();
     const index=pages.push(page)-1;
     page._errors=[];

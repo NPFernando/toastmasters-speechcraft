@@ -48,7 +48,7 @@ function buildCard(name){
   document.getElementById("repPick").innerHTML='<b style="font-size:14px">Feedback card – '+esc(name)+'</b>';
   var w=document.getElementById("reportWrap"); w.dataset.kind="card"; w.dataset.card=name; w.classList.add("on");
   if(!hasPriv(name)){ document.getElementById("cardEvals").innerHTML=document.getElementById("cardNotes").innerHTML='<div class="none">🔒 Locked — unlock with your feedback PIN.</div>'; return; }
-  var ev=submittedEvals(name), nt=S.notes.filter(function(n){return nkey(n.to)===nkey(name)&&n.enc;});
+  var ev=submittedEvals(name), nt=visibleNotes(name);
   var kx=keyRec(name).pub.x;
   Promise.all(ev.map(function(e){ return e.enc.kx!==kx?Promise.resolve(null):decryptFor(name,e.enc).catch(function(){return null;}); })).then(function(list){
     var html=list.map(function(x,i){ if(!x) return ''; var rt=x.rate||{}; return '<div class="evcard"><div class="saved">'+(x.kind==="tt"?"Table Topics":"Prepared speech")+(x.topic?' · '+esc(x.topic):'')+' · by '+esc(ev[i].by||x.by||"Evaluator")+'</div>'+(x.c1?'<div><b>Commend:</b> '+esc(x.c1)+'</div>':'')+(x.r?'<div><b>Recommend:</b> '+esc(x.r)+'</div>':'')+(x.c2?'<div><b>Commend:</b> '+esc(x.c2)+'</div>':'')+((rt.content||rt.delivery||rt.confidence)?'<div class="saved">Content '+(rt.content||"–")+'/5 · Voice & body '+(rt.delivery||"–")+'/5 · Confidence '+(rt.confidence||"–")+'/5</div>':'')+'</div>'; }).join("");

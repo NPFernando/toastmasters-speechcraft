@@ -7,7 +7,7 @@ function histLoad(){ if(pendingHistory?.has(FKEY))return pendingHistory.get(FKEY
 function histSave(h){ saveHistory(FKEY,h,"Feedback history"); }
 function histCapture(name){
   if(!name||S.meta.test) return; var k=nkey(name), id=personFor(name), key=id?"id:"+id:k, H=histLoad(), mine=H[key]=H[key]||{name:name,meetings:{}};
-  var ev=submittedEvals(name).map(function(e){ return {by:e.by||"",kind:e.kind||"",enc:e.enc}; });
+  var ev=storedEvaluations(name).map(function(e){ return {authorId:e.authorId,by:e.by||"",kind:e.kind||"",enc:e.enc}; });
   var nt=S.notes.filter(function(n){return nkey(n.to)===k&&n.enc;}).map(function(n){ return {enc:n.enc}; });
   var tm=timesFor(name).filter(function(x){return rowState(x.r)==="done";}).map(function(x){ return {s:x.s.name,sec:x.sec,res:x.st.text}; });
   var ah=S.ahRows.filter(function(r){return nkey(r.name)===k;}), g=S.gramRows.filter(function(r){return nkey(r.name)===k;});
@@ -21,7 +21,7 @@ function histMeetings(name){ var H=histLoad(),id=personFor(name);
   // Keep original name-keyed entries readable without rewriting encrypted history.
   var m=Object.assign({},H[nkey(name)]?.meetings,id?H["id:"+id]?.meetings:null); return Object.keys(m).map(function(id){ return Object.assign({mid:id},m[id]); }).sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }); }
 function openHistory(name){
-  var ms=histMeetings(name), unlocked=hasPriv(name), kx=keyRec(name)&&keyRec(name).pub.x;
+  var ms=histMeetings(name).map(m=>({...m,evals:m.evals.filter(visibleEvaluation),notes:hideAnonymousNotes()?[]:m.notes})), unlocked=hasPriv(name), kx=keyRec(name)&&keyRec(name).pub.x;
   var h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>My feedback — '+esc(name)+'</h2><div class="sub">'+ms.length+' meeting'+(ms.length===1?'':'s')+' on this device</div>';
   if(!ms.length) h+='<div class="none" style="margin-top:12px">Nothing saved yet. Each meeting where you speak or get feedback is added here automatically.</div>';
   ms.forEach(function(m,i){

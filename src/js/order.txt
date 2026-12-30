@@ -85,4 +85,8 @@ ui/sheets.js
 ui/first-tour.js
 ui/meeting-return.js
 ui/android-back.js
+features/safety-report.js
+features/safety-host.js
+features/safety-block.js
+features/participation.js
 start/boot.js

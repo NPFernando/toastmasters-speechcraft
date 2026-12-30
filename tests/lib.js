@@ -27,6 +27,7 @@ async function device(b, opts = {}) {
   const ctx = await b.newContext({ viewport: opts.phone ? { width: 390, height: 844 } : { width: 1200, height: 850 }, colorScheme: opts.dark ? "dark" : "light", ...(IS_WEBKIT ? {} : { permissions: ["clipboard-read", "clipboard-write"] }) });
   /* WebKit has no clipboard permission for tests: use an in-page clipboard so copy buttons can be checked */
   if (IS_WEBKIT) await ctx.addInitScript(() => { let clip = ""; try { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t) => { clip = String(t); return Promise.resolve(); }, readText: () => Promise.resolve(clip) } }); } catch (e) {} });
+  if(!opts.firstMeeting)await ctx.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","1");});
   const p = await ctx.newPage();
   p._errors = [];
   p._dialogs = [];

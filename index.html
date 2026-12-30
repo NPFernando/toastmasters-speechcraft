@@ -1242,6 +1242,10 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
           <section class="moregroup" aria-labelledby="moreApp">
             <h3 id="moreApp">App and device</h3>
             <button class="mi" hidden id="offlineBtn">Offline readiness</button>
+            <button class="mi" id="safetyReport">Report abuse privately</button>
+            <button class="mi" id="safetyBlock">Block feedback</button>
+            <button class="mi" id="safetyHost">Manage connected devices</button>
+            <button class="mi" id="safetyRules">Shared meeting rules</button>
             <button class="mi" id="installBtn" hidden>📲 Install as an app</button>
             <button class="mi" id="aboutBtn">ℹ️ About &amp; device reset</button>
             <a class="mi" href="https://github.com/NPFernando/toastmasters-speechcraft" target="_blank" rel="noopener">Open on GitHub ↗<small>Source code and issues (new tab)</small></a>
@@ -14388,7 +14392,7 @@ function buildCard(name){
   document.getElementById("repPick").innerHTML='<b style="font-size:14px">Feedback card – '+esc(name)+'</b>';
   var w=document.getElementById("reportWrap"); w.dataset.kind="card"; w.dataset.card=name; w.classList.add("on");
   if(!hasPriv(name)){ document.getElementById("cardEvals").innerHTML=document.getElementById("cardNotes").innerHTML='<div class="none">🔒 Locked — unlock with your feedback PIN.</div>'; return; }
-  var ev=submittedEvals(name), nt=S.notes.filter(function(n){return nkey(n.to)===nkey(name)&&n.enc;});
+  var ev=submittedEvals(name), nt=visibleNotes(name);
   var kx=keyRec(name).pub.x;
   Promise.all(ev.map(function(e){ return e.enc.kx!==kx?Promise.resolve(null):decryptFor(name,e.enc).catch(function(){return null;}); })).then(function(list){
     var html=list.map(function(x,i){ if(!x) return ''; var rt=x.rate||{}; return '<div class="evcard"><div class="saved">'+(x.kind==="tt"?"Table Topics":"Prepared speech")+(x.topic?' · '+esc(x.topic):'')+' · by '+esc(ev[i].by||x.by||"Evaluator")+'</div>'+(x.c1?'<div><b>Commend:</b> '+esc(x.c1)+'</div>':'')+(x.r?'<div><b>Recommend:</b> '+esc(x.r)+'</div>':'')+(x.c2?'<div><b>Commend:</b> '+esc(x.c2)+'</div>':'')+((rt.content||rt.delivery||rt.confidence)?'<div class="saved">Content '+(rt.content||"–")+'/5 · Voice & body '+(rt.delivery||"–")+'/5 · Confidence '+(rt.confidence||"–")+'/5</div>':'')+'</div>'; }).join("");
@@ -14507,23 +14511,25 @@ function markWriting(id){
   clearTimeout(markTimers[id]);
   markTimers[id]=setTimeout(function(){
     if(S.mid!==mid) return;
-    var d=meetingEvalDrafts()[id]; if(!d||d.submitted) return;
+    var d=meetingEvalDrafts()[id]; if(!d||d.submitted||feedbackTargetBlocked(d.speaker)) return;
     var rec=upsert(["evals"],id,{kind:d.kind,speaker:d.speaker});
     if(rec.state!=="writing"){ rec.by=by||"Evaluator"; rec.kind=d.kind; rec.speaker=d.speaker; rec.turnId=d.turnId||null; rec.state="writing"; rec.done=false; rec.enc=null; tick(rec); commitQuiet(); }
   },1200);
 }
 /* Submit: encrypt the final version for the speaker and share it */
 function submitDraft(id,resend){
-  var d=meetingEvalDrafts()[id]; if(!d) return Promise.resolve(false);
+  var d=meetingEvalDrafts()[id]; if(!d||feedbackTargetBlocked(d.speaker)) return Promise.resolve(false);
   var mid=S.mid;
   d.by=d.by||myName()||"Evaluator";
+  if(!resend)d.authorId=crewId()||personFor(d.by);
   if(!resend){ d.submitted=true; d.changed=false; d.submittedAt=now(); }
   saveL(); clearTimeout(markTimers[id]);
   var rec=upsert(["evals"],id,{kind:d.kind,speaker:d.speaker});
+  rec.authorId=d.authorId||rec.authorId||personFor(d.by);
   rec.by=d.by; rec.kind=d.kind; rec.speaker=d.speaker; rec.turnId=d.turnId||null; rec.done=true; rec.at=d.submittedAt; delete rec.c1; delete rec.r; delete rec.c2; delete rec.rate;
   if(!keyRec(d.speaker)){ rec.state="queued"; rec.enc=null; rec.pending=true; tick(rec); commit(); return Promise.resolve(false); }
   return encryptFor(d.speaker,{c1:d.c1,r:d.r,c2:d.c2,rate:d.rate||{},kind:d.kind,topic:d.topic||"",by:d.by,at:d.submittedAt}).then(function(enc){
-    if(S.mid!==mid) return false;
+    if(S.mid!==mid||feedbackTargetBlocked(d.speaker)) return false;
     var r2=S.evals.find(function(x){return x.id===id;})||rec;
     r2.enc=enc; r2.state="submitted"; r2.pending=false; r2.done=true; r2.at=d.submittedAt; tick(r2); d.sentKx=enc.kx; saveL(); commit(); return true;
   }).catch(function(){ return false; });
@@ -14533,17 +14539,19 @@ function pendingNotes(){
   return L.notesByMeeting[S.mid]||(L.notesByMeeting[S.mid]={});
 }
 function sendNote(to,text){
+  if(feedbackTargetBlocked(to)) return Promise.reject(new Error('Blocked recipient'));
   var id="note|"+uid(), note={id:id,to:to,text:text};
-  if(keyRec(to)) return deliverNote(note);
+  if(keyRec(to)) return deliverNote(note).then(sent=>{if(!sent)throw Error('Delivery paused');return sent;});
   pendingNotes()[id]=note;
   saveL(); queuePrivateDraft(draftOwner(),"pending|"+id,note);
   return Promise.resolve(false);
 }
 function deliverNote(note){
+  if(feedbackTargetBlocked(note.to)) return Promise.resolve(false);
   var mid=S.mid;
   if(S.notes.some(function(n){return n.id===note.id;})) return Promise.resolve(true);
   return encryptFor(note.to,{text:note.text}).then(function(enc){
-    if(S.mid!==mid) return false;
+    if(S.mid!==mid||feedbackTargetBlocked(note.to)) return false;
     if(!S.notes.some(function(n){return n.id===note.id;})){
       S.notes.push({id:note.id,to:note.to,enc:enc,ord:maxOrd(S.notes)+1,u:now()}); commit();
     }
@@ -14573,6 +14581,7 @@ function flushPending(){
 }
 setInterval(flushPending,5000);
 function evStateText(speaker,d){
+  if(feedbackTargetBlocked(speaker)) return 'Sending paused. This participant is blocked on this device.';
   d=d||{};
   if(!d.submitted) return '✍ <b>Draft</b> — unlock your feedback PIN on each device to sync it privately. Tap <b>Submit</b>; then only <b>'+esc(speaker)+'</b> can read it.';
   if(d.changed) return '✏️ You changed this after submitting. Tap <b>Update submission</b> to send the new version.';
@@ -14580,6 +14589,7 @@ function evStateText(speaker,d){
   return '✅ <b>Submitted</b> '+(d.submittedAt?'at '+new Date(d.submittedAt).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})+' ':'')+'— only '+esc(speaker)+' can read it (encrypted).';
 }
 function evSubmitBtn(d){
+  if(d?.speaker&&feedbackTargetBlocked(d.speaker))return '';
   d=d||{};
   if(!d.submitted) return '<button class="btn go big1" id="evSubmit">✅ Submit evaluation</button>';
   if(d.changed) return '<button class="btn go" id="evSubmit">Update submission</button>';
@@ -14591,8 +14601,10 @@ function refreshEvState(){
   if(st) st.innerHTML=evStateText(dr.d.speaker,dr.d); if(sb) sb.innerHTML=evSubmitBtn(dr.d);
 }
 function evalStatusLabel(e){ return e.state==="writing"?"✍ writing":e.state==="queued"?"⏳ submitted, waiting for the speaker's PIN":"✅ submitted"; }
-function submittedEvals(name){ return S.evals.filter(function(e){ return nkey(e.speaker)===nkey(name) && e.enc && e.done && (e.state==="submitted"||!e.state); }); }
+function storedEvaluations(name){ return S.evals.filter(function(e){ return nkey(e.speaker)===nkey(name) && e.enc && e.done && (e.state==="submitted"||!e.state); }); }
 
+
+function submittedEvals(name){ return storedEvaluations(name).filter(visibleEvaluation); }
 
 /* Drafts use the author's feedback key. The meeting only receives ciphertext. */
 var draftReads=new Set(), draftWrites=new Map();
@@ -14742,7 +14754,7 @@ function applySpeech(s){
     rows.forEach(function(r){ if(rowState(r)!=="idle") return; if(lim) r.lim=lim; else delete r.lim; tick(r); });
   }
 }
-function feedbackCounts(name){ return {ev:submittedEvals(name).length, notes:S.notes.filter(function(n){return nkey(n.to)===nkey(name)&&n.enc;}).length}; }
+function feedbackCounts(name){ return {ev:submittedEvals(name).length, notes:visibleNotes(name).length}; }
 function checkNewFeedback(){
   if(L.role!=="speaker"&&L.role!=="member") return;
   var nm=L.role==="speaker"?myName():L.cardName; if(!nm) return;
@@ -14824,7 +14836,7 @@ function feedbackPinsHTML(){
       var rb=t.closest("[data-rate]"); if(rb){ var dr=evDraft(); if(!dr) return; dr.d.rate=dr.d.rate||{}; dr.d.rate[rb.dataset.rate]=(dr.d.rate[rb.dataset.rate]===+rb.dataset.v)?0:+rb.dataset.v; if(dr.d.submitted) dr.d.changed=true; else markWriting(dr.id); saveL(); syncEvaluationDraft(dr.id,dr.d,"rate."+rb.dataset.rate); renderAll(); return; }
       if(t.closest("#assignMe")){ var sa=(L.evSel||{})[evKind()]; if(!myName()){ alert("Type your name in Your name at the top first."); return; } var cur=anyEvaluatorOf(evKind(),sa); if(cur&&nkey(cur)!==nkey(myName())&&!await askAction("Take assignment",(evKind()==="tt"?ttTargetName(sa):sa)+" is assigned to "+cur+". Assign to you instead?")) return; if(evKind()==="tt") setTTAssign(sa,myName()); else setAssign(sa,myName()); return; }
       if(t.closest("#unassignMe")){ var us=(L.evSel||{})[evKind()]; if(evKind()==="tt") setTTAssign(us,""); else setAssign(us,""); return; }
-      if(t.closest("#evSubmit")){ var ds=evDraft(); if(!ds) return; var dd2=ds.d; if(!(dd2.c1||dd2.r||dd2.c2)){ alert("Write at least one Commend or Recommend before submitting."); return; } if(!myName()){ alert("Type your name in Your name at the top first, so the speaker knows who evaluated them."); return; } t.disabled=true; submitDraft(ds.id).then(function(){ syncEvaluationDraft(ds.id,ds.d); renderAll(); }); return; }
+      if(t.closest("#evSubmit")){ var ds=evDraft(); if(!ds) return; if(feedbackTargetBlocked(ds.d.speaker)){ showToastMsg("This participant is blocked. Your draft is still here."); return; } var dd2=ds.d; if(!(dd2.c1||dd2.r||dd2.c2)){ alert("Write at least one Commend or Recommend before submitting."); return; } if(!myName()){ alert("Type your name in Your name at the top first, so the speaker knows who evaluated them."); return; } t.disabled=true; submitDraft(ds.id).then(function(){ syncEvaluationDraft(ds.id,ds.d); renderAll(); }); return; }
     }
     if(L.role==="rrm"){
       if(t.closest("#rrStart")){ rrStart((document.getElementById("rrQ")||{}).value); return; }
@@ -14845,6 +14857,7 @@ function feedbackPinsHTML(){
       if(t.closest("#noteSend")){
         var to=document.getElementById("noteTo").value, tx=(document.getElementById("noteText").value||"").trim();
         if(!to||!tx){ alert("Choose a speaker and write a note."); return; }
+        if(feedbackTargetBlocked(to)){ showToastMsg("This participant is blocked. Your draft is still here."); return; }
         sendNote(to,tx.slice(0,500)).then(function(sent){ clearDeviceDraft("noteText"); var m=document.getElementById("noteMsg"), ta=document.getElementById("noteText"); if(ta) ta.value=""; if(m) m.textContent=sent?"Sent ✓ (anonymous, encrypted)":"Saved ✓ — it will be delivered, encrypted, when "+to+" sets up their feedback PIN"; }).catch(function(){ showToastMsg("Could not send the note. Your draft is still here."); });
         return;
       }
@@ -15682,7 +15695,7 @@ var NET={room:null,act:null,mode:null,code:"",status:"off",msg:"",info:{},peers:
   push:function(){ if(!NET.room||!NET.synced) return; clearTimeout(NET.pushT); NET.pushT=setTimeout(function(){ sendAll({t:"state",state:S}); },120); },
   hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
 };
-function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; if(PRACTICE) m.pr=1; return m; }
+function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; m.device=devId(); if(PRACTICE) m.pr=1; return m; }
 function sendAll(m){ try{ meetingSend(m); }catch(e){} }
 function sendTo(pid,m){ try{ meetingSend(m,pid); }catch(e){} }
 var timerClockProbe=null;
@@ -15739,6 +15752,7 @@ function onlineSupported(){
   return false;
 }
 function startMeeting(code,asHost){
+  if(!rulesAgreed())return participationRules(()=>{startMeeting(code,asHost);if(document.querySelector("#welcome.on"))renderWelcome();else renderConnBox();});
   if(!onlineSupported())return;
   stopNet(true);
   if(typeof Trystero==="undefined"){ setStatus("err","The connection library didn't load."); return; }
@@ -15781,7 +15795,7 @@ function stopNet(keep){
 }
 function sendHello(pid){
   var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
-  if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")) message.state=S;
+  if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")&&hostAllowsSnapshot(pid)) message.state=S;
   sendTo(pid,message);
 }
 var prSwitching=false;
@@ -15806,6 +15820,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
     else if(!m.pr&&PRACTICE){ if(!prSwitching){ prSwitching=true; try{ stopNet(true); }catch(e){} alert("That code is a real meeting, not the practice meeting.\n\nTap “Leave practice” first, then join with the code."); prSwitching=false; } }
     return;
   }
+  if(hostSafetyMessage(pid,m,relayed))return;
   if(!relayed&&hybridMessage(pid,m))return;
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
@@ -15814,6 +15829,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
   } else if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
+    if(!known&&m.t==="hello"&&hostBlockedDevices().length&&hostAllowsSnapshot(pid))sendTo(pid,{t:"state",state:S});
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
   if(m.t==="saved-copy"){receiveCheck(pid,m);return;}
@@ -15866,6 +15882,12 @@ function onMsg(pid,m,relayed,lateSnapshot){
   }
   var first=!NET.synced||NET.awaitingSnapshot;
   NET.synced=true; NET.awaitingSnapshot=false; NET.reconnecting=false; NET.lastSync=now();
+  if(m.host&&!relayed&&NET.mode==="join"&&NET.info[pid]?.device){
+    const host=NET.info[pid].device;
+    if(L.safetyOrigin?.mid!==S.mid||L.safetyOrigin.host!==host){
+      L.safetyOrigin={mid:S.mid,host}; saveL();
+    }
+  }
   if(L.syncedMid!==S.mid){ L.syncedMid=S.mid; saveL(); }
   probeTimerClock();
   if(changed&&NET.hybrid)NET.push();
@@ -16392,10 +16414,22 @@ function meetingSend(m,target){
         NET.act.send(flags({t:"clock-via",to:target,packet:m}),{target:via});
       return;
     }
+    if(m.state&&!hostAllowsSnapshot(target))return;
     (h?.peers.has(target)?h.act:NET.act).send(m,{target});
   }else{
-    NET.act.send(m);
-    if(h&&m.t!=="wifi-pulse")h.act.send(m);
+    // WebRTC can address a single allowed peer. LAN frames use a shared
+    // key and are broadcast, so removal there requires cooperative clients.
+    if(m.state&&hostBlockedDevices().length){
+      if(NET.room.wifi)NET.act.send(m);
+      for(const pid of Object.keys(NET.info)){
+        if(!hostAllowsSnapshot(pid)||viaHost.has(pid))continue;
+        if(h?.peers.has(pid))h.act.send(m,{target:pid});
+        else if(!NET.room.wifi)NET.act.send(m,{target:pid});
+      }
+    }else{
+      NET.act.send(m);
+      if(h&&m.t!=="wifi-pulse")h.act.send(m);
+    }
   }
 }
 function hybridMessage(pid,m){
@@ -16769,6 +16803,7 @@ function wifiOrderedReceiver(prepare,apply,finished,active){
   };
 }
 function wifiStart(host,ip,key,label){
+  if(!rulesAgreed())return participationRules(()=>{wifiStart(host,ip,key,label);if(document.querySelector("#welcome.on"))renderWelcome();else renderConnBox();});
   var duplicateFrame=wifiDuplicateFilter();
   if(!wifiAvailable() || (host&&!packagedPortal&&!wifiDesktop()) || !wifiAddress(ip)||((host||key)&&!/^[0-9A-F]{32}$/.test(key))){
     alert("Check your Wi-Fi connection and host address."); return;
@@ -17268,8 +17303,12 @@ function renderWelcome(){
     h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><button type="button" class="linkbtn" id="rolePreview" aria-haspopup="dialog">New to a role? Find your first step</button><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
-  document.getElementById("wbox").innerHTML=h+'<div class="familyCredit">Fernando Family <em>Labs</em></div>';
+  const box=document.getElementById("wbox");
+  const changedStep=!!box.querySelector("#wGrid")!==who;
+  box.innerHTML=h+'<div class="familyCredit">Fernando Family <em>Labs</em></div>';
   applyDisplay(); crewHint();
+  // Moving between steps must not carry over the previous panel's scroll.
+  if(changedStep)document.getElementById("welcome").scrollTop=0;
 }
 function filterRoles(){
   var search=document.getElementById("roleSearch");
@@ -18898,7 +18937,7 @@ function isStandalone(){ try{ return window.matchMedia("(display-mode: standalon
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 function offlineWeb(){return !packagedPortal&&!wifiDesktop()&&location.protocol!=="file:";}
-const offlineShell="cdfe0e4f3f5d288d442e";
+const offlineShell="96373da671b9dfb47edd";
 var offlineState="checking", offlineFlight=null;
 const offlineLabels={
   checking:"Checking offline files…",repairing:"Repairing offline files…",
@@ -18986,7 +19025,7 @@ function showOfflineCheck(trigger){
     welcomeDialog("Offline readiness","<p>App files are installed on this device. No browser download is needed. Finish the meeting and confirm your work is saved before installing an Android update.</p><p>Work offline on one device, or keep everyone on the same Wi-Fi for a nearby meeting. Online guests need internet.</p>",trigger);
     return;
   }
-  const d=welcomeDialog("Offline readiness",'<p role="status" id="offlineStatus"></p><p id="updateStatus" role="status"></p><div id="updateActions" hidden><div class="dialogActions"><button class="btn primary" id="updNow">Update now</button><button class="btn" id="updLater">Later</button></div></div><p>Repair needs internet and checks only app files. It leaves meetings and backups untouched. Nearby meetings require the Android app or laptop launcher.</p><div class="dialogActions"><button class="btn" id="offlineRetry">Check again</button><button class="btn" id="offlineRepair">Repair offline files</button></div>',trigger);
+  const d=welcomeDialog("Offline readiness",'<p role="status" id="offlineStatus"></p><p id="updateStatus" role="status"></p><div id="updateActions" hidden><div class="dialogActions"><button class="btn primary" id="updNow">Update now</button><button class="btn" id="updLater">Later</button></div></div><p>On reopening, this browser can recover damaged app files from a verified spare copy. Manual repair needs internet. It leaves meetings and backups untouched. Nearby meetings require the Android app or laptop launcher.</p><div class="dialogActions"><button class="btn" id="offlineRetry">Check again</button><button class="btn" id="offlineRepair">Repair offline files</button></div>',trigger);
   d.querySelector("#updNow").onclick=()=>applyUpdate(d);
   d.querySelector("#updLater").onclick=()=>{deferredShell=updateCandidate?.shell;d.close();updateUI();};
   d.querySelector("#offlineRetry").onclick=()=>checkOfflineFiles();
@@ -19184,7 +19223,7 @@ function histLoad(){ if(pendingHistory?.has(FKEY))return pendingHistory.get(FKEY
 function histSave(h){ saveHistory(FKEY,h,"Feedback history"); }
 function histCapture(name){
   if(!name||S.meta.test) return; var k=nkey(name), id=personFor(name), key=id?"id:"+id:k, H=histLoad(), mine=H[key]=H[key]||{name:name,meetings:{}};
-  var ev=submittedEvals(name).map(function(e){ return {by:e.by||"",kind:e.kind||"",enc:e.enc}; });
+  var ev=storedEvaluations(name).map(function(e){ return {authorId:e.authorId,by:e.by||"",kind:e.kind||"",enc:e.enc}; });
   var nt=S.notes.filter(function(n){return nkey(n.to)===k&&n.enc;}).map(function(n){ return {enc:n.enc}; });
   var tm=timesFor(name).filter(function(x){return rowState(x.r)==="done";}).map(function(x){ return {s:x.s.name,sec:x.sec,res:x.st.text}; });
   var ah=S.ahRows.filter(function(r){return nkey(r.name)===k;}), g=S.gramRows.filter(function(r){return nkey(r.name)===k;});
@@ -19198,7 +19237,7 @@ function histMeetings(name){ var H=histLoad(),id=personFor(name);
   // Keep original name-keyed entries readable without rewriting encrypted history.
   var m=Object.assign({},H[nkey(name)]?.meetings,id?H["id:"+id]?.meetings:null); return Object.keys(m).map(function(id){ return Object.assign({mid:id},m[id]); }).sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }); }
 function openHistory(name){
-  var ms=histMeetings(name), unlocked=hasPriv(name), kx=keyRec(name)&&keyRec(name).pub.x;
+  var ms=histMeetings(name).map(m=>({...m,evals:m.evals.filter(visibleEvaluation),notes:hideAnonymousNotes()?[]:m.notes})), unlocked=hasPriv(name), kx=keyRec(name)&&keyRec(name).pub.x;
   var h='<div class="rlogos"><img src="'+document.querySelector(".logo img").src+'" alt="Speaking Club Companion"><img src="'+clubLogo()+'" alt="Club logo"></div><h2>My feedback — '+esc(name)+'</h2><div class="sub">'+ms.length+' meeting'+(ms.length===1?'':'s')+' on this device</div>';
   if(!ms.length) h+='<div class="none" style="margin-top:12px">Nothing saved yet. Each meeting where you speak or get feedback is added here automatically.</div>';
   ms.forEach(function(m,i){
@@ -19327,10 +19366,29 @@ function myRolesText(){ return myRoles().map(function(r){var o=roleObj(r);return
 function ghIssueUrl(x){
   var cut=function(s,n){ s=String(s||""); return s.length>n?s.slice(0,n)+"…":s; }, p=new URLSearchParams();
   if(x.type==="idea"||x.type==="praise"){ p.set("template","idea.yml"); p.set("title",(x.type==="praise"?"[Praise] ":"[Idea] ")+cut(x.title,90)); p.set("idea",cut(x.text,1800)); if(x.steps) p.set("why",cut(x.steps,800)); }
-  else { p.set("template","bug.yml"); p.set("title","[Problem] "+cut(x.title,90)); p.set("what",cut(x.text,1800)); if(x.steps) p.set("steps",cut(x.steps,800)); if(x.device) p.set("device",x.device); }
-  if(x.role) p.set("role",x.role); p.set("version",x.version||APP_VERSION); if(x.by) p.set("from",x.by);
+  else { p.set("template","bug.yml"); p.set("title","[Problem] "+cut(x.title,90)); p.set("what",cut(x.text,1800)); if(x.steps) p.set("steps",cut(x.steps,800)); }
+  p.set("version",APP_VERSION);
   if(x.type==="praise") p.set("labels","praise,from-app");
   return REPO_URL+"/issues/new?"+p.toString();
+}
+function reviewIssue(x,trigger){
+  const d=welcomeDialog("Review for GitHub",
+    '<p>Remove names, meeting codes and private details. Only forward someone else’s report with permission.</p>'+
+    '<label class="f">Title<input id="issueTitle" class="t" maxlength="90"></label>'+
+    '<label class="f">Details<textarea id="issueText" class="t" rows="4" maxlength="1800"></textarea></label>'+
+    '<label class="f">'+(x.type==="bug"?"Steps":"Why it helps")+' (optional)<textarea id="issueSteps" class="t" rows="2" maxlength="800"></textarea></label>'+
+    '<p class="saved">Opening GitHub sends these fields, the report type and app version in the link. It can appear in browser history. Posting on GitHub makes the issue public.</p>'+
+    '<div class="dialogActions"><button class="btn" id="issueCancel">Cancel</button><button class="btn primary" id="issueOpen">Open GitHub ↗</button></div>',trigger);
+  const title=d.querySelector("#issueTitle"), text=d.querySelector("#issueText"), steps=d.querySelector("#issueSteps");
+  title.value=String(x.title||"").slice(0,title.maxLength);
+  text.value=String(x.text||"").slice(0,text.maxLength);
+  steps.value=String(x.steps||"").slice(0,steps.maxLength);
+  d.querySelector("#issueCancel").onclick=()=>d.close();
+  d.querySelector("#issueOpen").onclick=()=>{
+    if(!title.value.trim()){title.focus();return;}
+    window.open(ghIssueUrl({type:x.type,title:title.value.trim(),text:text.value.trim(),steps:steps.value.trim()}),"_blank","noopener,noreferrer");
+    d.close();
+  };
 }
 function fbFormHTML(){
   var d=fbDraft, T=FB_TYPES;
@@ -19339,10 +19397,10 @@ function fbFormHTML(){
     '<label class="f">'+(d.type==="bug"?"What went wrong? (short)":d.type==="idea"?"Your idea (short)":"What do you like?")+'<input class="t" id="fbTitle" maxlength="120" value="'+esc(d.title||"")+'" placeholder="'+(d.type==="bug"?"e.g. Timer stopped when my phone locked":d.type==="idea"?"e.g. Show the speaker\'s photo on the projector":"e.g. The Focus mode for Ah-Counter")+'"></label>'+
     '<label class="f" style="margin-top:8px">Details<textarea class="t" id="fbText" rows="4" placeholder="'+(d.type==="bug"?"What did you see? What did you expect?":"Tell us more")+'">'+esc(d.text||"")+'</textarea></label>'+
     (d.type!=="praise"?'<label class="f" style="margin-top:8px">'+(d.type==="bug"?"Steps to make it happen again (optional)":"Why it would help (optional)")+'<textarea class="t" id="fbSteps" rows="2">'+esc(d.steps||"")+'</textarea></label>':'')+
-    '<label class="f" style="margin-top:8px">Your name (optional)<input class="t" id="fbBy" value="'+esc(d.by!=null?d.by:(myName()||L.me||""))+'"></label>'+
-    '<label class="tgl" style="margin-top:8px"><input type="checkbox" id="fbDev"'+(d.dev===false?'':' checked')+'> <span>Include role and device: <span class="saved">'+esc(myRolesText()+" · "+deviceInfo()+" · v"+APP_VERSION)+'</span></span></label>'+
-    '<div class="row" style="margin-top:12px"><button class="btn primary" id="fbSend">📨 Send to the organisers</button><button class="btn" id="fbGithub" title="Opens GitHub with this filled in (needs a GitHub account)">Post on GitHub ↗</button></div>'+
-    '<div class="saved" style="margin-top:6px">'+(NET.mode&&NET.status==="on"?'Sends now to the Coordinator\'s review list.':'Saved on this device; it reaches the organisers next time you join a meeting.')+' No account needed. The organisers turn it into a GitHub issue to track the fix.</div>';
+    '<label class="f" style="margin-top:8px">Name for the meeting (optional)<input class="t" id="fbBy" value="'+esc(d.by||"")+'"></label>'+
+    '<label class="tgl" style="margin-top:8px"><input type="checkbox" id="fbDev"'+(d.dev?' checked':'')+'> <span>Include in meeting report — role and device <span class="saved">'+esc(myRolesText()+" · "+deviceInfo()+" · v"+APP_VERSION)+'</span></span></label>'+
+    '<p class="saved">Meeting reports are shared with all connected participants, including when you reconnect. Leave out private details. The GitHub option lets you edit a separate copy first.</p>'+
+    '<div class="row" style="margin-top:12px"><button class="btn primary" id="fbSend">Share with meeting</button><button class="btn" id="fbGithub" aria-haspopup="dialog">Review for GitHub</button></div>';
 }
 function fbCollect(){
   var g=function(id){ var el=document.getElementById(id); return el?el.value.trim():""; }, dev=document.getElementById("fbDev").checked;
@@ -19360,12 +19418,12 @@ function closeFb(){ document.getElementById("fbModal").classList.remove("on"); }
     if(t.closest("#fbSend")||t.closest("#fbGithub")){
       var x=fbCollect(); if(!x.title&&!x.text){ document.getElementById("fbTitle").focus(); return; }
       if(!x.title) x.title=x.text.split(/\n/)[0].slice(0,80);
-      if(t.closest("#fbGithub")){ window.open(ghIssueUrl(x),"_blank","noopener"); return; }
+      if(t.closest("#fbGithub")){ reviewIssue(x,t.closest("#fbGithub")); return; }
       S.ideas.push(Object.assign(x,{id:uid(),at:now(),status:"new",ord:maxOrd(S.ideas)+1,u:now()})); commit();
-      fbDraft={type:fbDraft.type}; closeFb(); showToastMsg("📨 Thanks! Sent to the organisers"+(NET.mode&&NET.status==="on"?"":" (when you next connect)")); return;
+      fbDraft={type:fbDraft.type}; closeFb(); showToastMsg("Meeting report saved"+(NET.mode&&NET.status==="on"?"":" (shared when you reconnect)")); return;
     }
   });
-  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&M.classList.contains("on")) closeFb(); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&M.classList.contains("on")&&!document.querySelector("dialog[open]")) closeFb(); });
   document.getElementById("fbBtn").addEventListener("click",openFb);
 })();
 /* review list for the Coordinator and co-organisers */
@@ -19373,13 +19431,13 @@ function ideasHTML(){
   var list=S.ideas.filter(function(x){return x.status!=="removed";}).sort(function(a,b){ var o={new:0,github:1,done:2}; return (o[a.status]-o[b.status])||(b.at-a.at); });
   var nNew=list.filter(function(x){return x.status==="new";}).length;
   var h='<details class="card" id="ideasCard" style="margin-top:12px"'+(L.ideasOpen||nNew?' open':'')+'><summary><h2 class="sec" style="margin:0;display:inline-flex">💬 Issues &amp; ideas <span class="cnt">'+(nNew?'<span class="badge on">'+nNew+' new</span> ':'')+list.length+' total</span></h2></summary>';
-  h+='<div class="note" style="margin-top:8px">Sent by members from ⋯ More → Report a problem or idea. Tap <b>Create GitHub issue</b> to add one to the <a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">app’s issue list</a> (opens GitHub filled in; you need to be signed in), then mark it done when fixed.</div>';
+  h+='<div class="note" style="margin-top:8px">Sent by members from ⋯ More → Report a problem or idea. Review and remove private details before opening the <a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">app’s issue list</a> to post. Mark an item done after it is fixed.</div>';
   if(!list.length) h+='<div class="note">Nothing yet.</div>';
   list.forEach(function(x){ var T=FB_TYPES[x.type]||FB_TYPES.idea;
     h+='<div class="idea '+x.status+'"><div class="idea-h"><b>'+T.i+' '+esc(x.title||T.n)+'</b><span class="badge '+(x.status==="new"?"on":x.status==="done"?"ok":"")+'">'+({new:"New",github:"On GitHub",done:"Done"}[x.status]||x.status)+'</span></div>'+
       (x.text?'<div class="idea-t">'+esc(x.text)+'</div>':'')+(x.steps?'<div class="idea-t saved">'+(x.type==="bug"?"Steps: ":"Why: ")+esc(x.steps)+'</div>':'')+
       '<div class="saved">'+esc([x.by||"Anonymous",x.role,x.device,fmtDate(new Date(x.at).toISOString().slice(0,10))].filter(Boolean).join(" · "))+'</div>'+
-      '<div class="row" style="margin-top:6px">'+(x.status!=="done"?'<button class="btn sm primary" data-idgh="'+x.id+'">Create GitHub issue ↗</button><button class="btn sm" data-iddone="'+x.id+'">✓ Done</button>':'<button class="btn sm" data-idreopen="'+x.id+'">Reopen</button>')+'<button class="btn sm ghost" data-iddel="'+x.id+'">Remove</button></div></div>';
+      '<div class="row" style="margin-top:6px">'+(x.status!=="done"?'<button class="btn sm primary" data-idgh="'+x.id+'" aria-haspopup="dialog">Review for GitHub</button><button class="btn sm" data-iddone="'+x.id+'">✓ Done</button>':'<button class="btn sm" data-idreopen="'+x.id+'">Reopen</button>')+'<button class="btn sm ghost" data-iddel="'+x.id+'">Remove</button></div></div>';
   });
   if(list.length) h+='<div class="row" style="margin-top:8px"><button class="btn" id="ideasCopy">📋 Copy all as text</button></div>';
   return h+'</details>';
@@ -19391,7 +19449,7 @@ function ideasHTML(){
     if(L.role!=="coord"||!coordUnlocked()) return;
     if(t.closest("#ideasCard > summary")){ L.ideasOpen=!document.getElementById("ideasCard").open; saveL(); return; }
     var find=function(id){ return S.ideas.find(function(z){return z.id===id;}); };
-    if((b=t.closest("[data-idgh]"))&&(x=find(b.dataset.idgh))){ window.open(ghIssueUrl(x),"_blank","noopener"); x.status="github"; tick(x); commit(); return; }
+    if((b=t.closest("[data-idgh]"))&&(x=find(b.dataset.idgh))){ reviewIssue(x,b); return; }
     if((b=t.closest("[data-iddone]"))&&(x=find(b.dataset.iddone))){ x.status="done"; tick(x); commit(); return; }
     if((b=t.closest("[data-idreopen]"))&&(x=find(b.dataset.idreopen))){ x.status="new"; tick(x); commit(); return; }
     if((b=t.closest("[data-iddel]"))&&(x=find(b.dataset.iddel))){ if(!await askAction("Remove item","Remove “"+(x.title||"this item")+"” from the list?")) return; x.status="removed"; tick(x); commit(); return; }
@@ -20848,6 +20906,250 @@ if(packagedPortal) (function(){
   }
   window.addEventListener("portal-back",commitBack);
 })();
+/* Private support drafts never enter meeting state, participant sync or app storage. */
+let safetyDraft=null;
+function openSafetyReport(trigger){
+  const d=welcomeDialog("Report abuse privately",
+    '<p>Report harmful content or a participant directly to support, even if the organiser is involved. This draft stays out of the meeting.</p>'+
+    '<div id="safetyEdit"><label class="f">What are you reporting?<select class="t" id="safetyKind"><option value="content">Harmful content</option><option value="participant">A participant or organiser</option></select></label>'+
+    '<label class="f">What happened?<textarea class="t" rows="5" maxlength="3000" id="safetyText" autocomplete="off" spellcheck="false" aria-describedby="safetyHint"></textarea></label>'+
+    '<p class="saved" id="safetyHint">Describe the item or person, what happened and when. Leave out PINs, meeting codes and unrelated personal details.</p>'+
+    '<button class="btn primary" id="safetyReview">Review report</button></div>'+
+    '<div id="safetyPreview" hidden><label class="f">Report for support<textarea class="t" rows="6" id="safetyBody" readonly></textarea></label>'+
+    '<p>Copy the report into an email to <strong>support@fernandofamily.com</strong>. Review it and send it yourself. Your email address will be visible to support.</p>'+
+    '<div class="dialogActions"><button class="btn" id="safetyBack">Edit</button><button class="btn primary" id="safetyCopy">Copy report</button></div>'+
+    (packagedPortal?'<p>Opening a draft shares the reviewed text with your email app. Check the recipient and message before sending.</p><button class="btn" id="safetyEmail">Open email draft</button>':'<p><a href="mailto:support@fernandofamily.com?subject=Speaking%20Club%20Companion%20safety%20report">Open email app</a> and paste the report.</p>')+'</div>'+
+    '<p role="status" id="safetyStatus"></p>'+
+    '<p class="saved">Nothing is sent automatically. Closing keeps the draft in this tab until you discard it or reload. Copied text and email drafts must be cleared separately.</p>'+
+    '<button class="btn" id="safetyDiscard">Discard draft</button>',trigger);
+  const get=id=>d.querySelector("#"+id);
+  const kind=get("safetyKind"),text=get("safetyText"),body=get("safetyBody"),status=get("safetyStatus");
+  if(safetyDraft){kind.value=safetyDraft.kind;text.value=safetyDraft.text;}
+  function rememberSafetyDraft(){safetyDraft=text.value?{kind:kind.value,text:text.value}:null;}
+  text.oninput=kind.onchange=rememberSafetyDraft;
+  function preview(on){
+    get("safetyEdit").hidden=on;
+    get("safetyPreview").hidden=!on;
+    status.textContent="";
+    (on?body:text).focus();
+  }
+  get("safetyReview").onclick=()=>{
+    if(!text.value.trim()){status.textContent="Describe what happened before reviewing.";text.focus();return;}
+    rememberSafetyDraft();
+    body.value="Speaking Club Companion safety report\n"+kind.selectedOptions[0].text+"\n\n"+text.value.trim();
+    preview(true);
+  };
+  get("safetyBack").onclick=()=>preview(false);
+  if(packagedPortal)get("safetyEmail").onclick=()=>{
+    const opened=prompt("portal:safety-email",body.value)==="opened";
+    status.textContent=opened?"Check your mail app to finish. This app cannot confirm delivery.":"No mail app opened. Copy the report and email support manually.";
+  };
+  get("safetyCopy").onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(body.value);
+      status.textContent="Copied. Paste into your email app. No email has been sent.";
+    }catch{
+      if(!d.open)return;
+      body.focus();body.select();
+      status.textContent="Copy the selected text manually and paste it into your email app.";
+    }
+  };
+  get("safetyDiscard").onclick=()=>{
+    safetyDraft=null;text.value="";body.value="";kind.value="content";preview(false);
+    status.textContent="Draft discarded from this app.";
+  };
+}
+/* Host moderation is device-local. Never merge the list into the meeting,
+   match on a display name, or remove existing records or private drafts. */
+function hostBlockedDevices(){
+  return NET.mode==="host"&&L.hostSafety?.mid===S.mid&&Array.isArray(L.hostSafety.blocked)
+    ?L.hostSafety.blocked:[];
+}
+function hostAllowsSnapshot(pid){
+  const blocked=hostBlockedDevices();
+  if(!blocked.length)return true;
+  const id=NET.info[pid]?.device;
+  return !!id&&!blocked.includes(id);
+}
+function sendHostRemoval(pid,id){
+  sendTo(pid,{t:"host-remove",mid:S.mid,recipient:id});
+  if(NET.info[pid]){delete NET.info[pid];refreshPeers();}
+}
+function hostSafetyMessage(pid,m,relayed){
+  if(m.t==="host-remove"){
+    // A role or display name never authorises an instruction. Require the
+    // hosting device previously seen delivering this meeting's snapshot.
+    if(relayed||NET.mode!=="join"||!m.host||m.mid!==S.mid||m.recipient!==devId()||
+      L.safetyOrigin?.mid!==S.mid||!m.device||L.safetyOrigin.host!==m.device||
+      (NET.info[pid]&&(!NET.info[pid].host||NET.info[pid].device!==m.device)))return true;
+    W.auto=false;W.advance=false;
+    stopNet(false);
+    if(document.querySelector("#welcome.on"))openWelcome();
+    showMeetingNotice("Device removed","The host removed this device from the meeting. Your saved copy stays here. Ask the host to allow this device before rejoining.");
+    return true;
+  }
+  const blocked=hostBlockedDevices();
+  if(!blocked.length)return false;
+  const device=NET.info[pid]?.device||String(m.device||"").slice(0,80);
+  if(!device)return true;
+  if(!blocked.includes(device)&&!blocked.includes(m.device))return false;
+  if(!relayed&&["hello","who","ping","state-request"].includes(m.t))sendHostRemoval(pid,device);
+  return true;
+}
+function openHostSafety(trigger){
+  const room=NET.room,mid=S.mid;
+  const mayManage=()=>!!room&&NET.room===room&&NET.mode==="host"&&NET.synced&&S.mid===mid;
+  const label=id=>"Device "+id.slice(-6).toUpperCase();
+  const mine=devId();
+  const d=welcomeDialog("Meeting devices",'<p>This device · '+esc(label(mine))+'</p><div data-host-list></div><p role="status"></p>',trigger);
+  const list=d.querySelector("[data-host-list]"),status=d.querySelector("[role=status]");
+  function render(){
+    if(!mayManage()){
+      list.textContent="Open Meeting devices on the device hosting this meeting to remove or allow a device.";
+      return;
+    }
+    const blocked=hostBlockedDevices(),devices=new Map();
+    for(const p of NET.peers){
+      if(p.me||!p.device||p.device===mine||blocked.includes(p.device))continue;
+      devices.set(p.device,p.name||"Guest");
+    }
+    list.innerHTML='<p>Compare device numbers before removing someone. This host rejects edits from removed devices and asks them to disconnect. Existing copies remain. For sensitive meetings, start a new connection and share the new invitation privately.</p>';
+    function row(id,name,remove){
+      const item=document.createElement("div");
+      item.className="card";
+      const info=document.createElement("p");
+      info.textContent=name+" · "+label(id);
+      const button=document.createElement("button");
+      button.type="button";button.className=remove?"btn danger":"btn";
+      const action=remove?"Remove device":"Allow again";
+      button.textContent=action;
+      button.setAttribute("aria-label",action+" · "+info.textContent);
+      button.onclick=async()=>{
+        if(!mayManage()||!d.open){render();return;}
+        const question=remove?"Remove "+info.textContent+" from this meeting? Saved work stays on each device.":"Allow "+label(id)+" to rejoin this meeting?";
+        if(!await askAction(action,question)||!d.open)return;
+        if(!mayManage()){render();return;}
+        const ids=new Set(hostBlockedDevices());
+        if(remove)ids.add(id);else ids.delete(id);
+        L.hostSafety={mid,blocked:Array.from(ids)};saveL();
+        if(remove)for(const [pid,p] of Object.entries(NET.info)){
+          if(p.device===id)sendHostRemoval(pid,id);
+        }
+        render();
+        status.textContent=label(id)+(remove?" blocked on this host.":" can now rejoin.");
+        status.tabIndex=-1;status.focus();
+      };
+      item.append(info,button);list.appendChild(item);
+    }
+    if(!devices.size)list.insertAdjacentHTML("beforeend","<p>No other devices connected.</p>");
+    devices.forEach((name,id)=>row(id,name,true));
+    for(const id of blocked)row(id,"Removed",false);
+  }
+  render();
+}
+/* Local visibility and delivery rules. Never send a block list with a meeting. */
+function feedbackBlocks(){
+  return Array.isArray(L.feedbackBlocks)?L.feedbackBlocks:[];
+}
+function feedbackBlocked(id,name){
+  return feedbackBlocks().some(b=>id&&b.id?b.id===id:nkey(b.name)===nkey(name));
+}
+function feedbackTargetBlocked(name){
+  return feedbackBlocked(personFor(name),name);
+}
+function visibleEvaluation(e){
+  return !feedbackBlocked(e.authorId,e.by);
+}
+function hideAnonymousNotes(){
+  return L.hideAnonymousNotes||feedbackBlocks().length>0;
+}
+function visibleNotes(name){
+  return hideAnonymousNotes()?[]:S.notes.filter(n=>nkey(n.to)===nkey(name)&&n.enc);
+}
+function openSafetyBlock(trigger){
+  const dialog=welcomeDialog("Block private feedback",
+    '<p>Blocking hides this person’s evaluations and prevents sending them feedback on this device. Anonymous notes have no sender ID, so blocking anyone hides all incoming anonymous notes.</p>'+
+    '<p>Shared meeting records and saved feedback stay intact. Unblocking restores visibility and resumes queued delivery. Repeat on other devices. A new identity may need a new block.</p>'+
+    '<div id="blockList"></div><p role="status" id="blockResult"></p>',trigger);
+  const list=dialog.querySelector("#blockList");
+  function draw(){
+    const blocked=feedbackBlocks(), people=crewPeople().filter(p=>p.id!==crewId()&&!feedbackBlocked(p.id,p.name));
+    list.replaceChildren();
+    function blockActionButton(label,fn){
+      const item=document.createElement("p"),btn=document.createElement("button");
+      btn.type="button";btn.className="btn";btn.textContent=label;
+      btn.onclick=()=>{
+        const pos=Array.from(list.querySelectorAll("button")).indexOf(btn);
+        const message=fn();
+        saveL();renderAll();draw();
+        const buttons=list.querySelectorAll("button");
+        buttons[Math.min(pos,buttons.length-1)].focus();
+        dialog.querySelector("#blockResult").textContent=message;
+      };
+      item.appendChild(btn);list.appendChild(item);
+    }
+    blockActionButton(L.hideAnonymousNotes?"Allow anonymous notes when no one is blocked":"Always hide anonymous notes",()=>{
+      L.hideAnonymousNotes=!L.hideAnonymousNotes;
+      return hideAnonymousNotes()?"Anonymous notes hidden.":"Anonymous notes visible.";
+    });
+    function label(p){return p.name+" · "+String(p.id).slice(-5).toUpperCase();}
+    blocked.forEach(p=>blockActionButton("Unblock "+label(p),()=>{
+      L.feedbackBlocks=feedbackBlocks().filter(b=>b.id!==p.id);
+      return p.name+" unblocked.";
+    }));
+    people.forEach(p=>blockActionButton("Block "+label(p),()=>{
+      L.feedbackBlocks=feedbackBlocks().concat({id:p.id,name:p.name});
+      return p.name+" blocked.";
+    }));
+    if(!blocked.length&&!people.length)list.insertAdjacentHTML("beforeend","<p>No other participants have joined yet.</p>");
+  }
+  draw();
+}
+/* Versioned consent belongs to this installation, never to shared meeting records. */
+var rulesVersion="1", rulesSession=false;
+function rulesAgreed(){
+  try{return rulesSession||localStorage.getItem("speakingClub.rules")===rulesVersion;}catch{return rulesSession;}
+}
+function rulesText(){return (
+    '<p>Meeting information is copied to other devices. Share only material you have permission to share. Ask before including personal information.</p>'+
+    '<p>Give constructive feedback. No bullying, threats, hate, harassment, sexual exploitation, impersonation, spam or illegal material. Never share someone else’s private feedback without permission.</p>'+
+    '<p>Use More to block feedback or report a participant or content privately. Hosts can remove devices. Support can review reports. Copies already shared may remain on other devices.</p>'+
+    "");
+}
+function participationRules(resume,trigger){
+  if(document.getElementById("rulesAccept"))return;
+  const d=welcomeDialog("Shared meeting rules",rulesText()+
+    '<p>By choosing “I agree”, you accept these rules for shared meetings on this device.</p>'+
+    '<div class="dialogActions"><button class="btn primary" id="rulesAccept">I agree</button><button class="btn" id="rulesDecline">Stay offline</button></div>',
+    trigger||document.activeElement||document.body);
+  let agreed=false;
+  d.querySelector("#rulesAccept").onclick=()=>{
+    agreed=true;rulesSession=true;
+    try{localStorage.setItem("speakingClub.rules",rulesVersion);}catch{}
+    d.close();
+  };
+  d.querySelector("#rulesDecline").onclick=()=>d.close();
+  d.addEventListener("close",()=>{
+    if(agreed)resume();
+    else if(!NET.mode){
+      W.advance=false;W.auto=false;
+      if(!L.setup||document.querySelector("#welcome.on"))openWelcome("connect");
+    }
+  },{once:true});
+}
+function safetyMenu(id,show){
+  document.getElementById(id).onclick=()=>{
+    if(document.querySelector("#moreMenu.on"))openMoreMenu();
+    const b=document.getElementById("moreBtn");
+    show(b.getClientRects().length?b:document.querySelector('[data-nav="more"]'));
+  };
+}
+safetyMenu("safetyReport",openSafetyReport);
+safetyMenu("safetyBlock",openSafetyBlock);
+safetyMenu("safetyHost",openHostSafety);
+safetyMenu("safetyRules",trigger=>{
+  welcomeDialog("Shared meeting rules",rulesText(),trigger);
+});
 /* ---------- start ---------- */
 if(!sessionOf(L.tab)) L.tab="tt";
 if(!ROLES.some(function(r){return r.id===L.role;})) L.role="timer";
@@ -20856,6 +21158,7 @@ seedPractice(); shadowSync(); try{ cleanSampleLeak(); }catch(e){} renderAll(); w
 function openMeetingInvite(){
   var params=new URLSearchParams(location.hash.slice(1)), code=cleanCode(params.get("join"));
   if(code.length!==6) return false;
+  if(!rulesAgreed()){participationRules(openMeetingInvite);return true;}
   meetingReturn.clear();
   var person=params.get("person"), role=params.get("role"), co=params.get("co");
   if(co){ L.pendingCo=cleanCode(co); saveL(); }

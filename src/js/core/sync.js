@@ -7,7 +7,7 @@ var NET={room:null,act:null,mode:null,code:"",status:"off",msg:"",info:{},peers:
   push:function(){ if(!NET.room||!NET.synced) return; clearTimeout(NET.pushT); NET.pushT=setTimeout(function(){ sendAll({t:"state",state:S}); },120); },
   hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
 };
-function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; if(PRACTICE) m.pr=1; return m; }
+function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; m.device=devId(); if(PRACTICE) m.pr=1; return m; }
 function sendAll(m){ try{ meetingSend(m); }catch(e){} }
 function sendTo(pid,m){ try{ meetingSend(m,pid); }catch(e){} }
 var timerClockProbe=null;
@@ -64,6 +64,7 @@ function onlineSupported(){
   return false;
 }
 function startMeeting(code,asHost){
+  if(!rulesAgreed())return participationRules(()=>{startMeeting(code,asHost);if(document.querySelector("#welcome.on"))renderWelcome();else renderConnBox();});
   if(!onlineSupported())return;
   stopNet(true);
   if(typeof Trystero==="undefined"){ setStatus("err","The connection library didn't load."); return; }
@@ -106,7 +107,7 @@ function stopNet(keep){
 }
 function sendHello(pid){
   var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
-  if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")) message.state=S;
+  if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")&&hostAllowsSnapshot(pid)) message.state=S;
   sendTo(pid,message);
 }
 var prSwitching=false;
@@ -131,6 +132,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
     else if(!m.pr&&PRACTICE){ if(!prSwitching){ prSwitching=true; try{ stopNet(true); }catch(e){} alert("That code is a real meeting, not the practice meeting.\n\nTap “Leave practice” first, then join with the code."); prSwitching=false; } }
     return;
   }
+  if(hostSafetyMessage(pid,m,relayed))return;
   if(!relayed&&hybridMessage(pid,m))return;
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
@@ -139,6 +141,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
   } else if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
+    if(!known&&m.t==="hello"&&hostBlockedDevices().length&&hostAllowsSnapshot(pid))sendTo(pid,{t:"state",state:S});
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
   if(m.t==="saved-copy"){receiveCheck(pid,m);return;}
@@ -191,6 +194,12 @@ function onMsg(pid,m,relayed,lateSnapshot){
   }
   var first=!NET.synced||NET.awaitingSnapshot;
   NET.synced=true; NET.awaitingSnapshot=false; NET.reconnecting=false; NET.lastSync=now();
+  if(m.host&&!relayed&&NET.mode==="join"&&NET.info[pid]?.device){
+    const host=NET.info[pid].device;
+    if(L.safetyOrigin?.mid!==S.mid||L.safetyOrigin.host!==host){
+      L.safetyOrigin={mid:S.mid,host}; saveL();
+    }
+  }
   if(L.syncedMid!==S.mid){ L.syncedMid=S.mid; saveL(); }
   probeTimerClock();
   if(changed&&NET.hybrid)NET.push();

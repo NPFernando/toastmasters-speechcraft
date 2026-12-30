@@ -108,10 +108,22 @@ function meetingSend(m,target){
         NET.act.send(flags({t:"clock-via",to:target,packet:m}),{target:via});
       return;
     }
+    if(m.state&&!hostAllowsSnapshot(target))return;
     (h?.peers.has(target)?h.act:NET.act).send(m,{target});
   }else{
-    NET.act.send(m);
-    if(h&&m.t!=="wifi-pulse")h.act.send(m);
+    // WebRTC can address a single allowed peer. LAN frames use a shared
+    // key and are broadcast, so removal there requires cooperative clients.
+    if(m.state&&hostBlockedDevices().length){
+      if(NET.room.wifi)NET.act.send(m);
+      for(const pid of Object.keys(NET.info)){
+        if(!hostAllowsSnapshot(pid)||viaHost.has(pid))continue;
+        if(h?.peers.has(pid))h.act.send(m,{target:pid});
+        else if(!NET.room.wifi)NET.act.send(m,{target:pid});
+      }
+    }else{
+      NET.act.send(m);
+      if(h&&m.t!=="wifi-pulse")h.act.send(m);
+    }
   }
 }
 function hybridMessage(pid,m){
