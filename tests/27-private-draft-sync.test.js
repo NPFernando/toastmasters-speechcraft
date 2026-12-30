@@ -8,7 +8,11 @@ module.exports = async (browser) => {
   await T.join(guest, code, "Guest", ["member"]);
   const unlock = async (page, label) => {
     await page.locator("summary").filter({ hasText: "Sync private drafts across my devices" }).click();
-    await page.fill("#draftPin", "28463179");
+    // Wait for the expanded panel to settle, then exercise actual keyboard input.
+    const pin = page.getByLabel("Feedback PIN", { exact: true });
+    await pin.click();
+    await page.keyboard.type("28463179");
+    T.assert.equal(await pin.inputValue(), "28463179");
     await page.getByRole("button", { name: label }).click();
     await page.getByText("Private draft sync is unlocked on this device.").waitFor();
   };
