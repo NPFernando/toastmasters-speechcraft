@@ -9,29 +9,51 @@
 @media(prefers-color-scheme:dark){:root{--paper:#102733;--ink:#fff8e7;--accent:#ffb6c2}}
 body{margin:auto;max-width:43rem;padding:2rem 6vw 4rem;color:var(--ink);background:var(--paper);font:1.07rem/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
 h1,h2{font-family:Georgia,serif;line-height:1.2}h1{font-size:clamp(2.3rem,8vw,4rem);margin:.5em 0}h2{margin-top:1.6em}a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+time{display:inline-block}nav{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin:1.15rem 0;padding:.4rem 0;border-block:1px solid currentColor}nav a{padding:.65rem 0;font-size:.98rem;font-weight:600}
+h2{scroll-margin-top:1rem}h2:target{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:.18em}li+li{margin-top:.65em}ul{padding-left:1.25em}
+@media print{nav,footer{display:none}h2{break-after:avoid}body{font-size:10pt;padding:0}}
 </style></head>
 <body><main>
 <strong>Speaking Club Companion</strong>
 <h1>Privacy policy</h1>
-<p>Fernando Family Labs · 30 December 2026</p>
-<p>Speaking Club Companion works without an account. You can practise on one device or share a meeting directly with other participants. We do not run a central meeting database.</p>
-<h2>What stays on your device</h2>
-<p>The app saves settings, meeting copies, role assignments, notes, feedback, progress and history in local app or browser storage. It also stores connection details for rejoining. Anyone with access to your unlocked device may be able to see local records.</p>
-<h2>What other participants receive</h2>
-<p>Joining a shared meeting allows other devices to receive meeting records, including names or nicknames, participant and device identifiers, roles, agenda items, speech details, timings, shared reports, ballot choices and changes you make. An unnamed ballot can still be linked to you by inference. Use a separate voting method if secrecy is essential.</p>
-<p>Only join trusted groups. A private timer hides information from the projected view. It does not remove information from records or other devices.</p>
-<h2>Networks and other services</h2>
-<p>Local discovery and meetings use the local network. Nearby devices may see a meeting identifier and network address. Online and hybrid meetings use public Nostr signalling relays, network discovery services and encrypted WebRTC connections between participants. Service operators and peers may see network addresses, connection identifiers and timing information.</p>
-<p>The website uses GitHub Pages to deliver app files and check for updates. Your browser may cache these files for offline use. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>. The Android app bundles the meeting screen locally.</p>
-<h2>Camera, files and support</h2>
-<p>The optional camera reads meeting QR codes. You can enter a code instead. Scanning processes the image on your device. The app does not need microphone access. Importing a file reads the file you select. Exported reports and backups go to the destination you choose. Anyone with a plain JSON backup can read shared records. Choose a password-protected backup for sensitive records. Device transfers require a password. The Android app opts out of automatic system backups and device transfers. Manage any copies in your chosen storage service separately.</p>
-<p>Sharing a problem report or idea with a meeting sends it to participant devices, including when you reconnect. This includes any name, role and device details you choose to add. Opening GitHub from the review screen sends the reviewed text, report type and app version in a link that can remain in browser history. Posting the issue makes it public. Remove private information and ask permission before forwarding another person’s report. If you email us, we use your address and message to respond to the request.</p>
-<h2>Private abuse reports</h2>
-<p>Use the private reporting option in More to describe harmful content or a participant. The app keeps the draft in memory while the page is open, separate from shared records. Choose Discard draft or reload to remove it. Opening a report draft on Android passes the reviewed text to the selected email app. If you copy text or prepare an email, clear the clipboard and mail drafts separately. Sending the email shares your address and report with support for review. You can contact support directly if the meeting organiser is involved.</p>
-<h2>Retention and deletion</h2>
-<p>Local records remain until removed, rotated by the backup settings or cleared by your device. Under <strong>Privacy &amp; backups</strong>, review saved copies or choose <strong>Clear personal history here</strong>. Export and verify a backup before clearing app or site storage. Clearing storage can permanently remove local records. Manage exported files separately.</p>
-<p>Deleting a local record cannot recall copies held by other participants. Contact the meeting organiser about shared copies and avoid rejoining a meeting that still shares them. We cannot remotely inspect or erase a device’s local records.</p>
-<h2>Contact</h2>
-<p>For privacy questions or deletion requests, email <a href="mailto:privacy@fernandofamily.com">privacy@fernandofamily.com</a>. For app support, email <a href="mailto:support@fernandofamily.com">support@fernandofamily.com</a>.</p>
-<p><a href="./">Open Speaking Club Companion</a></p>
-</main></body></html>
+<p>Fernando Family Labs<br>Updated <time datetime="2026-12-30">30 December 2026</time></p>
+<p>This policy covers the web app and Android releases, including builds 46 and 47. Some controls and labels vary by version.</p>
+<nav aria-label="Privacy topics"><a href="#retention">Delete records</a><a href="#contact">Contact me</a><a href="#sharing">Meeting sharing</a><a href="#camera">Camera and files</a><a href="#safety">Report harm</a></nav>
+<p>Speaking Club Companion is offered for free by an individual based in Sri Lanka under the name Fernando Family Labs. There are no ads, subscriptions or in-app purchases. You can practise on one device without an account. To work with other people, you can share a meeting across devices. The app uses the participants’ devices to store the meeting. Fernando Family Labs does not run a central meeting database.</p>
+
+<h2>On your device</h2>
+<p>The app saves settings, meeting copies, roles, notes, drafts, feedback, progress, history and details for rejoining in app or browser storage. Android also remembers the last group you selected. Anyone who can use your unlocked device may be able to read local records.</p>
+<h2 id="sharing">When you share a meeting</h2>
+<p>Read the participation rules before hosting or joining. Choose <strong>Stay offline</strong> to decline. If you agree, the app remembers your choice on this device. Join only groups you trust and ask before adding someone else’s information.</p>
+<p>To keep a meeting in sync, participant devices exchange names or nicknames, participant and device identifiers, guest details, attendance, roles, agenda items, speech information, timings, ballot choices, reports and meeting changes. Some entries can reach others <strong>while you type</strong>, including General Evaluator observations and action details. Changes can also reach other devices when you reconnect. Keep personal notes out of shared fields.</p>
+<p>Participants may be able to work out who cast an unnamed ballot. Use a separate voting method if secrecy matters. Hiding a timer on the projector changes only that view. Other devices can still hold the timing information.</p>
+<h2>Private feedback and safety controls</h2>
+<p>The app encrypts private feedback for delivery. Delivery can wait until the recipient sets up access. When you unlock private draft sync with your feedback PIN, the app can also send encrypted copies of supported drafts, including queued notes, through the meeting so you can resume on another device. Other devices can hold these copies and see details such as field labels, identifiers and update times. Keep your PIN private.</p>
+<p><strong>Block private feedback</strong> hides a person’s evaluations and pauses feedback to them on this device. Blocking anyone hides all incoming anonymous notes because they lack a sender ID. Unblocking can restore visibility and resume queued delivery. Repeat blocks on other devices or for a new identity.</p>
+<p>A host can ask a connected device to disconnect. A new host may need to repeat the action. Blocking or removing a participant leaves existing copies in place.</p>
+<h2>Network connections</h2>
+<p>Nearby meeting discovery can reveal a meeting label and local network address before you join. Ask the host who can connect. A host can extend a local meeting to online participants.</p>
+<p>Online and hybrid meetings use public Nostr relay services to help devices find one another. The app can also contact network discovery services operated by Google and Cloudflare to help establish encrypted WebRTC connections between participants. The relay providers can vary by connection or configuration. Participants and service operators may see network addresses, connection identifiers and timing information. Depending on the people and services involved, data may cross national borders.</p>
+<p>Android includes the meeting screen in the app. Opening this policy or the web app sends a request to GitHub Pages. The web version also checks there for updates. GitHub receives web requests and your browser can cache files for offline use. Read <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</p>
+<h2 id="camera">Camera, files and backups</h2>
+<p>To join, you can enter a code manually, select a QR image or allow the camera to scan one. The app reads the image on your device without using a microphone. Joining then uses the network connection you select.</p>
+<p>Imports read a file you select. Reports, calendar files and plain JSON backups can contain readable meeting information. Choose a password-protected backup for sensitive records. The app requires a password for its device transfer feature. Android automatic system backup and migration are disabled for this app. Manage files shared with other people or saved in cloud storage separately.</p>
+<h2>Ideas and technical issues</h2>
+<p>Sharing an idea or issue with a meeting sends it to other participants, including any name, role or device details you choose to add. Opening a GitHub issue from the review screen sends the reviewed text, issue type and app version to GitHub in a link, even if you leave without posting. The link can remain in browser history. Posting makes the issue public. Remove private information and ask before forwarding someone else’s report.</p>
+<h2 id="safety">Reporting harm privately</h2>
+<p>In <strong>More</strong>, choose <strong>Report abuse privately</strong> to describe harmful content or a participant, including an organiser. Leave out PINs, meeting codes and unrelated personal details. The app keeps the report in this page’s memory, separate from meeting records. Closing the form keeps your draft. Choose <strong>Discard draft</strong> or reload the page to remove it.</p>
+<p>On Android, opening an email draft passes the reviewed text to your email app. On the web, copy it into an email. Check the recipient and send the message yourself. Support receives your address, message and any attachments for review. The app cannot confirm delivery. Clear copied text and email drafts separately.</p>
+<h2 id="retention">How to delete records</h2>
+<ul>
+<li>Local records remain until removed, replaced or cleared by your device. Automatic meeting copies rotate according to your settings. Open <strong>Privacy &amp; backups</strong>, then <strong>Storage on this device</strong> and <strong>Review saved copies</strong>.</li>
+<li><strong>Clear personal history here</strong> removes saved personal feedback and progress in the current workspace. Your PIN, current meeting, other workspaces and saved meeting copies remain. Saving the current meeting again can restore some history.</li>
+<li>Clearing app or site storage can permanently erase local records. Export and verify a backup first if you want to preserve them. Delete exported files and cloud copies separately.</li>
+<li>Other participants can retain records after you leave. Ask the organiser about those copies before rejoining. The publisher cannot remotely inspect or erase records on other people’s devices.</li>
+</ul>
+<h2>Support and privacy email</h2>
+<p>I run Fernando Family Labs in Sri Lanka and personally handle both support and privacy requests. I use your address, message, relevant email details and attachments to respond, investigate problems and handle safety reports. Cloudflare Email Routing forwards incoming mail to my Gmail inbox. These providers process messages for delivery and storage, which can involve countries outside Sri Lanka.</p>
+<p>I delete routine support and privacy correspondence and related case files within <strong>30 days after the case closes</strong>. If a safety or legal issue requires longer retention, I keep the relevant records only as long as needed for that issue. This schedule applies to the records I control. It does not remove copies in your sent mail, on participants’ devices or in provider-managed backups.</p>
+<h2 id="contact">Contact Fernando Family Labs</h2>
+<p>For privacy questions or to request access, correction or deletion of information held by Fernando Family Labs, use <a href="mailto:privacy@fernandofamily.com">privacy@fernandofamily.com</a>. Contact <a href="mailto:support@fernandofamily.com">support@fernandofamily.com</a> for app help or safety reports. Include only what is needed to identify your request.</p>
+</main>
+<footer><p><a href="./">Open Speaking Club Companion</a></p></footer></body></html>
