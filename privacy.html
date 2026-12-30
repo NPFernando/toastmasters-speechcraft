@@ -17,8 +17,8 @@ h2{scroll-margin-top:1rem}h2:target{text-decoration:underline;text-decoration-co
 <strong>Speaking Club Companion</strong>
 <h1>Privacy policy</h1>
 <p>Fernando Family Labs<br>Updated <time datetime="2026-12-30">30 December 2026</time></p>
-<p>This policy covers the web app and Android releases, including builds 46 and 47. Some controls and labels vary by version.</p>
-<nav aria-label="Privacy topics"><a href="#retention">Delete records</a><a href="#contact">Contact me</a><a href="#sharing">Meeting sharing</a><a href="#camera">Camera and files</a><a href="#safety">Report harm</a></nav>
+<p>This policy covers the web app and Android releases, including builds 46, 47 and 48. Some controls and labels vary by version.</p>
+<nav aria-label="Privacy topics"><a href="#retention">Delete records</a><a href="#contact">Contact me</a><a href="#sharing">Meeting sharing</a><a href="#camera">Camera and files</a><a href="#restore">Restoring backups</a><a href="#safety">Report harm</a></nav>
 <p>Speaking Club Companion is offered for free by an individual based in Sri Lanka under the name Fernando Family Labs. There are no ads, subscriptions or in-app purchases. You can practise on one device without an account. To work with other people, you can share a meeting across devices. The app uses the participants’ devices to store the meeting. Fernando Family Labs does not run a central meeting database.</p>
 
 <h2>On your device</h2>
@@ -38,6 +38,10 @@ h2{scroll-margin-top:1rem}h2:target{text-decoration:underline;text-decoration-co
 <h2 id="camera">Camera, files and backups</h2>
 <p>To join, you can enter a code manually, select a QR image or allow the camera to scan one. The app reads the image on your device without using a microphone. Joining then uses the network connection you select.</p>
 <p>Imports read a file you select. Reports, calendar files and plain JSON backups can contain readable meeting information. Choose a password-protected backup for sensitive records. The app requires a password for its device transfer feature. Android automatic system backup and migration are disabled for this app. Manage files shared with other people or saved in cloud storage separately.</p>
+<h2 id="restore">Restoring a backup</h2>
+<p>When you restore a backup as a separate workspace, the app keeps a fingerprint of the imported meeting and history with that workspace on your device. This helps the app recognise the same content if you import it again.</p>
+<p>In <strong>Android build 48</strong>, when local storage allows, the app also saves a temporary record to check the restore when the app next loads. It contains the workspace identifier, the fingerprint and the names of the storage entries it expects to find. The check runs on your device. It does not send this record to Fernando Family Labs or other participants.</p>
+<p>The app removes the temporary record when it finds the matching workspace and expected entries. If something is missing, the record can remain on the device and the app may warn you. <strong>Keep your original backup.</strong> This check cannot recover missing content or guarantee that every item was saved. If a restore looks incomplete, keep the file, avoid clearing storage and <a href="#contact">contact support</a> without attaching the backup.</p>
 <h2>Ideas and technical issues</h2>
 <p>Sharing an idea or issue with a meeting sends it to other participants, including any name, role or device details you choose to add. Opening a GitHub issue from the review screen sends the reviewed text, issue type and app version to GitHub in a link, even if you leave without posting. The link can remain in browser history. Posting makes the issue public. Remove private information and ask before forwarding someone else’s report.</p>
 <h2 id="safety">Reporting harm privately</h2>
@@ -47,7 +51,7 @@ h2{scroll-margin-top:1rem}h2:target{text-decoration:underline;text-decoration-co
 <ul>
 <li>Local records remain until removed, replaced or cleared by your device. Automatic meeting copies rotate according to your settings. Open <strong>Privacy &amp; backups</strong>, then <strong>Storage on this device</strong> and <strong>Review saved copies</strong>.</li>
 <li><strong>Clear personal history here</strong> removes saved personal feedback and progress in the current workspace. Your PIN, current meeting, other workspaces and saved meeting copies remain. Saving the current meeting again can restore some history.</li>
-<li>Clearing app or site storage can permanently erase local records. Export and verify a backup first if you want to preserve them. Delete exported files and cloud copies separately.</li>
+<li>Clearing all app or site storage on the device removes local restore records and can permanently erase your meetings and drafts. Export and verify a backup first if you want to preserve them. Delete exported files and cloud copies separately.</li>
 <li>Other participants can retain records after you leave. Ask the organiser about those copies before rejoining. The publisher cannot remotely inspect or erase records on other people’s devices.</li>
 </ul>
 <h2>Support and privacy email</h2>
