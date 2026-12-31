@@ -40,6 +40,7 @@ if(!openMeetingInvite()){
   } else if(!L.setup) openWelcome("connect");
 }
 recoverPrivateTimer();
+recoverSessionChoice();
 meetingReturn.restore();
 window.addEventListener("hashchange",openMeetingInvite);
 window.addEventListener("pagehide",sayBye);

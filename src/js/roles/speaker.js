@@ -40,12 +40,12 @@ function speakerHTML(){
   }
   var s=speechRec(me)||{type:"ps",title:"",obj:"",lim:""};
   var myEv=evaluatorOf(me);
-  h+='<h2 class="sec" style="margin-top:0">🎙 My prepared speech</h2><div class="saved">Table Topics speakers are chosen on the day by the Table Topics Master.</div>'+(myEv?'<div style="margin-top:6px">Your evaluator: <b>'+esc(myEv)+'</b></div>':'');
+  h+='<h2 class="sec" style="margin-top:0">🎙 My prepared speech</h2><div class="saved">Impromptu speakers are chosen on the day by the impromptu host.</div>'+(myEv?'<div style="margin-top:6px">Your evaluator: <b>'+esc(myEv)+'</b></div>':'');
   {
     h+='<label class="f" style="margin-top:10px">Speech title<input class="t" data-sp="title" value="'+esc(s.title)+'" placeholder="e.g. The day I learned to fail"></label>'+
-       '<label class="f" style="margin-top:8px">Objectives (optional — read out by the Toastmaster, guides your evaluator)<textarea class="t" data-sp="obj" rows="2" placeholder="e.g. Use vocal variety; open with a story">'+esc(s.obj)+'</textarea></label>'+
+       '<label class="f" style="margin-top:8px">Objectives (optional — read out by the meeting host, guides your evaluator)<textarea class="t" data-sp="obj" rows="2" placeholder="e.g. Use vocal variety; open with a story">'+esc(s.obj)+'</textarea></label>'+
        '<label class="f" style="margin-top:8px">My time limits<select class="t" data-sp="lim" style="max-width:260px">'+LIMIT_PRESETS.map(function(p){return '<option value="'+p[0]+'"'+((s.lim||"")===p[0]?' selected':'')+'>'+p[1]+'</option>';}).join("")+'</select></label>'+
-       '<div class="saved" style="margin-top:6px">Your title and objectives show for the Toastmaster, Timer, evaluators and in the report. Your time limits set the Timer\'s green / amber / red for you.</div>';
+       '<div class="saved" style="margin-top:6px">Your title and objectives show for the meeting host, Timer, evaluators and in the report. Your time limits set the Timer\'s green / amber / red for you.</div>';
   }
   h+=rsvpHTML(me);
   var tm=timesFor(me);

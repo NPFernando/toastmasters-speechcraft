@@ -10,7 +10,7 @@ The app is one HTML file (`index.html`) so it can be downloaded, opened offline 
 | `src/css/` | Styles, in the order listed in `src/css/order.txt`. |
 | `src/js/` | The app script, one file per feature, in the order listed in `src/js/order.txt`. See *Where things live* below. |
 | `src/build.py` | Joins the template, CSS and JS in order and inlines the logos and libraries into `index.html`. It stops if a file isn't listed in `order.txt` or two files define the same function name. |
-| `src/assets/` | Toastmasters (WebP, quality 90) and Dijital Team (256-colour PNG) logos as data URIs, embedded once in the header; the Table Topics stage reuses them at runtime. Keep them small: the whole app loads in about 2 s on a slow 3G phone (≈220 KB gzipped). |
+| `src/assets/` | Current day and night artwork. The app icon comes from `icon-192.png`. Keep retired third-party logos out of builds and release archives. |
 | `src/vendor/` | Bundled libraries (Trystero for encrypted peer-to-peer sync, qrcode-generator) — see its README. |
 | `index.html` | The built app (published by GitHub Pages). |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | Install-as-an-app files and offline helper. |
@@ -57,21 +57,21 @@ All files run in one shared scope (one `<script>`, wrapped in a single function)
 | `02-timer` | Start, pause, resume, stop; the speaker's own live card; the report notes pauses |
 | `03-private-feedback` | Evaluations are encrypted for the speaker; only they can read them; no plaintext in anyone's synced data |
 | `04-organisers` | Co-organiser invite unlocks without the PIN; simultaneous edits by two organisers are all kept; Remove access works |
-| `05-table-topics` | Table Topics speakers shared out between evaluators; one person's roles follow the Timer and each other |
+| `05-table-topics` | Impromptu speakers shared out between evaluators; one person's roles follow the Timer and each other |
 | `06-finish-and-record` | Finish meeting prompts and statuses; meeting record restores everything on a new device |
 | `07-practice-and-reset` | Practice meeting is separate from real data; Reset device clears everything |
 | `08-accessibility` | WCAG 2.1 AA (axe-core) on the main screens in light and dark |
 | `10-guests-nudges-templates` | Agenda templates; speaker reminder and calendar file; guest self check-in incl. a guest speaker; "you're up next" nudges |
-| `11-agenda-timing` | Move agenda items up/down keeping their length; change a length, shift or re-start the whole agenda; insert/remove items; the Toastmaster's +5 / −5 / "next starts now" on the day without changing the printed times; President/organiser back-up controls; organiser undo; drag to reorder; "How the agenda ran" summary |
+| `11-agenda-timing` | Move agenda items up/down keeping their length; change a length, shift or re-start the whole agenda; insert/remove items; the meeting host's +5 / −5 / "next starts now" on the day without changing the printed times; President/organiser back-up controls; organiser undo; drag to reorder; "How the agenda ran" summary |
 | (all) | `lib.js` `coTab(page, "setup"|"agenda"|"people"|"after")` switches the Coordinator sub-tab; `08-accessibility` checks all four |
-| `12-undo` | Undo after removing a guest (President) and a filler word (Ah-Counter) |
+| `12-undo` | Undo after removing a guest (President) and a filler word (Filler counter) |
 | `18-round-robin-random` | Round Robin: one question for everyone, random pick one at a time (each person once), take a queued person off the queue, remove a typed-in name, "only people here" |
 | `17-round-robin-bell` | Round Robin: the speaker's own phone shows the live clock and rings the bell (Timer's device silent unless switched on); the Round Robin Master's screen follows the Timer (queued → speaking → done) |
 | `16-sample-leak-repair` | A device whose real meeting picked up the practice sample data is repaired on load (sample members, speeches, topics and PIN 1234 removed; real members kept) |
 | `15-practice-multi-device` | Practice meeting on several devices: invite link stays in practice mode; a typed practice code moves a real phone into practice mode without touching its real data |
 | `14-before-the-meeting` | Health check (incl. a phone on the same version), group-chat reminders, dry run banner and clean-up (test members removed, role players kept), automatic copy on Finish meeting |
 | `13-new-meeting-carry-over` | New meeting carries role players over and moves the date, week and meeting number on; RSVP folds once answered |
-| `09-member-types` | Speechcrafter / Toastmaster / Guest types, club, start-screen groups, awards eligibility and its switch syncing |
+| `09-member-types` | Learner / Club member / Guest types, club, start-screen groups, awards eligibility and its switch syncing |
 
 ## Tips
 

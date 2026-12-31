@@ -1,26 +1,26 @@
 /* ---------- agenda, role players, coordinator, toastmaster run-sheet ---------- */
 var AROLES=[
-  {k:"president",n:"President"},{k:"saa",n:"Sergeant at Arms"},{k:"tmod",n:"Toastmaster of the Day"},{k:"ge",n:"General Evaluator"},
-  {k:"ttm",n:"Table Topics Master"},{k:"rrm",n:"Round Robin Master"},{k:"keynote",n:"Educational Presenter / Keynote"},
-  {k:"timer",n:"Timer"},{k:"ah",n:"Ah-Counter"},{k:"gram",n:"Grammarian"},
-  {k:"speakers",n:"Prepared Speakers",multi:true},{k:"sevals",n:"Speech Evaluators",multi:true},{k:"ttevals",n:"Table Topics Evaluators",multi:true},
+  {k:"president",n:"President"},{k:"saa",n:"Sergeant at Arms"},{k:"tmod",n:"Meeting host"},{k:"ge",n:"General Evaluator"},
+  {k:"ttm",n:"Impromptu host"},{k:"rrm",n:"Round Robin Master"},{k:"keynote",n:"Educational Presenter / Keynote"},
+  {k:"timer",n:"Timer"},{k:"ah",n:"Filler counter"},{k:"gram",n:"Grammarian"},
+  {k:"speakers",n:"Prepared Speakers",multi:true},{k:"sevals",n:"Speech Evaluators",multi:true},{k:"ttevals",n:"Impromptu evaluators",multi:true},
   {k:"coord",n:"Coordinator"}
 ];
-var XTRAS=[{k:"",n:"—"},{k:"speakers",n:"List prepared speakers"},{k:"evals",n:"List reports & evaluators"},{k:"keynote",n:"Keynote speaker & topic"},{k:"ttevals",n:"List Table Topics evaluators"}];
-var CLUB_MISSION="We provide a supportive and positive learning experience in which members are empowered to develop communication and leadership skills, resulting in greater self-confidence and personal growth.";
+var XTRAS=[{k:"",n:"—"},{k:"speakers",n:"List prepared speakers"},{k:"evals",n:"List reports & evaluators"},{k:"keynote",n:"Keynote speaker & topic"},{k:"ttevals",n:"List impromptu evaluators"}];
+var CLUB_MISSION="We give everyone a chance to speak, listen closely and offer useful feedback. Each meeting is a place to try something new and help one another improve.";
 function defaultItems(){
   return [
-    ["17:30","president","Call the meeting to order. National Anthem. Introduce the Toastmaster of the Day and hand over the session.",""],
+    ["17:30","president","Call the meeting to order. National Anthem. Introduce the meeting host and hand over the session.",""],
     ["17:40","tmod","Introduction. Invite the General Evaluator to introduce the team.",""],
-    ["17:45","ge","Introduce the Timer (1 min), Ah-Counter (1 min) and Grammarian (2 min). Hand over to the Toastmaster.",""],
+    ["17:45","ge","Introduce the Timer (1 min), Filler counter (1 min) and Grammarian (2 min). Hand over to the meeting host.",""],
     ["17:50","tmod","Introduce the Round Robin Master.",""],
-    ["17:52","rrm","Explain and run the Round Robin session. Return control to the Toastmaster.",""],
-    ["18:00","keynote","KEYNOTE PRESENTATION — the Toastmaster introduces the keynote speaker.","keynote"],
+    ["17:52","rrm","Explain and run the Round Robin session. Return control to the meeting host.",""],
+    ["18:00","keynote","KEYNOTE PRESENTATION — the meeting host introduces the keynote speaker.","keynote"],
     ["18:40","tmod","Prepared Speech Session — introduce the speech objectives and the speakers.","speakers"],
-    ["18:45","tmod","Introduce the Table Topics Master and hand over the session.",""],
-    ["18:47","ttm","Table Topics Session — explain the session and introduce the evaluators (2 min × 3). Return control to the Toastmaster.","ttevals"],
+    ["18:45","tmod","Introduce the impromptu host and hand over the session.",""],
+    ["18:47","ttm","Impromptu session — explain the session and introduce the evaluators (2 min × 3). Return control to the meeting host.","ttevals"],
     ["18:55","tmod","Introduce the General Evaluator and hand over the session.",""],
-    ["18:57","ge","Evaluation Session — call for reports and evaluations. General comments on the meeting. Return control to the Toastmaster.","evals"],
+    ["18:57","ge","Evaluation Session — call for reports and evaluations. General comments on the meeting. Return control to the meeting host.","evals"],
     ["19:15","tmod","Final remarks and return control to the President.",""],
     ["19:20","president","Closing remarks and adjourn the meeting.",""],
     ["19:30","coord","Discussion with participants on meeting remarks. Call for role players for the next meeting.",""]

@@ -31,6 +31,7 @@ setInterval(function(){
       if(st) st.textContent=status(sid,r,t).text;
     });
   }
+  refreshDeskTimers(t);
   refreshRoundRobinClock(t);
   renderTimerDemo();
 },250);

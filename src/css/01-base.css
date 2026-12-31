@@ -431,7 +431,9 @@ details.fold{margin-top:14px;border:1px solid var(--line);border-radius:10px;pad
   @page{size:A4;margin:12mm}
   body{background:#fff}
   .wrap,#live,#nowStrip,.reportBar,#toast,#connModal,#stage{display:none!important}
-  #reportWrap{position:static;display:block!important;background:none;padding:0;overflow:visible}
+  /* A closed report can still contain private feedback. Never reopen it for print. */
+  #reportWrap:not(.on){display:none!important}
+  #reportWrap.on{position:static;display:block!important;background:none;padding:0;overflow:visible}
   .reportShell{box-shadow:none;border-radius:0;max-width:none}
   #report{padding:0}
   #report th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -439,3 +441,13 @@ details.fold{margin-top:14px;border:1px solid var(--line);border-radius:10px;pad
 }
 
 @media (max-width:640px){.guide table,.guide tbody,.guide tr,.guide td{display:block;width:auto!important}.guide td:first-child{border-top:1px solid var(--line);padding-bottom:0}.guide td+td{border-top:0;padding-top:2px}}
+
+/* Put the full set of reorder and edit controls below the time on phones. */
+@media screen and (max-width: 640px){
+  table.log,table.log tbody{display:block;width:100%}
+  table.log tbody tr[data-id]{grid-template-columns:auto auto minmax(0,1fr)}
+  table.log tbody tr[data-id] td.act{grid-column:1 / -1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;white-space:normal}
+  table.log tbody tr[data-id] td.act button{min-width:44px;min-height:44px}
+  table.log tbody tr[data-id] td{min-width:0;overflow-wrap:anywhere}
+  table.log .status{max-width:100%;white-space:normal}
+}

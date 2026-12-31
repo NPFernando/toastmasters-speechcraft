@@ -25,7 +25,7 @@ function roleClashes(){
     asList(a.k).forEach(function(name){ add(a.k,a.n,name); });
   });
   S.assigns.forEach(function(a){ if(a.evaluator) add("evaluation|"+a.id,"Evaluator for "+a.speaker,a.evaluator); });
-  S.ttassign.forEach(function(a){ if(a.evaluator) add("topics|"+a.id,"Table Topics evaluator for "+a.speaker,a.evaluator); });
+  S.ttassign.forEach(function(a){ if(a.evaluator) add("topics|"+a.id,"Impromptu evaluator for "+a.speaker,a.evaluator); });
   return out;
 }
 function replaceRolePlayer(key,oldName,replacement){

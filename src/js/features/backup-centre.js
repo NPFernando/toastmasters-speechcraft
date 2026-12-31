@@ -4,7 +4,7 @@ const meetingFiles=(function(){
   const limit=16*1024*1024;
   const isMap=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
   const encoder=new TextEncoder();
-  let writing=false, lastDigest;
+  let writing=false, lastDigest, exportMid;
   function check(ok,message="This file is incomplete or incompatible."){if(!ok)throw new Error(message);}
   function parse(text){
     check(typeof text==="string"&&text.length<=limit);
@@ -86,6 +86,12 @@ const meetingFiles=(function(){
         '<form><label class="f">Password<input class="t" type="password" required autocomplete="off" id="filePass"></label>'+
         (create?'<label class="f">Confirm password<input class="t" type="password" required autocomplete="off" id="fileRepeat"></label><p>Use at least 12 characters. Keep this password safe. We cannot recover it.</p>':'')+
         '<p role="alert"></p><div class="dialogActions"><button type="button" class="btn" data-dismiss>Cancel</button><button type="submit" class="btn primary">'+(create?'Save protected file':'Unlock')+'</button></div></form>',document.activeElement||document.body);
+      // Some WebKit password fields consume Escape before native dialog cancellation.
+      d.addEventListener("keydown",event=>{
+        if(event.key==="Escape"&&!event.isComposing){
+          event.preventDefault();event.stopPropagation();d.close();
+        }
+      });
       const first=d.querySelector("#filePass");first.focus();
       d.querySelector("[data-dismiss]").onclick=()=>d.close();
       let value=null;
@@ -118,11 +124,13 @@ const meetingFiles=(function(){
       requested:["Download requested","Choose the downloaded JSON file to verify its contents before relying on it."]
     };
     if(!Object.prototype.hasOwnProperty.call(messages,status))return;
+    if(status==="verified"&&exportMid)backupStamp={mid:exportMid,at:Date.now()};
     const [title,text]=messages[status];setSaved(title);
     const d=notify(title,text);
     if(status==="requested"||status==="verified"){
       const btn=document.createElement("button");btn.className="btn primary";btn.textContent="Verify a file";btn.id="verifyDownload";
-      btn.onclick=()=>{d.close();pick(true,lastDigest);};d.appendChild(btn);
+      const digest=lastDigest;
+      btn.onclick=()=>{d.close();pick(true,digest);};d.appendChild(btn);
     }
   }
   window.addEventListener("meeting-file-result",e=>{if(packagedPortal&&writing){writing=false;result(e.detail);}});
@@ -133,6 +141,7 @@ const meetingFiles=(function(){
     try{
       const state=clone(copy?copy.state:S);
       validState(state);
+      exportMid=copy?null:state.mid;
       const body={app:"speechcraft-meeting",version:3,savedAt:copy?.savedAt||new Date().toISOString(),state};
       if(move){
         check(protect&&!PRACTICE&&!pendingHistory.size&&!failedWrites.size,"Finish pending saves and leave practice before moving this workspace.");
@@ -166,21 +175,65 @@ const meetingFiles=(function(){
     }
     const url=new URL(location.href);url.hash="";url.search="";url.searchParams.set("as",id);location.assign(url.href);
   }
+  // One receipt per pending Android import. No names, file bytes or meeting content.
+  const pendingImports=new Map();
+  function receipts(change){
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open("scc-import-check",1);
+      req.onupgradeneeded=()=>req.result.createObjectStore("pending",{keyPath:"id"});
+      req.onerror=req.onblocked=()=>reject(new Error("Import check unavailable."));
+      req.onsuccess=()=>{
+        const db=req.result;
+        try{
+          const tx=db.transaction("pending","readwrite",{durability:"strict"});
+          const result=change(tx.objectStore("pending"));
+          tx.oncomplete=()=>resolve(result.result);
+          tx.onabort=()=>reject(tx.error);
+        }catch(e){reject(e);}finally{db.close();}
+      };
+    });
+  }
+  function showImportWarning(){
+    const el=document.getElementById("restoreWarning");
+    if(el)el.hidden=!pendingImports.size;
+  }
+  async function reviewReceipts(){
+    const rows=await receipts(s=>s.getAll());
+    for(const row of rows){
+      const match=clubList().some(c=>c.id===row.id&&c.importHash===row.hash);
+      if(match&&row.keys.every(k=>lsGet(k)!==null)){
+        await receipts(s=>s.delete(row.id));
+      }else pendingImports.set(row.id,row);
+    }
+    showImportWarning();
+  }
+  const importReady=packagedPortal?reviewReceipts().then(()=>true,()=>false):Promise.resolve(true);
   async function saveSeparate(item){
     const {state,history}=item;
     const fingerprint=item.fingerprint;
-    function store(){
+    const available=await importReady;
+    async function store(){
       const old=localStorage.getItem(clubIndexKey),list=parse(old??"[]");
       check(Array.isArray(list)&&list.every(c=>isMap(c)&&/^club[a-z0-9]+$/.test(c.id)),"The workspace list needs recovery first.");
       const prior=list.find(c=>c.importHash===fingerprint&&localStorage.getItem("speechcraftMeeting.v2."+c.id)!==null);
-      if(prior)return {...prior,existing:true};
-      const id="club"+uid(),suffix="."+id;
+      const retry=[...pendingImports.values()].find(r=>r.hash===fingerprint);
+      if(prior&&!retry)return {...prior,existing:true};
+      check(!retry||(!prior&&!list.some(c=>c.id===retry.id)),"A previous restore is incomplete. Keep the original file and contact support before retrying.");
+      const id=retry?retry.id:"club"+uid(),suffix="."+id;
       const entry={id,name:("Copy · "+(state.agenda.title||state.meta.week||"Meeting")+" · "+state.meta.date).slice(0,80),importHash:fingerprint};
       check(!list.some(c=>c.id===id)&&!Object.keys(localStorage).some(k=>k.endsWith(suffix)));
       const values=[["speechcraftMeeting.v2",state]];
       if(history)values.push(["speechcraftRecords",history.records],["speechcraftFeedback",history.feedback],["speechcraftProgress",history.progress]);
+      let logged=false;
+      if(packagedPortal&&available){
+        try{
+          await receipts(s=>s.put({id,hash:fingerprint,keys:values.map(([prefix])=>prefix+suffix)}));
+          logged=true;
+        }catch(e){ /* Retain the manual restore path when IndexedDB is unavailable. */ }
+      }
       const written=[];
       try{
+        check(localStorage.getItem(clubIndexKey)===old&&!Object.keys(localStorage).some(k=>k.endsWith(suffix)),"Workspaces changed. Please try again.");
         for(const [prefix,value] of values){
           const key=prefix+suffix,raw=JSON.stringify(value);
           localStorage.setItem(key,raw);written.push([key,raw]);
@@ -190,18 +243,22 @@ const meetingFiles=(function(){
         const index=JSON.stringify(list.concat(entry));
         localStorage.setItem(clubIndexKey,index);
         check(localStorage.getItem(clubIndexKey)===index,"Could not verify the workspace list.");
-        return entry;
+        pendingImports.delete(id);showImportWarning();
+        return {...entry,logged};
       }catch(e){
         for(const [key,raw] of written)if(localStorage.getItem(key)===raw)localStorage.removeItem(key);
+        if(logged&&!retry)await receipts(s=>s.delete(id)).catch(()=>{});
         throw e;
       }
     }
-    const c=navigator.locks?await navigator.locks.request("speaking-club-import",store):store();
-    const d=notify(c.existing?"Already imported":"Copy saved and verified",c.name+". Find it under My meetings. "+(c.existing?"Your existing copy was kept.":"The original workspace is unchanged."));
+    const c=navigator.locks?await navigator.locks.request("speaking-club-import",store):await store();
+    const d=packagedPortal&&!c.existing?
+      notify("Copy added to My meetings",c.name+". Keep your backup until you reopen the app and check My meetings. "+(c.logged?"The app will check for the copy on restart.":"Automatic checking is unavailable.")):
+      notify(c.existing?"Already imported":"Copy saved and verified",c.name+". Find it under My meetings. "+(c.existing?"Your existing copy was kept.":"The original workspace is unchanged."));
     const btn=document.createElement("button");btn.className="btn primary";btn.id="openImported";btn.textContent="Open separate copy";
     btn.onclick=()=>{d.close();openWorkspace(c.id);};d.appendChild(btn);
   }
-  async function review(data,only=false){
+  async function review(data,only=false,matched=false){
     try{
       const item=await decode(data);if(!item)return;
       const {state:s,history:h,verified}=item;
@@ -213,7 +270,10 @@ const meetingFiles=(function(){
         (SESSIONS.some(k=>s.rows[k.id].some(r=>rowState(r)==="running"))?"\nContains a running timer. Check its time before using the copy.":"");
       const title=verified?"Integrity verified":"Older file · no checksum";
       const message=summary+"\n\n"+(verified?"File integrity checked. Import only from a trusted source.":"This file has no integrity check. Use only if you trust its source.");
-      if(only){notify(title,message);return;}
+      if(only){
+        if(matched&&verified&&s.mid===S.mid)backupStamp={mid:s.mid,at:Date.now()};
+        notify(title,message);return;
+      }
       if(await askAction("Save separate copy",message+"\n\nA new, disconnected workspace will be saved on this device. No live meeting will change.",{title}))await saveSeparate(item);
     }catch(e){fail(e);}
   }
@@ -224,7 +284,7 @@ const meetingFiles=(function(){
     file.dataset.check="no";if(!f)return;
     try{check(f.size>0&&f.size<=limit,"Choose a JSON file up to 16 MB.");const data=parse(await f.text());
       check(!file.dataset.digest||file.dataset.digest===await hash(data),"Choose the file you just saved. This file differs.");
-      await review(data,only);}
+      await review(data,only,!!file.dataset.digest);}
     catch(e){fail(e);}
   });
   function centre(trigger){
@@ -286,7 +346,13 @@ const meetingFiles=(function(){
   document.getElementById("privacyBtn").onclick=e=>centre(e.currentTarget);
   document.getElementById("backupBtn").onclick=()=>send();
   document.getElementById("restoreBtn").onclick=()=>pick(false);
-  return {review,centre,inspect:data=>inspect(parse(JSON.stringify(data))),send};
+  async function progressState(text){
+    const data=parse(text);
+    check(["speechcraft-meeting","speaking-club-protected"].includes(data?.app));
+    const item=await decode(data);
+    return item?.state;
+  }
+  return {progressState,needsImportCheck:()=>pendingImports.size>0,review,centre,inspect:data=>inspect(parse(JSON.stringify(data))),send};
 })();
 function restoreData(data){return meetingFiles.review(data);}
 function recordLimit(){return [3,5,10,20].includes(L.recordLimit)?L.recordLimit:5;}

@@ -32,13 +32,20 @@ function focusKey(el){
 }
 function renderKeepFocus(){
   var a=document.activeElement, key=focusKey(a), s=null, e=null;
+  // Role names commit on change or Add. A delayed presence refresh must not
+  // rebuild an unfinished field from the older shared assignment.
+  if(a?.matches("#view input[data-rp],#view input[data-rpadd-in]")&&a.value!==a.defaultValue){
+    pendingRender=true;
+    refreshReadiness();
+    return;
+  }
   try{ s=a.selectionStart; e=a.selectionEnd; }catch(x){}
   renderAll();
   if(key){ var n=document.querySelector("#app "+key)||document.querySelector(key); if(n){ n.focus(); try{ if(s!=null) n.setSelectionRange(s,e); }catch(x){} } }
 }
 setInterval(function(){ if(pendingRender && Date.now()-lastTyped>3000){ pendingRender=false; renderKeepFocus(); } },1000);
 function laterRender(){ pendingRender=true; setTimeout(function(){ if(pendingRender && !editingInApp()){ pendingRender=false; renderAll(); } },300); }
-function softRender(){ refreshOpenMeetingReport(); if(editingInApp()){ pendingRender=true; renderLiveOnly(); return; } renderAll(); }
+function softRender(){ refreshOpenMeetingReport(); if(editingInApp()){ refreshReadiness(); pendingRender=true; renderLiveOnly(); return; } renderAll(); }
 document.addEventListener("focusout",function(){ if(!pendingRender) return; setTimeout(function(){ if(pendingRender && !editingInApp()){ pendingRender=false; renderAll(); } },250); });
 
 function renderAll(){
@@ -53,6 +60,7 @@ function renderAll(){
   renderMeta(); renderRoles(); renderRoster();
   renderLive(); renderNow();
   var v=document.getElementById("view");
+  var openChecks=Array.from(v.querySelectorAll(".readiness details[open]"),el=>el.id);
   var crewOpen=v.querySelector("#crewPanel[open]");
   var openActions=new Set(Array.from(v.querySelectorAll(".live-move details[open]"),
     item=>item.closest("[data-live-item]")?.dataset.liveItem));
@@ -75,6 +83,10 @@ function renderAll(){
   else if(L.role==="ttm") v.innerHTML=ttmHTML();
   else if(L.role==="ah") v.innerHTML=ahHTML();
   else v.innerHTML=gramHTML();
+  for(var check of openChecks){
+    var section=document.getElementById(check);
+    if(section)section.open=true;
+  }
   if(crewOpen&&v.querySelector("#crewPanel"))v.querySelector("#crewPanel").open=true;
   if(openActions.size)v.querySelectorAll(".live-move details").forEach(item=>{
     var id=item.closest("[data-live-item]")?.dataset.liveItem;
@@ -144,10 +156,17 @@ function renderRoles(){
     '<details class="roleTools"><summary>Role options</summary><div class="row"><button class="btn sm" id="myChecklist" aria-haspopup="dialog">My checklist</button>'+
     (isPhoneDevice()?'':'<button class="btn sm" data-open-phone>Open on phone</button>')+
     (FOCUS_ROLES[L.role]?'<button class="btn sm" data-focus="on">Focus</button>':'')+
-    '<button class="btn sm" data-change-role>Change role</button></div><small>'+sub+'</small></details>';
+    '<button class="btn sm" data-change-role>Change role</button></div>'+roleRemovalHTML()+'<small>'+sub+'</small></details>';
   if(bar.roleHTML!==html){
+    var focused=bar.contains(document.activeElement)?document.activeElement:null;
     bar.innerHTML=html;bar.roleHTML=html;
     if(open)bar.querySelector("details.roleTools").open=true;
+    if(focused){
+      var key=Array.from(focused.attributes).find(a=>a.name.startsWith("data-"));
+      var next=Array.from(bar.querySelectorAll("button,summary")).find(el=>
+        key?el.getAttribute(key.name)===key.value:el.tagName===focused.tagName&&el.textContent===focused.textContent);
+      (next||bar.querySelector("[aria-pressed=true]"))?.focus({preventScroll:true});
+    }
   }
 }
 /* the speaker's own live card: big clock and the Timer's signal colour on their device */

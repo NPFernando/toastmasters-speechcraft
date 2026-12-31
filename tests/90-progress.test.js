@@ -1,0 +1,28 @@
+const T=require("./lib");
+module.exports=async browser=>{
+  const p=await T.device(browser,{url:T.SITE});
+  await T.solo(p,"Planner",["coord"]);await T.setCoordPin(p);
+  await p.click(".clubSetup summary:visible");await p.selectOption('[data-ag="meetingType"]',"club");
+  await T.addMembers(p,["TM Pat","SC Robin"]);
+  await T.coTab(p,"after");await p.click("#progCard summary");
+  const saved=await T.stored(p),s=JSON.parse(saved);
+  s.mid="history1";s.meta.week="Session 1 of 4";s.agenda.meetingType="speechcraft";
+  s.rows.ps=[{id:"one",name:"TM Pat",ak:"keynote:history1",manual:400},{id:"two",name:"SC Robin",manual:305}];
+  const file=st=>({name:"record.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({app:"speechcraft-meeting",version:2,state:st}))});
+  const second=structuredClone(s);second.mid="history2";second.rows.ps=[];
+  second.rows.tt=[{id:"topic",name:"SC Robin",manual:70}];
+  const records=()=>p.evaluate(()=>JSON.parse(localStorage.speechcraftProgress||"{}"));
+  await p.setInputFiles("#progFile",[file(s),file(second),file(s)]);
+  await T.eventually(async()=>Object.keys(await records()).length===2,"two unique records");
+  const data=await records();
+  T.assert.deepEqual(data.history1.speeches.map(x=>x.name),["SC Robin"]);
+  T.assert.deepEqual(data.history1.roles["TM Pat"],["keynote"]);
+  T.assert.equal(data.history2.tt.length,1);
+  T.assert.match(await p.innerText("#progCard"),/TM Pat/);
+  T.assert.match(await p.innerText("#progCard"),/S1/);
+  s.rows.ps=[];await p.setInputFiles("#progFile",[file(s)]);
+  await p.waitForSelector("#progFile:not([disabled])",{state:"attached"});
+  T.assert.deepEqual(await records(),data);
+  T.assert.equal(await T.stored(p),saved);
+  T.noErrors(p);
+};

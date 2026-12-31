@@ -61,7 +61,7 @@ function crewNotes(){
   return notes;
 }
 function crewPanels(){
-  var notes=crewNotes(), h='<details class="selcard" id="crewPanel"><summary>Meeting readiness · '+(notes.length?notes.length+' checks':'Ready')+'</summary>';
+  var notes=crewNotes(), h='<details class="selcard" id="crewPanel"><summary>Cover and meeting checks · '+(notes.length?notes.length+' checks':'Ready')+'</summary>';
   h+='<ul>'+notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul>';
   if(isMainCoord()&&NET.room){
     h+='<p class="saved">Choose a connected device to cover a missing role. Cover ends when the primary returns. A deputy can manage this meeting while you are away.</p>';
@@ -91,6 +91,7 @@ function crewRefresh(){
   var sig=dutyRoles().join(",")+"|"+NET.peers.map(p=>p.person+":"+p.device).sort().join(",");
   if(sig!==NET.crewSig){
     NET.crewSig=sig;
+    if(editingInApp())refreshReadiness();
     // Never replace an active role, a form or an existing cover session.
     var cover=dutyRoles();
     if(cover.length===1&&L.role==="member"&&!L.coverView&&curView()==="role"&&!editingInApp()&&

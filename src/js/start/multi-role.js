@@ -95,7 +95,10 @@ function selectRolesForNewMeeting(){
 }
 function roleTabsHTML(){
   var rs=myRoles(), h='<div class="rtabs">';
-  rs.forEach(function(id){ var r=roleObj(id), status=liveRoleStatus(id); h+='<button class="rtab'+(id===L.role?' on':'')+'" data-rtab="'+id+'">'+r.icon+' '+esc(r.name)+(status?' <span class="role-turn-status">'+status+'</span>':'')+(rs.length>1&&id!==L.role&&!dutyActive(id)?'<span class="rx" data-rdrop="'+id+'" title="Remove this role from your devices">✕</span>':'')+'</button>'; });
+  rs.forEach(function(id){
+    var r=roleObj(id), status=liveRoleStatus(id), active=id===L.role;
+    h+='<button class="rtab'+(active?' on':'')+'" aria-pressed="'+active+'" data-rtab="'+esc(id)+'"><span aria-hidden="true">'+r.icon+'</span><span>'+esc(r.name)+'</span>'+(status?' <span class="role-turn-status">'+status+'</span>':'')+'</button>';
+  });
   h+='<button class="rtab add" data-radd title="Add another role">＋ Role</button></div>';
   var cover=dutyRoles();
   if(cover.length)h+='<div role="status" class="note">Cover active: '+cover.map(r=>esc(dutySummary(r))).join(" / ")+'. Choose the role above to open it.</div>';
@@ -110,7 +113,7 @@ function companionHTML(){
   if(rs.indexOf("ah")>=0 && L.role!=="ah"){
     var who=speakingNowName()||((S.ahRows.find(function(r){return r.id===L.ahSel;})||{}).name||"");
     var format=runningList()[0]?.sid||ahFormat(), rec=who?ahRecord(who,format):null;
-    h+='<div class="cmp"><b>🔢 Ah-Counter</b> <span class="muted">'+(who?esc(who)+(speakingNowName()?' (speaking now)':''):'— no one speaking')+'</span><div class="cmpbtns">'+
+    h+='<div class="cmp"><b>🔢 Filler counter</b> <span class="muted">'+(who?esc(who)+(speakingNowName()?' (speaking now)':''):'— no one speaking')+'</span><div class="cmpbtns">'+
        (who?S.fill.words.map(function(w){ return '<button class="cmpb" data-format="'+format+'" data-cmpah="'+esc(w)+'" data-who="'+esc(who)+'">'+esc(w)+' <b>'+((rec&&rec.c[w])||0)+'</b></button>'; }).join(""):'')+'</div></div>';
   }
   if(rs.indexOf("gram")>=0 && L.role!=="gram"){
@@ -122,3 +125,18 @@ function companionHTML(){
 }
 function renderCompanion(){ var el=document.getElementById("companion"); if(!el) return; var h=companionHTML(); el.innerHTML=h; el.classList.toggle("on",!!h); }
 
+
+function roleRemovalHTML(){
+  var roles=baseRoles();
+  if(roles.length<2)return "";
+  return roles.filter(id=>id!==L.role&&!dutyActive(id)).map(id=>
+    '<button class="btn sm" data-rdrop="'+esc(id)+'">Remove '+esc(roleObj(id).name)+'</button>'
+  ).join(" ");
+}
+async function confirmRoleRemoval(id){
+  if(!await askAction("Remove role","Remove "+roleObj(id).name+" from your roles on your devices for this meeting?"))return;
+  var roles=baseRoles();
+  if(roles.length<2||!roles.includes(id)||id===L.role||dutyActive(id))return;
+  dropRole(id);
+  document.querySelector("#roles .roleTools summary")?.focus();
+}

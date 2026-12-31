@@ -15,7 +15,7 @@ module.exports = async (browser) => {
   await card.getByRole("button", { name: "Hear demo bell" }).click();
   T.assert.ok(await attendee.evaluate(() => window.__bellRang > 0));
 
-  for (const [sid, name] of [["ps", "Prepared Speech"], ["tt", "Table Topics"], ["ev", "Evaluations"], ["rep", "Role reports"]]) {
+  for (const [sid, name] of [["ps", "Prepared Speech"], ["tt", "Impromptu"], ["ev", "Evaluations"], ["rep", "Role reports"]]) {
     await timer.click('[data-tab="' + sid + '"]');
     await timer.click("#timerDemoStart");
     await card.getByText("Timer demo · " + name, { exact: true }).waitFor();

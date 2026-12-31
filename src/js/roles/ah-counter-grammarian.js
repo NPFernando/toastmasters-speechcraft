@@ -16,7 +16,7 @@ function ahTabs(kind){
       return '<option value="'+s.id+'"'+(L[kind+"Format"]===s.id?' selected':'')+'>'+esc(s.name)+'</option>';
     }).join("")+'</select></label><h2 class="sec">'+esc(ahFormatName(counterFormat(kind)))+'</h2>';
 }
-/* ---------- Ah-Counter & Grammarian ---------- */
+/* ---------- Filler counter & Grammarian ---------- */
 function selRow(kind){ var arr=kind==="ah"?S.ahRows:S.gramRows, id=kind==="ah"?L.ahSel:L.gramSel; return arr.find(function(x){return x.id===id&&(x.format||"other")===counterFormat(kind);})||null; }
 function ahTotal(r){ return S.fill.words.reduce(function(s,w){return s+(r.c[w]||0);},0); }
 function speakerPicker(kind){

@@ -42,7 +42,7 @@ module.exports=async()=>{
     }};
     const sendAll=m=>NET.act.send({...m,host:NET.mode==="host",synced:NET.synced});
     const ctx=n.ctx=vm.createContext({
-      rulesAgreed:()=>true,
+      rulesAgreed:()=>true,hostBlockedDevices:()=>[],devId:()=>String(index),
       crypto:require("node:crypto").webcrypto,btoa,atob,TextEncoder,TextDecoder,
       setInterval,clearInterval,setTimeout,clearTimeout,Trystero:{selfId:"user"+index},PRACTICE:false,packagedPortal:true,
       wifiDesktop:()=>false,uid:()=>String(index),document:{getElementById:()=>({addEventListener:noop})},

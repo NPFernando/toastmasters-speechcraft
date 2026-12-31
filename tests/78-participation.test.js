@@ -17,7 +17,7 @@ module.exports=async browser=>{
  await p.click("#wSolo2");T.assert.equal(await p.inputValue("#qname"),"Offline draft");
  await p.click("#homeBtn");await host();await p.click("#rulesAccept");
  await p.waitForSelector("#wbox .code");
- T.assert.equal(await p.evaluate(()=>localStorage.getItem("speakingClub.rules")),"1");
+ T.assert.equal(await p.evaluate(()=>localStorage.getItem("speakingClub.rules")),"2");
  const code=(await p.innerText("#wbox .code")).trim();
  const guest=await T.device(browser,{firstMeeting:true,phone:true,url:T.URL+"#join="+code+"&guest=1"});
  await guest.waitForSelector("#rulesAccept");

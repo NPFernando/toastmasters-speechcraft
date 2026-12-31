@@ -84,6 +84,7 @@ function save(){
   if(resetting)return;
   if(S.wrap.on&&closeText&&closePayload()!==closeText)closeHash="";
   var ok=verifiedSave(KEY,JSON.stringify(S));
+  if(ok)meetingSaveStamp={mid:S.mid,at:Date.now()};
   storageStatus("Meeting",ok);
   setSaved(ok?"Saved on this device":"Auto-save unavailable in this browser");
 }

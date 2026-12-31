@@ -1,5 +1,5 @@
 /* ---------- one person selected across all your roles ----------
-   With several roles on one device (e.g. Ah-Counter + Table Topics Evaluator), choosing a person in
+   With several roles on one device (e.g. Filler counter + Impromptu evaluator), choosing a person in
    any role selects the same person in the others. When the Timer starts someone, every role follows. */
 var LINK_ROLES=["ah","gram","seval","tteval"];
 function linkRoles(){ return myRoles().filter(function(r){ return LINK_ROLES.indexOf(r)>=0; }); }

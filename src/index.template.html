@@ -76,6 +76,7 @@
           <section class="moregroup" aria-labelledby="moreApp">
             <h3 id="moreApp">App and device</h3>
             <button class="mi" hidden id="offlineBtn">Offline readiness</button>
+            <button class="mi" id="meetingHealth">Meeting health</button>
             <button class="mi" id="safetyReport">Report abuse privately</button>
             <button class="mi" id="safetyBlock">Block feedback</button>
             <button class="mi" id="safetyHost">Manage connected devices</button>
@@ -102,9 +103,14 @@
     <div class="card meta">
     <div class="f">Group<span class="fixedval" id="clubGroup">Meeting</span></div>
     <label class="f"><span id="weekLabel">Week (optional)</span><select class="t" id="mWeek">
-      <option value="">Select week…</option>
+      <option value="">Select a session or week</option>
+      <optgroup label="4 sessions"><option>Session 1 of 4</option><option>Session 2 of 4</option><option>Session 3 of 4</option><option>Session 4 of 4</option></optgroup>
+      <optgroup label="6 sessions"><option>Session 1 of 6</option><option>Session 2 of 6</option><option>Session 3 of 6</option><option>Session 4 of 6</option><option>Session 5 of 6</option><option>Session 6 of 6</option></optgroup>
+      <optgroup label="8 sessions"><option>Session 1 of 8</option><option>Session 2 of 8</option><option>Session 3 of 8</option><option>Session 4 of 8</option><option>Session 5 of 8</option><option>Session 6 of 8</option><option>Session 7 of 8</option><option>Session 8 of 8</option></optgroup>
+      <optgroup label="10 weeks">
       <option>Week 1 of 10</option><option>Week 2 of 10</option><option>Week 3 of 10</option><option>Week 4 of 10</option><option>Week 5 of 10</option>
       <option>Week 6 of 10</option><option>Week 7 of 10</option><option>Week 8 of 10</option><option>Week 9 of 10</option><option>Week 10 of 10</option>
+      </optgroup>
       <option>Graduation</option>
     </select></label>
     <label class="f">Date<input class="t" type="date" id="mDate"></label>
@@ -112,7 +118,7 @@
   </div>
 
   </details>
-  <nav class="roles" id="roles"></nav>
+  <nav class="roles" id="roles" aria-label="Meeting roles"></nav>
   <div id="floorIncoming"></div>
   <div id="agendaLine" class="agline"></div>
   <div id="live" role="region" aria-label="Live timing" tabindex="-1"></div>
@@ -137,31 +143,31 @@
 <div id="ccModal" class="modal" role="dialog" aria-modal="true" aria-label="Connection check"><div class="mbox" id="ccBox"></div></div>
 <div id="howModal" class="modal" role="dialog" aria-modal="true" aria-label="How to use"><div class="mbox guide"><div class="finhead"><h2 class="sec" style="margin:0">❓ How to use</h2><button class="btn ghost" id="howClose">Close</button></div>
     <table>
-      <tr><td>More than one role</td><td>Covering for someone? Tap <b>＋ Role</b> to add another role on the same device, then switch with one tap. If the agenda already lists you in several roles, the page offers to add them. While you're in one role, small panels keep your other jobs at hand: the Ah-Counter buttons and the Grammarian's Word of the Day +1 for whoever is speaking, and the Timer's live bar.</td></tr>
-      <tr><td>Changes on the day</td><td>Members tap <b>In person / Online / Can't make it</b> (with a note like "leaving at 8") so the Coordinator sees clashes and reassigns roles. The Toastmaster can move an item to the end (e.g. a late keynote) or skip it on the run-sheet. <b>📋 Copy report text</b> (Timer, Ah-Counter, Grammarian, General Evaluator) gives a text summary to paste anywhere, and anyone taking over a role carries on with the same data.</td></tr>
-      <tr><td>Getting started</td><td><b>① Join the meeting:</b> scan the host’s QR code with your phone camera, or type the 6-character code (or host a new meeting, try the 🎓 practice meeting, or continue offline). <b>② Who are you?</b> Tap your name, and the roles the agenda gives you are ticked; you can tick several. Next time, <b>Welcome back</b> gets you in with one tap.</td></tr>
-      <tr><td>QR codes</td><td>After starting a meeting, a QR code appears: others scan it with their phone camera to open the page with the code filled in. <b>📱 Open on phone</b> (next to your role) shows a QR code that opens <i>your</i> role on your phone in the same meeting, with all the data.</td></tr>
-      <tr><td>Connect devices</td><td>One person (usually the Coordinator or Timer) taps <b>Host meeting &amp; get code</b> and shares the code or QR. Everyone else scans it or types the code. The connection is encrypted and goes directly between devices. <b>⋯ More → 🔌 Connection check</b> shows whether a device is ready.</td></tr>
+      <tr><td>More than one role</td><td>Covering for someone? Tap <b>＋ Role</b> to add another role on the same device, then switch with one tap. If the agenda already lists you in several roles, the page offers to add them. While you're in one role, small panels keep your other jobs at hand: the Filler counter buttons and the Grammarian's Word of the Day +1 for whoever is speaking, and the Timer's live bar.</td></tr>
+      <tr><td>Changes on the day</td><td>Members tap <b>In person / Online / Can't make it</b> (with a note like "leaving at 8") so the Coordinator sees clashes and reassigns roles. The meeting host can move an item to the end (e.g. a late keynote) or skip it on the run-sheet. <b>📋 Copy report text</b> (Timer, Filler counter, Grammarian, General Evaluator) gives a text summary to paste anywhere, and anyone taking over a role carries on with the same data.</td></tr>
+      <tr><td>Getting started</td><td>Choose <b>Start a meeting</b> to host or <b>Practise with sample data</b> to explore. To join, use the host’s invitation. Choose your name and check your roles. You can select more than one.</td></tr>
+      <tr><td>QR codes</td><td>Choose <b>Scan QR</b> in the app and scan the host’s invitation. Check the details before joining. Without camera access, enter the online code or use <b>Find nearby</b> where available on the same Wi-Fi.</td></tr>
+      <tr><td>Connect devices</td><td>The host chooses <b>Host on local Wi-Fi</b> where available or <b>Start with an online code</b>. Share invitations privately. Review the meeting rules. If an approval number appears, compare it with the host before approval. Open <b>More</b> → <b>Connection check</b> to troubleshoot.</td></tr>
       <tr><td>Coordinator</td><td>Protected by a PIN (4–8 digits). Set once; a one-time <b>recovery code</b> is shown for when the PIN is forgotten. Hand the PIN to the next coordinator, or unlock and use <b>Change PIN</b>. Add members (remembered for every meeting), enter the meeting details, pick role players and edit the agenda. Names fill in on every device and the Timer's lists. <b>📄 Print agenda</b> makes the agenda sheet.</td></tr>
       <tr><td>President</td><td>Your agenda times, the opening and closing checklists, announcements, and the guest list (tick <b>Welcomed</b>). The award winners appear for your closing remarks.</td></tr>
       <tr><td>Sergeant at Arms</td><td>Before / as people arrive / after checklists, and add guests to the shared guest list as they arrive.</td></tr>
-      <tr><td>Toastmaster of the Day</td><td>Shows the agenda with <b>Now</b> and <b>Next</b>. Tap <b>Start the meeting</b>, then <b>Next ▶</b> as you go (or tap any item). It shows whether the meeting is on time or running behind, and everyone connected sees a small "Now:" line.</td></tr>
-      <tr><td>General Evaluator</td><td>Sees the Timer, Ah-Counter and Grammarian results live (<b>Call for reports</b>), which speakers have been evaluated, and writes notes on the meeting. Opens and closes voting.</td></tr>
-      <tr><td>Speaker</td><td>For prepared speakers (Table Topics speakers are picked on the day). Pick your name and add your <b>speech title</b>, objectives and time limits; you also see your assigned evaluator. The Timer, Toastmaster, evaluators and report show your title, and the Timer uses your limits. See your result, set your <b>feedback PIN</b> and open your private feedback card.</td></tr>
-      <tr><td>Speech / Table Topics Evaluator</td><td><b>⭐ Your speakers</b> come first, with a progress line. Prepared speakers are assigned by the Coordinator; Table Topics speakers are shared out as the Table Topics Master calls them (or tap <b>Assign to me</b>). Tap a speaker and write Commend · Recommend · Commend; it stays a private draft until you tap <b>Submit</b>, and only that speaker can read it.</td></tr>
+      <tr><td>Meeting host</td><td>Shows the agenda with <b>Now</b> and <b>Next</b>. Tap <b>Start the meeting</b>, then <b>Next ▶</b> as you go (or tap any item). It shows whether the meeting is on time or running behind, and everyone connected sees a small "Now:" line.</td></tr>
+      <tr><td>General Evaluator</td><td>Sees the Timer, Filler counter and Grammarian results live (<b>Call for reports</b>), which speakers have been evaluated, and writes notes on the meeting. Opens and closes voting.</td></tr>
+      <tr><td>Speaker</td><td>For prepared speakers (impromptu speakers are picked on the day). Pick your name and add your <b>speech title</b>, objectives and time limits; you also see your assigned evaluator. The Timer, meeting host, evaluators and report show your title, and the Timer uses your limits. See your result, set your <b>feedback PIN</b> and open your private feedback card.</td></tr>
+      <tr><td>Speech / impromptu evaluator</td><td><b>⭐ Your speakers</b> come first, with a progress line. Prepared speakers are assigned by the Coordinator; impromptu speakers are shared out as the impromptu host calls them (or tap <b>Assign to me</b>). Tap a speaker and write Commend · Recommend · Commend; it stays a private draft until you tap <b>Submit</b>, and only that speaker can read it.</td></tr>
       <tr><td>Private feedback</td><td>Each speaker sets a <b>feedback PIN</b> once (Participant → My feedback card). Evaluations and audience notes are encrypted for that speaker before they leave the writer's phone; other devices only hold scrambled data, and the General Evaluator and report show only who evaluated whom. Forgot the PIN? The Coordinator can reset it, but older feedback can't be recovered.</td></tr>
-      <tr><td>Voting</td><td>When the General Evaluator opens voting, a <b>🗳 Vote</b> bar appears on every device. Pick Best Prepared Speaker, Table Topics Speaker, Evaluator and Role Player (one vote per device per award). Results stay hidden until the Toastmaster taps <b>🏆 Reveal winners</b>, then they pop up on every screen.</td></tr>
+      <tr><td>Voting</td><td>When the General Evaluator opens voting, a <b>🗳 Vote</b> bar appears on every device. Pick Best Prepared Speaker, Impromptu speaker, Evaluator and Role Player (one vote per device per award). Results stay hidden until the meeting host taps <b>🏆 Reveal winners</b>, then they pop up on every screen.</td></tr>
       <tr><td>Round Robin Master</td><td>Add questions, tap <b>First question</b> / <b>Next question</b>, show it on screen, and tap each person as they answer: they're queued on the Timer's Round Robin list (20-second bell).</td></tr>
       <tr><td>Participant</td><td>Check in when you arrive, vote, send an anonymous note to a speaker, and open <b>My feedback card</b>: your times, Ah count, grammar notes, evaluation, notes and awards on one printable page. <b>📚 My feedback history</b> keeps every week.</td></tr>
       <tr><td>Timer: plan speakers</td><td>Type names and press <b>+ Add to list</b> (several at once with commas). Press <b>▶ Start next: Name</b> when they stand up. Rename, reorder ↑ ↓ or remove ✕ any time.</td></tr>
       <tr><td>Timer: timing</td><td>Type a name (optional) and press <b>Start speaker</b>. Add or fix the name in the live bar while they speak. Press <b>Stop</b> when done. The live bar flashes <b>● SHOW GREEN / ▲ AMBER / ■ RED</b> (each signal has its own shape as well as its colour) at each signal. If someone is still running when you start another, the page asks first.</td></tr>
       <tr><td>Timer: fix or add a time</td><td><b>✎ Add time manually</b> for anyone you forgot. Click a finished time to correct it (m:ss). Finished speakers can't be restarted; ✕ removes them (with Undo).</td></tr>
       <tr><td>Status meaning</td><td><b class="st-u">Under time</b>: stopped before green. <b class="st-q">Qualified</b>: green to red inclusive. <b class="st-o">Overtime</b>: past red. Round Robin: <b class="st-q">Within time</b> up to the bell.</td></tr>
-      <tr><td>Table Topics Master</td><td>Paste topics (one per line) and press <b>Add topics</b>. During the session tap <b>🎲 Random topic</b> or <b>Pick</b> on any topic, then <b>📺 Show on screen</b> to display it large. Type who takes it and press <b>▶ Call speaker</b>: the topic moves to <b>Used</b> with their name, and when connected they appear in the Timer's Table Topics list as <b>Next up</b>.</td></tr>
-      <tr><td>Ah-Counter</td><td>Add speakers (or tap <b>+ Add</b> next to whoever is speaking now). Select a speaker and tap a word each time you hear it; <b>−</b> undoes one. Edit the word list under <b>Words to count</b>.</td></tr>
+      <tr><td>Impromptu host</td><td>Paste topics (one per line) and press <b>Add topics</b>. During the session tap <b>🎲 Random topic</b> or <b>Pick</b> on any topic, then <b>📺 Show on screen</b> to display it large. Type who takes it and press <b>▶ Call speaker</b>: the topic moves to <b>Used</b> with their name, and when connected they appear in the Timer's Impromptu list as <b>Next up</b>.</td></tr>
+      <tr><td>Filler counter</td><td>Add speakers (or tap <b>+ Add</b> next to whoever is speaking now). Select a speaker and tap a word each time you hear it; <b>−</b> undoes one. Edit the word list under <b>Words to count</b>.</td></tr>
       <tr><td>Grammarian</td><td>Enter the Word of the Day. Select a speaker, tap <b>+1 Word of the Day</b> each time they use it, and note great phrases and slips.</td></tr>
       <tr><td>Report</td><td><b>Meeting report</b> builds one report. Tick which roles to include, then <b>Print / Save as PDF</b>.</td></tr>
-      <tr><td>Meeting record &amp; new meeting</td><td>Data is saved on this device. <b>⤓ Save meeting record</b> downloads a file you can <b>⤒ Import</b> anywhere. <b>New meeting</b> clears speakers, topics and counts (for connected devices too) but keeps names, time limits and word lists.</td></tr>
+      <tr><td>Backups and the next meeting</td><td>Open <b>More</b> → <b>Privacy &amp; backups</b> → <b>Save with a password</b> for sensitive records. <b>Save plain meeting backup</b> creates a readable file. Use <b>Preview and restore</b> → <b>Save separate copy</b>. Keep the file until you reopen the app and check <b>My meetings</b>. <b>Prepare next meeting</b> replaces the current meeting on connected devices too. Review role assignments first. Timings, notes and votes start fresh.</td></tr>
     </table>
 </div></div>
 <div id="aboutModal" class="modal" role="dialog" aria-modal="true" aria-label="About"><div class="mbox" id="aboutBox"></div></div>
@@ -188,9 +194,9 @@
 </div>
 
 <div id="proj" role="dialog" aria-modal="true" aria-label="Projector view"></div>
-<div id="stage" role="dialog" aria-modal="true" aria-label="Table topic">
+<div id="stage" role="dialog" aria-modal="true" aria-label="Impromptu topic">
   <img class="l" alt=""><img class="r" alt="">
-  <div class="lbl" id="stageLbl">Table Topic</div>
+  <div class="lbl" id="stageLbl">Impromptu topic</div>
   <div class="txt" id="stageTxt"></div>
   <div class="spk" id="stageSpk"></div>
   <div class="ctl"><button class="btn" id="stageRandom">🎲 Next random</button><button class="btn" id="stageClose">Close (Esc)</button></div>

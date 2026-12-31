@@ -14,7 +14,7 @@ module.exports = async (browser,hybrid=false,scenario=null,options={}) => {
   }
   async function device(i){
     const context=await browser.newContext();
-    await context.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","1");});
+    await context.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","2");});
     const page=pages[i]=await context.newPage();
     page._errors=[];
     page.on("pageerror",e=>page._errors.push(e.message));
@@ -87,7 +87,7 @@ module.exports = async (browser,hybrid=false,scenario=null,options={}) => {
     await T.pickWho(p,name,options.extraRoles?.[role]||[role]);
   }
   await T.eventually(()=>edges[2].has(1),"second link ready");
-  if(scenario)return scenario({host,timer,speaker,pages,mid,faults});
+  if(scenario)return scenario({host,timer,speaker,pages,mid,faults,isolate:()=>{partition=true;}});
   await host.click("#crewPanel summary");
   const deputy=host.locator('[data-cover="coord"]');
   await T.eventually(async()=>/Taylor/.test(await deputy.textContent()),"backup available");

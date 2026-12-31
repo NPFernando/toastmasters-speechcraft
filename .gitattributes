@@ -1,0 +1,9 @@
+# These files are served byte-for-byte and validated by the offline worker.
+/index.html text eol=lf
+/sw.js text eol=lf
+/manifest.webmanifest text eol=lf
+/icon-*.png binary
+/apple-touch-icon.png binary
+# Historical artwork is not part of the release source archives.
+/src/assets/logo_tm.datauri.txt export-ignore
+/src/assets/logo_co.datauri.txt export-ignore

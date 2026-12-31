@@ -3,8 +3,8 @@ function clubTemplate(id,name,format){
   var opening=format==="Online"?"Check audio and chat.":format==="Hybrid"?"Check room audio and welcome remote attendees.":"Welcome guests and check the room.";
   var rows=[
     ["18:00","saa",opening],["18:05","president","Open the meeting and welcome guests."],
-    ["18:10","tmod","Introduce the theme and meeting team."],["18:15","ge","Introduce the Timer, Grammarian and Ah-Counter."],
-    ["18:20","tmod","Prepared Speech Session","speakers"],["18:45","ttm","Table Topics Session","ttevals"],
+    ["18:10","tmod","Introduce the theme and meeting team."],["18:15","ge","Introduce the Timer, Grammarian and Filler counter."],
+    ["18:20","tmod","Prepared Speech Session","speakers"],["18:45","ttm","Impromptu session","ttevals"],
     ["19:00","ge","Evaluation Session and role reports","evals"],["19:20","president","Awards, announcements and close."]
   ];
   return {id:id,name:name,builtin:true,format:format,items:rows.map(function(row,i){

@@ -11,7 +11,14 @@ const T = require("./lib");
     const t0 = Date.now();
     try { await require(path.join(__dirname, f))(b); console.log("✓ " + f + "  (" + ((Date.now() - t0) / 1000).toFixed(1) + "s)"); }
     catch (e) { failed++; console.log("✗ " + f + "\n    " + String(e && e.message || e).split("\n").slice(0, 6).join("\n    ")); }
-    finally { await Promise.all(b.contexts().map(c => c.close().catch(() => {}))); relay.kill(); await T.sleep(300); }
+    finally {
+      await Promise.all(b.contexts().map(c => c.close().catch(() => {})));
+      if (relay.exitCode === null && relay.signalCode === null) {
+        const done = new Promise(resolve => relay.once("exit", resolve));
+        relay.kill();
+        await done;
+      }
+    }
   } } finally { await b.close(); }
   console.log("\n" + T.BROWSER + ": " + (files.length - failed) + " passed, " + failed + " failed");
   process.exit(failed ? 1 : 0);

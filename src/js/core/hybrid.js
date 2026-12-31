@@ -37,7 +37,7 @@ function reviewHybrid(){
   var d=room.hybridApproval=document.createElement("dialog");
   d.className="mcDialog";
   d.setAttribute("aria-labelledby","approveTitle");
-  d.innerHTML='<form><h2 id="approveTitle">Approve online sharing</h2><p>Ask the coordinator to enter their PIN on this device. Anyone with the new code can join and edit the meeting. Public signalling helps devices connect.</p>'+
+  d.innerHTML='<form><h2 id="approveTitle">Approve online sharing</h2><p>Ask the coordinator to enter their PIN on this device. Tell everyone before sharing. Code holders can see and edit earlier entries. Connection services may process internet addresses overseas.</p>'+
     '<label class="f">Coordinator PIN<input type="password" inputmode="numeric" autocomplete="off" required></label><p role="alert"></p>'+
     '<div class="dialogActions"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
   var input=d.querySelector("input"),error=d.querySelector("[role=alert]");
@@ -60,7 +60,7 @@ function reviewHybrid(){
 }
 async function startHybrid(){
   if(!canShare(NET.room)||!coordUnlocked()||!isMainCoord())return;
-  if(!await askAction("Share online","Share this meeting online? Anyone with the separate online code can join and edit the shared meeting. Public signalling helps devices connect. Keep the code private."))return;
+  if(!await askAction("Share online","Tell everyone first. Anyone with this separate code can join, copy and edit earlier meeting entries. Connection services may process internet addresses overseas. Share the code privately."))return;
   openHybrid();
 }
 function openHybrid(){
@@ -72,7 +72,7 @@ function openHybrid(){
   if(relay)cfg.relayConfig={urls:[relay],redundancy:1};
   try{
     var room=Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase());
-    var h=NET.hybrid={room,code,mid:S.mid,act:room.makeAction("m"),peers:new Set()};
+    var h=NET.hybrid={room,code,mid:S.mid,act:rtcMeetingAction(room),peers:new Set()};
     NET.room.hybridMid=S.mid;
     sendAll({t:"wifi-pulse",sharing:true});
     room.onPeerJoin=pid=>{

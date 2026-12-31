@@ -28,8 +28,8 @@ module.exports = async (b) => {
   await C.click("#remCopy");
   const txt = await C.evaluate(() => navigator.clipboard.readText());
   T.assert.match(txt, /SC Laurel Senanayake: Prepared speech[^\n]*Evaluator: SC Rashmi Maneesha/);
-  T.assert.match(txt, /SC Nimega Dilshara: Toastmaster of the Day/);
-  T.assert.match(txt, /Still needed: [^\n]*Ah-Counter/);
+  T.assert.match(txt, /SC Nimega Dilshara: Meeting host/);
+  T.assert.match(txt, /Still needed: [^\n]*Filler counter/);
   // some timing happens on the phone, then the organiser saves a copy automatically on Finish meeting
   await P.click("[data-tab=ps]"); await P.click('#view [data-act="start"]'); await T.sleep(1200); await P.click('#view [data-act="stop"]');
   await T.coTab(C, "after"); await C.click("#finStart");

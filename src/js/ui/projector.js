@@ -58,7 +58,7 @@ function projHTML(){
   } else if(S.vote.state==="shown"){
     main='<div class="pj-lbl">🏆 Award winners</div>'+VCATS.map(function(c){ var w=tally(c.k).winners; return w.length?'<div class="pj-win"><span>'+esc(c.n)+'</span><b>'+esc(w.map(function(z){return z.name;}).join(" & "))+'</b></div>':''; }).join("");
   } else if(S.cur&&S.cur.id&&topicById(S.cur.id)&&!topicById(S.cur.id).used){ var tp=topicById(S.cur.id);
-    main='<div class="pj-lbl">Table Topic</div><div class="pj-topic">'+esc(tp.text)+'</div>';
+    main='<div class="pj-lbl">Impromptu topic</div><div class="pj-topic">'+esc(tp.text)+'</div>';
   } else if(ss){ var c=ss.c, who=whoForItem(c.cur);
     main='<div class="pj-lbl">Now</div><div class="pj-name">'+esc(arole(c.cur.role).n)+'</div>'+(who?'<div class="pj-who">'+esc(who)+'</div>':'')+'<div class="pj-sub">'+esc(String(c.cur.text||"").split(" — ")[0])+'</div>'+(c.next?'<div class="pj-next">Next · '+esc(fmtHM(rt(c.next)))+' '+esc(arole(c.next.role).n)+(whoForItem(c.next)?' · '+esc(whoForItem(c.next)):'')+'</div>':'');
   } else {

@@ -1,6 +1,6 @@
 /* ---------- welcome: pick role, then host / join ---------- */
 var W={step:"role",role:null,code:""};
-var ROLE_DESC={keynote:"Educational topic, objectives, introduction, materials and presentation timing",president:"Opens and closes the meeting, welcomes guests by name",saa:"Room set-up, greets members and guests, packs up",speaker:"Your speech title, time limits, result and private feedback",ge:"Calls for reports, tracks evaluations, opens voting",rrm:"Round Robin questions; queues each person on the Timer",seval:"Commend / Recommend / Commend for prepared speakers",tteval:"Commend / Recommend / Commend for Table Topics speakers",member:"Check in, vote, send notes, see your feedback card",coord:"Sets up the agenda, role players and members (PIN)",tmod:"Runs the meeting: Now / Next, on time or behind",timer:"Times every speaker and shows the signals",ttm:"Runs Table Topics and calls the speakers",ah:"Counts filler words for each speaker",gram:"Word of the Day, great phrases and slips"};
+var ROLE_DESC={keynote:"Educational topic, objectives, introduction, materials and presentation timing",president:"Opens and closes the meeting, welcomes guests by name",saa:"Room set-up, greets members and guests, packs up",speaker:"Your speech title, time limits, result and private feedback",ge:"Calls for reports, tracks evaluations, opens voting",rrm:"Round Robin questions; queues each person on the Timer",seval:"Commend / Recommend / Commend for prepared speakers",tteval:"Commend / Recommend / Commend for impromptu speakers",member:"Check in, vote, send notes, see your feedback card",coord:"Sets up the agenda, role players and members (PIN)",tmod:"Runs the meeting: Now / Next, on time or behind",timer:"Times every speaker and shows the signals",ttm:"Runs impromptu speaking and calls the speakers",ah:"Counts filler words for each speaker",gram:"Word of the Day, great phrases and slips"};
 var SITE_URL="https://npfernando.github.io/toastmasters-speechcraft/";
 function baseUrl(){ return (!packagedPortal && !wifiDesktop() && /^https?:/.test(location.protocol) ? location.origin+location.pathname : SITE_URL)+(NS===".practice"?"?as=practice":""); }
 function inviteLink(code){ return baseUrl()+"#join="+fmtCode(code); }
@@ -81,7 +81,7 @@ function wNamesHTML(){
   var h='<div class="wlbl">Your name</div>';
   if(ms.length){ var nb=function(n){ return '<button class="chip'+(nkey(n)===nkey(nm)?' active':'')+'" data-wname="'+esc(n)+'">'+esc(n)+kindBadge(n)+'</button>'; };
     var scs=ms.filter(function(n){return memberKind(n)==="sc";}), others=ms.filter(function(n){return memberKind(n)!=="sc";});
-    h+='<div class="chips wnames">'+scs.map(nb).join("")+'</div>'+(others.length?'<div class="wlbl" style="margin-top:2px">⭐ Toastmasters · 👋 Guests</div><div class="chips wnames">'+others.map(nb).join("")+'</div>':''); }
+    h+='<div class="chips wnames">'+scs.map(nb).join("")+'</div>'+(others.length?'<div class="wlbl" style="margin-top:2px">⭐ Club members · 👋 Guests</div><div class="chips wnames">'+others.map(nb).join("")+'</div>':''); }
   h+='<input class="t" id="wName" list="roster" autocomplete="off" placeholder="'+(ms.length?'Not on the list? Type your name':'Type your name')+'" value="'+esc(ms.some(function(n){return nkey(n)===nkey(nm);})?"":nm)+'">';
   h+='<label id="crewHint" hidden><input type="checkbox" id="crewLink"> This is my second device. Link my existing roles. Leave unchecked for another person with this name.</label>';
   return h;
@@ -113,12 +113,12 @@ function renderWelcome(){
     if(!W.fresh) h+=welcomeBackHTML();
     if(NET.mode){
       h+=connStatusHTML();
-      h+='<div class="wfoot sticky"><button class="linkbtn" id="wLeave">'+(NET.mode==="host"?"Cancel this meeting":"Use a different code")+'</button><button class="btn primary big1" id="wNextWho"'+(NET.mode==="host"||NET.status==="on"&&NET.synced?'':' disabled')+'>Next →</button></div>';
+      h+='<div class="wfoot sticky"><button class="linkbtn" id="wLeave">'+(NET.mode==="host"?"Cancel this meeting":"Use a different code")+'</button><button class="btn primary big1" id="wNextWho"'+(NET.mode==="host"||NET.status==="on"&&NET.synced?'':' disabled')+'>Choose name and roles</button></div>';
     } else {
       var setup=!L.setup&&!S.pin.hash&&!S.agenda.u&&!S.meta.week;
       h+='<div id="joinPanel" class="entryGrid">'+joinPanel()+'<div class="entryList">'+
         offlineEntryHTML()+
-        entryRow("showHost","plus",setup?"Start a meeting":"Host this meeting",setup?"Club meeting, Speechcraft or workshop":esc(GROUP+" · "+S.meta.date))+
+        entryRow("showHost","plus",setup?"Start a meeting":"Host this meeting",setup?"Club meeting, course or workshop":esc(GROUP+" · "+S.meta.date))+
         (!setup&&!PRACTICE?entryRow("prepareNext","calendar","Prepare next meeting","Review the draft and backup options"):"")+
         clubChooser()+
         entryRow("wSolo","calendar","Work offline","Use this meeting on one device")+
@@ -129,6 +129,8 @@ function renderWelcome(){
     var today=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName())));
     if(W.add) h+='<div class="wcard" style="margin-bottom:8px"><b>＋ Add a role</b><div class="saved">Pick the extra role you’re doing today. Your other roles stay open.</div></div>';
     else h+=wNamesHTML();
+    if(!W.add&&!W.inviteRole)
+      h+='<button class="btn" id="guestRole"'+(today.length||W.sel?.length?' hidden':'')+'>No assigned role? Select '+esc(roleObj("member").name)+'</button>';
     h+='<div class="saved" id="wToday" style="margin:10px 0 2px">'+wTodayText(today)+'</div><button type="button" class="linkbtn" id="rolePreview" aria-haspopup="dialog">New to a role? Find your first step</button><input id="roleSearch" type="search" class="t" aria-label="Find a role" placeholder="Find a role by name"><div id="wGrid">'+roleGridHTML(today)+'</div><p hidden id="roleEmpty" role="status">No matching roles. Try another name.</p>';
     h+='<div class="wfoot sticky">'+(W.add?'<button class="linkbtn" id="wCancel">Cancel</button>':'<button class="linkbtn" id="wToJoin2">‹ Meeting</button>')+'<button class="btn primary big1" id="wNext"'+((W.sel||[]).length?'':' disabled')+'>'+wStartLabel()+'</button></div>';
   }
@@ -156,6 +158,8 @@ function filterRoles(){
   if(empty) empty.hidden=count>0;
 }
 function wRefreshWho(){ if(W.pressing!=null){W.deferredRoles=true;return;} crewHint(); var t=uniq(agendaRolesFor(wName().trim()).concat(selectedRoles(wName()))), g=document.getElementById("wGrid"); if(g){
+  var guest=document.getElementById("guestRole");
+  if(guest)guest.hidden=!!(t.length||W.sel?.length);
   var focused=document.activeElement?.dataset.wrole;
   g.innerHTML=roleGridHTML(t); filterRoles();
   if(focused) g.querySelector('[data-wrole="'+focused+'"]')?.focus({preventScroll:true});
@@ -184,7 +188,7 @@ wbox.addEventListener("click",function(e){
   tick(S.agenda);commitQuiet();refreshClub();
 },true);
 wbox.addEventListener("change",function(e){
-  if(e.target.name==="startFormat")updateHostHint();
+  if(e.target.name==="startFormat"||e.target.name==="startType")updateHostHint();
 });
 // Keep the original click target until a pointer gesture has completed.
 wbox.addEventListener("pointerdown",function(e){
@@ -214,6 +218,13 @@ wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filte
 wbox.addEventListener("click",function(e){
   var t=e.target, b;
   if(t.closest("#wPractice")){ location.href=practiceUrl(true); return; }
+  if(t.closest("#guestRole")){
+    var search=document.getElementById("roleSearch");
+    search.value="";filterRoles();
+    var member=document.querySelector("[data-wrole=member]");
+    if(member.getAttribute("aria-pressed")!=="true")member.click();
+    document.getElementById("wNext").focus();return;
+  }
   if((b=t.closest("[data-wrole]"))){ var r=b.dataset.wrole; W.sel=W.sel||[]; var i=W.sel.indexOf(r); if(i>=0) W.sel.splice(i,1); else W.sel.push(r); wRefreshWho(); return; }
   if((b=t.closest("[data-wname]"))){ W.name=b.dataset.wname; var ni=document.getElementById("wName"); if(ni) ni.value=""; var td=uniq(agendaRolesFor(W.name).concat(selectedRoles(W.name))); if(!W.add) W.sel=td.slice(); wRefreshWho(); return; }
   if(t.closest("#wSelToday")){ W.sel=uniq((W.sel||[]).concat(agendaRolesFor(wName().trim()),selectedRoles(wName()))); wRefreshWho(); return; }

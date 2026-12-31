@@ -1,4 +1,4 @@
-/* Host moderation is device-local. Never merge the list into the meeting,
+/* Local Wi-Fi standbys cache removal IDs until promotion. Never merge the list into the meeting,
    match on a display name, or remove existing records or private drafts. */
 function hostBlockedDevices(){
   return NET.mode==="host"&&L.hostSafety?.mid===S.mid&&Array.isArray(L.hostSafety.blocked)
@@ -40,7 +40,7 @@ function openHostSafety(trigger){
   const mayManage=()=>!!room&&NET.room===room&&NET.mode==="host"&&NET.synced&&S.mid===mid;
   const label=id=>"Device "+id.slice(-6).toUpperCase();
   const mine=devId();
-  const d=welcomeDialog("Meeting devices",'<p>This device · '+esc(label(mine))+'</p><div data-host-list></div><p role="status"></p>',trigger);
+  const d=welcomeDialog("Meeting devices",'<p>This device · '+esc(label(mine))+'</p><p>Local Wi-Fi replacements can inherit removed device IDs. Check this list after handover. Removal cannot erase existing copies or prevent a different device joining.</p><div data-host-list></div><p role="status"></p>',trigger);
   const list=d.querySelector("[data-host-list]"),status=d.querySelector("[role=status]");
   function render(){
     if(!mayManage()){
@@ -74,6 +74,7 @@ function openHostSafety(trigger){
         if(remove)for(const [pid,p] of Object.entries(NET.info)){
           if(p.device===id)sendHostRemoval(pid,id);
         }
+        if(room.wifi)sendAll({t:"wifi-pulse",sharing:!!NET.hybrid});
         render();
         status.textContent=label(id)+(remove?" blocked on this host.":" can now rejoin.");
         status.tabIndex=-1;status.focus();

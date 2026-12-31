@@ -1,4 +1,4 @@
-/* ---------- Table Topics Master view ---------- */
+/* ---------- Impromptu host view ---------- */
 function topicById(id){ return S.topics.find(function(x){return x.id===id;}); }
 function remaining(){ return S.topics.filter(function(x){return !x.used;}); }
 function ttmHTML(){
@@ -8,7 +8,7 @@ function ttmHTML(){
     h+='<div class="curtopic"><div class="lbl">Current topic'+(cur.used?' · <span class="called">✓ Called: '+esc(cur.speaker||"")+'</span>':'')+'</div><div class="txt">'+esc(cur.text)+'</div>'+
        '<div class="row"><input class="t" id="callName" list="roster" autocomplete="off" placeholder="Who takes this topic?" value="'+esc(cur.used?"":(cur.speaker||""))+'">'+
        '<button class="btn go" id="callBtn">▶ Call speaker</button><button class="btn" id="showBtn">📺 Show on screen</button><button class="btn" id="randBtn">🎲 Random topic</button></div>'+
-       '<div class="note">Calling a speaker marks this topic as used'+(NET.mode?' and adds them to the Timer\'s Table Topics list.':' and adds them to the Table Topics list on the Timer page (on this device, or on the Timer\'s device when connected).')+'</div></div>';
+       '<div class="note">Calling a speaker marks this topic as used'+(NET.mode?' and adds them to the Timer\'s Impromptu list.':' and adds them to the Impromptu list on the Timer page (on this device, or on the Timer\'s device when connected).')+'</div></div>';
   } else {
     h+='<div class="curtopic empty"><div style="margin-bottom:10px">'+(rem.length?'Pick the next topic: tap <b>🎲 Random topic</b> or <b>Pick</b> on a topic below.':'Add your topics below to get started.')+'</div>'+
        (rem.length?'<button class="btn go big1" id="randBtn">🎲 Random topic</button>':'')+'</div>';
@@ -47,7 +47,7 @@ function callSpeaker(){
   if(!nm){ alert("Type who is taking this topic first."); document.getElementById("callName").focus(); return; }
   clearDeviceDraft("callName");
   cur.speaker=nm; cur.used=true; cur.usedAt=now(); tick(cur); remember(nm); autoAssignTT(ttTurnKey(cur)); if(linkRoles().length) selectPerson(nm,"ttm");
-  /* queue them on the Timer's Table Topics list */
+  /* queue them on the Timer's Impromptu list */
   var r=cur.rowId && findRow("tt",cur.rowId);
   if(r){ if(rowState(r)==="idle"){ r.name=nm; tick(r); } }
   else { r=newRow("tt",nm); r.id="live|"+encodeURIComponent(JSON.stringify([S.mid,"topic",cur.id])); r.u=Math.max(r.u,(S.dead[r.id]||0)+1); r.topicId=cur.id; S.rows.tt.push(r); cur.rowId=r.id; }
@@ -56,7 +56,7 @@ function callSpeaker(){
 }
 function renderStage(){
   if(L.role==="rrm"){ var q=rrById(S.rrcur.id); document.getElementById("stageLbl").textContent="Round Robin"; document.getElementById("stageTxt").textContent=q?q.text:"No question selected"; document.getElementById("stageSpk").textContent=S.rrcur.last?"🎙 "+S.rrcur.last:""; return; }
-  document.getElementById("stageLbl").textContent="Table Topic";
+  document.getElementById("stageLbl").textContent="Impromptu topic";
   var cur=topicById(S.cur.id);
   document.getElementById("stageTxt").textContent=cur?cur.text:"No topic selected";
   document.getElementById("stageSpk").textContent=cur&&cur.used&&cur.speaker?"🎙 "+cur.speaker:"";

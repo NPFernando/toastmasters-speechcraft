@@ -104,6 +104,17 @@ function wifiStart(host,ip,key,label){
     if(signature===lastRecord)return;
     lastRecord=signature;L.conn=state;saveL();
   }
+  // Keep the elected host's last direct policy in this room only.
+  // Never trust relayed snapshots, names or role assignments for removals.
+  let standbyPolicy=null;
+  function rememberPolicy(p){
+    const ids=p.removed;
+    if(host||!p.m.host||p.node!==room.ip||!NET.synced||p.policyMid!==S.mid||
+       L.safetyOrigin?.mid!==S.mid||L.safetyOrigin.host!==p.m.device||
+       !Array.isArray(ids)||ids.length>512||
+       ids.some(x=>typeof x!=="string"||!x||x.length>80||x===devId()))return;
+    standbyPolicy={mid:S.mid,blocked:[...new Set(ids)]};
+  }
   function elect(mayPromote=false){
     var addr=NET.synced?links.address():"";
     var result=election.poll(addr,Date.now(),mayPromote);
@@ -112,6 +123,9 @@ function wifiStart(host,ip,key,label){
     room.ip=result.ip;
     if(result.checking)host=false;
     else if(addr)host=addr===result.ip;
+    if(host&&!was&&standbyPolicy?.mid===S.mid){
+      L.hostSafety=standbyPolicy;saveL();standbyPolicy=null;
+    }
     NET.mode=host?"host":"join";
     if(was!==host||old!==room.ip){
       room.hybridApproval?.close();
@@ -129,7 +143,9 @@ function wifiStart(host,ip,key,label){
   }
   function send(m,opts){
     if(!room.connected||!secret)return;
-    var packet=JSON.stringify({node:NET.synced?links.address():"",term:election.current().term,from:id,session:instance,seq:++sent,to:opts?.target||"",m:m});
+    const policy=host&&m.host&&(m.t==="wifi-pulse"||m.state)?
+      {policyMid:S.mid,removed:hostBlockedDevices()}:null;
+    var packet=JSON.stringify({...policy,node:NET.synced?links.address():"",term:election.current().term,from:id,session:instance,seq:++sent,to:opts?.target||"",m:m});
     outgoing=outgoing.then(async function(){
       var iv=crypto.getRandomValues(new Uint8Array(12));
       var data=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv,additionalData:context},await secret,new TextEncoder().encode(packet)));
@@ -207,6 +223,7 @@ function wifiStart(host,ip,key,label){
       }
       if(p.to&&p.to!==id)return;
       if(p.m.t==="wifi-pulse"){
+        rememberPolicy(p);
         if(!host&&p.m.host&&p.node===room.ip)room.hybridMid=p.m.sharing?S.mid:null;
         if(NET.info[p.from])NET.info[p.from].last=nowMs;
         else if(host&&heard.size<5)sendHello(p.from);
@@ -216,6 +233,7 @@ function wifiStart(host,ip,key,label){
       if(p.m.state&&p.m.state.mid!==S.mid&&!p.m.host&&
          p.m.state.previousMid!==S.mid&&p.m.state.mid!==S.previousMid)return;
       onMsg(p.from,p.m);
+      if(p.m.state)rememberPolicy(p);
       record();
   }
   function linkChanged(){

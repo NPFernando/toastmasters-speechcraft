@@ -1,18 +1,19 @@
 /* Versioned consent belongs to this installation, never to shared meeting records. */
-var rulesVersion="1", rulesSession=false;
+var rulesVersion="2", rulesSession=false;
 function rulesAgreed(){
   try{return rulesSession||localStorage.getItem("speakingClub.rules")===rulesVersion;}catch{return rulesSession;}
 }
 function rulesText(){return (
-    '<p>Meeting information is copied to other devices. Share only material you have permission to share. Ask before including personal information.</p>'+
-    '<p>Give constructive feedback. No bullying, threats, hate, harassment, sexual exploitation, impersonation, spam or illegal material. Never share someone else’s private feedback without permission.</p>'+
-    '<p>Use More to block feedback or report a participant or content privately. Hosts can remove devices. Support can review reports. Copies already shared may remain on other devices.</p>'+
+    '<p><b>Before you share</b> · Anyone with the code can join and edit. Votes are not secret. Names, timings, votes, reports and notes can copy to other devices as you type or reconnect. Use an alias and ask before adding someone else’s details.</p>'+
+    '<p>Online connections can expose internet addresses and connection details to other participants or services overseas. Keep the code private. Choose Stay offline for solo use. <a href="https://npfernando.github.io/toastmasters-speechcraft/privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>'+
+    '<p>Give constructive feedback. No bullying, threats, hate, harassment, sexual exploitation, impersonation, spam or illegal material. Keep private feedback confidential.</p>'+
+    '<p>Use More to block feedback or report abuse privately. Hosts can remove devices. Local replacements can inherit removed device IDs. Shared copies may remain elsewhere.</p>'+
     "");
 }
 function participationRules(resume,trigger){
   if(document.getElementById("rulesAccept"))return;
   const d=welcomeDialog("Shared meeting rules",rulesText()+
-    '<p>By choosing “I agree”, you accept these rules for shared meetings on this device.</p>'+
+    '<p>“I agree” accepts the meeting rules on this device.</p>'+
     '<div class="dialogActions"><button class="btn primary" id="rulesAccept">I agree</button><button class="btn" id="rulesDecline">Stay offline</button></div>',
     trigger||document.activeElement||document.body);
   let agreed=false;
@@ -42,4 +43,43 @@ safetyMenu("safetyBlock",openSafetyBlock);
 safetyMenu("safetyHost",openHostSafety);
 safetyMenu("safetyRules",trigger=>{
   welcomeDialog("Shared meeting rules",rulesText(),trigger);
+});
+
+// Session evidence only. Never export local status or add it to shared records.
+var meetingSaveStamp,backupStamp;
+function healthNetwork(){
+  if(!NET.room)return "Working on this device";
+  if(NET.room.wifi){
+    if(!NET.room.connected||NET.room.isolated)return "Local Wi-Fi reconnecting";
+    return NET.hybrid?"Local Wi-Fi and online":"Local Wi-Fi";
+  }
+  return relayStatus().open?"Online connection available":"Waiting for online connection";
+}
+safetyMenu("meetingHealth",trigger=>{
+  const d=welcomeDialog("Meeting health",'<div id="healthSummary" role="status"></div><p>Times are for this session. A verified file can predate later edits. Keep the original backup.</p>',trigger);
+  const box=d.querySelector("#healthSummary");
+  function drawMeetingHealth(){
+    const time=x=>x?.mid===S.mid?new Date(x.at).toLocaleTimeString():"";
+    const pending=failedWrites.size||pendingHistory.size||recoveryFailures.size;
+    const rows=[
+      pending?"Save needs attention. Keep this app open and export a backup.":time(meetingSaveStamp)?"Last local save checked at "+time(meetingSaveStamp):"No local save checked this session",
+      time(backupStamp)?"Backup verified at "+time(backupStamp):"No backup verified this session",
+      healthNetwork()
+    ];
+    if(NET.room){
+      const checks=checkDevices(!S.wrap.on);
+      const waiting=checks.filter(x=>x.note);
+      rows.push(NET.peers.filter(p=>!p.me).length+" other devices connected");
+      if(!NET.synced||NET.awaitingSnapshot||!checks.length)rows.push("Waiting for meeting data");
+      else {
+        rows.push((checks.length-waiting.length)+" of "+checks.length+" copies confirmed");
+        for(const note of new Set(waiting.map(x=>x.note)))rows.push(note+" · "+waiting.filter(x=>x.note===note).length);
+      }
+    }
+    const html=rows.map(x=>"<p>"+esc(x)+"</p>").join("");
+    if(box.innerHTML!==html)box.innerHTML=html;
+  }
+  drawMeetingHealth();
+  const timer=setInterval(drawMeetingHealth,1500);
+  d.addEventListener("close",()=>clearInterval(timer),{once:true});
 });

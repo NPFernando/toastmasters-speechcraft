@@ -6,7 +6,7 @@ function clubLogo(){
   return typeof data==="string" && data.length<32000 && /^data:image\/png;base64,[a-zA-Z0-9+/]+=*$/.test(data) ? data : "";
 }
 // Absence of a type is valid in existing records. Never write defaults on load.
-var meetingTypes={club:"Toastmasters club meeting",speechcraft:"Speechcraft session",workshop:"Workshop"};
+var meetingTypes={club:"Speaking club meeting",speechcraft:"Speaking course session",workshop:"Workshop"};
 function meetingKind(){
   var key=S.agenda.meetingType;
   if(key==="general")return "";
@@ -25,10 +25,10 @@ function typePicker(attr){
 }
 function refreshClub(){
   var kind=meetingKind(), week=document.getElementById("mWeek");
-  document.getElementById("weekLabel").textContent=kind==="speechcraft"?"Speechcraft week":"Week (optional)";
+  document.getElementById("weekLabel").textContent=kind==="speechcraft"?"Course session":"Session or week (optional)";
   week.parentElement.hidden=!!kind && kind!=="speechcraft";
-  KINDS.sc.n=kind==="speechcraft"?"Speechcrafter":"Participant";
-  KINDS.sc.p=kind==="speechcraft"?"Speechcrafters":"Participants";
+  KINDS.sc.n=kind==="speechcraft"?"Learner":"Participant";
+  KINDS.sc.p=kind==="speechcraft"?"Learners":"Participants";
 
   GROUP=String(S.agenda.clubName||"").trim()||meetingLabel();
   var logo=clubLogo(), box=document.querySelector(".logo.co");
@@ -103,7 +103,8 @@ function clubList(){
 function clubChooser(){
   if(NS===".practice") return "";
   var list=[{id:"",name:"Original workspace"}].concat(clubList());
-  return '<details class="clubSetup entryGroup"><summary>'+welcomeIcon("book")+'<span>My meetings<small>Switch groups or find saved records</small></span>'+welcomeIcon("right")+'</summary><p class="saved">Each group keeps its own meetings on this device. Switch groups before joining. Use Coordinator → After for saved copies.</p>'+
+  return (packagedPortal?'<p role="status" id="restoreWarning" '+(meetingFiles.needsImportCheck()?'':'hidden')+'>A restored copy could not be found or is incomplete. Keep your backup. Check My meetings before restoring the file again.</p>':'')+
+    '<details class="clubSetup entryGroup"><summary>'+welcomeIcon("book")+'<span>My meetings<small>Switch groups or find saved records</small></span>'+welcomeIcon("right")+'</summary><p class="saved">Each group keeps its own meetings on this device. Switch groups before joining. Use Coordinator → After for saved copies.</p>'+
     list.map(function(c){
       return '<button class="btn" data-club-open="'+c.id+'" '+(NS.slice(1)===c.id?"disabled":"")+'>'+esc(c.name)+(NS.slice(1)===c.id?" · current":"")+'</button>';
     }).join(" ")+' <button class="linkbtn" id="clubAdd">+ New group workspace</button></details>';
@@ -135,4 +136,49 @@ if(packagedPortal){
       prompt("portal:save:"+name,text);
     }).catch(function(){alert("Could not prepare the download.");});
   };
+}
+
+// Android WebView can acknowledge a localStorage write before restart durability.
+// Keep one scoped session choice, never a second meeting or participant history.
+function sessionStore(change){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open("scc-session-choice",1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("choices");
+    request.onerror=request.onblocked=()=>reject(Error("Session check unavailable"));
+    request.onsuccess=()=>{
+      const db=request.result;
+      try{
+        const tx=db.transaction("choices","readwrite",{durability:"strict"});
+        const result=change(tx.objectStore("choices"));
+        tx.oncomplete=()=>resolve(result.result);
+        tx.onabort=()=>reject(tx.error);
+      }catch(e){reject(e);}finally{db.close();}
+    };
+  });
+}
+function saveSessionChoice(previous){
+  if(!packagedPortal||PRACTICE||resetting)return;
+  const record={mid:S.mid,week:S.meta.week,u:S.meta.u,previous};
+  sessionStore(store=>{
+    const read=store.get(KEY);
+    read.onsuccess=()=>{
+      const prior=read.result;
+      if(prior?.mid===record.mid&&prior.u===previous)record.previous=prior.previous;
+      if(prior?.mid!==record.mid||prior.u<record.u)store.put(record,KEY);
+    };
+    return read;
+  }).catch(()=>showToastMsg("Extra session check unavailable. Keep a backup before closing."));
+}
+async function recoverSessionChoice(){
+  if(!packagedPortal||PRACTICE)return;
+  const mid=S.mid,stamp=S.meta.u||0;
+  try{
+    const item=await sessionStore(store=>store.get(KEY));
+    if(!item||resetting||mid!==S.mid||stamp!==(S.meta.u||0)||item.mid!==mid||
+       item.previous>stamp||!Number.isSafeInteger(item.u)||item.u<=stamp||
+       !Array.from(document.getElementById("mWeek").options).some(o=>o.value===item.week))return;
+    S.meta.week=item.week;S.meta.u=item.u;
+    save();NET.push();renderAll();
+    showToastMsg("Recovered the last session selection on this device.");
+  }catch{ /* Normal meeting storage remains authoritative when unavailable. */ }
 }

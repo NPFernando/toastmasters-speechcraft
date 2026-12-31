@@ -2,8 +2,8 @@
    device and meeting, never to the shared meeting record. */
 function preparationAdvice(kind,format){
   const session={
-    club:"Check the Toastmaster, speakers and evaluators. Agree on timing and voting before opening the meeting.",
-    speechcraft:"Confirm the session number, learning objective and each Speechcrafter’s mentor or evaluator.",
+    club:"Check the meeting host, speakers and evaluators. Agree on timing and voting before opening the meeting.",
+    speechcraft:"Confirm the session number, learning objective and each learner’s mentor or evaluator.",
     workshop:"Confirm who leads each activity, how long it takes and what participants need."
   }[kind]||"Agree on the agenda, time limits and who will lead each item.";
   const connection=format==="Hybrid"?"Test one remote connection and the room audio. Use the same meeting for both groups. Share the online invitation only with expected guests.":

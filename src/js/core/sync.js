@@ -8,6 +8,35 @@ var NET={room:null,act:null,mode:null,code:"",status:"off",msg:"",info:{},peers:
   hello:function(){ if(!NET.room) return; sendAll({t:"who",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION}); refreshPeers(); }
 };
 function flags(m){ m.host=NET.mode==="host"; m.synced=NET.synced||NET.mode==="host"; m.device=devId(); if(PRACTICE) m.pr=1; return m; }
+// WebRTC can close after send() starts. Do not replay transient controls or a
+// captured snapshot. Retry the latest shared state once, in the same room only.
+function rtcMeetingAction(room){
+  const action=room.makeAction("m");
+  let retry=null;
+  const resends=new WeakSet();
+  const active=()=>NET.room===room||NET.hybrid?.room===room;
+  return {
+    set onMessage(fn){action.onMessage=fn;},
+    send(message,options){
+      const mid=S.mid;
+      return action.send(message,options).catch(error=>{
+        if(!active()||S.mid!==mid)return;
+        if(!/RTCDataChannel|data channel|connection closed|peer disconnected/i.test(String(error))){
+          setStatus("err","Send failed. Check meeting copies before closing.");return;
+        }
+        // New peers get a snapshot during hello. Do not turn a direct reply into a broadcast.
+        if(message.t!=="state"||options?.target||resends.has(message)||retry!==null||!NET.synced)return;
+        retry=setTimeout(()=>{
+          retry=null;
+          if(!active()||S.mid!==mid||!NET.synced)return;
+          const current={t:"state",state:S};
+          resends.add(current);
+          sendAll(current);
+        },750);
+      });
+    }
+  };
+}
 function sendAll(m){ try{ meetingSend(m); }catch(e){} }
 function sendTo(pid,m){ try{ meetingSend(m,pid); }catch(e){} }
 var timerClockProbe=null;
@@ -23,7 +52,11 @@ function probeTimerClock(){
 function makeCode(){ var A="ABCDEFGHJKMNPQRSTUVWXYZ23456789", s="", r=new Uint8Array(6); (window.crypto||window.msCrypto).getRandomValues(r); for(var i=0;i<6;i++) s+=A[r[i]%A.length]; return s; }
 function fmtCode(c){ return c.slice(0,3)+"-"+c.slice(3); }
 function cleanCode(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
-function setStatus(st,msg){ NET.status=st; NET.msg=msg||""; refreshDashboardOnline(); renderConnBtn(); renderRoles(); if(document.getElementById("connModal").classList.contains("on")) renderConnBox(); refreshWelcome(); }
+function setStatus(st,msg){
+  var changed=st!==NET.status;
+  NET.status=st;
+  if(changed)refreshReadiness();
+  NET.msg=msg||""; refreshDashboardOnline(); renderConnBtn(); renderRoles(); if(document.getElementById("connModal").classList.contains("on")) renderConnBox(); refreshWelcome(); }
 /* the same person on several devices (e.g. laptop + phone) counts once */
 function onlinePeople(){
   var out=[], by={};
@@ -75,7 +108,7 @@ function startMeeting(code,asHost){
   try{ NET.room=Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase()); }
   catch(e){ setStatus("err","Couldn't start the connection: "+(e&&e.message||e)); return; }
   var room=NET.room;
-  NET.act=room.makeAction("m");
+  NET.act=rtcMeetingAction(room);
   NET.act.onMessage=function(data,ctx){ if(NET.room===room) onMsg(ctx&&ctx.peerId,data); };
   room.onPeerJoin=function(pid){
     if(NET.room!==room) return;
@@ -241,7 +274,7 @@ function sayBye(){ if(NET.room) sendAll({t:"bye"}); }
 function describeMeeting(st){
   var parts=[], sp=0; SESSIONS.forEach(function(s){ sp+=st.rows[s.id].length; });
   if(sp) parts.push(sp+" timer speaker"+(sp>1?"s":"")); if(st.topics.length) parts.push(st.topics.length+" topic"+(st.topics.length>1?"s":""));
-  if(st.ahRows.length) parts.push(st.ahRows.length+" Ah-Counter speaker"+(st.ahRows.length>1?"s":"")); if(st.gramRows.length||st.gram.wotd) parts.push("Grammarian notes");
+  if(st.ahRows.length) parts.push(st.ahRows.length+" Filler counter speaker"+(st.ahRows.length>1?"s":"")); if(st.gramRows.length||st.gram.wotd) parts.push("Grammarian notes");
   return "Data from "+(st.meta.week||"another meeting")+" ("+parts.join(", ")+")";
 }
 function roleName(id){ var r=ROLES.find(function(x){return x.id===id;}); return r?r.icon+" "+r.name:"Device"; }
@@ -289,7 +322,7 @@ function renderConnBox(){
     return;
   }
   if(!NET.mode){
-    h+='<h3>Connect devices</h3><p class="muted" style="margin-top:0">Link the Timer, Table Topics Master, Ah-Counter and Grammarian so everyone sees the same speakers, topics and results live.</p>'+
+    h+='<h3>Connect devices</h3><p class="muted" style="margin-top:0">Link the Timer, Impromptu host, Filler counter and Grammarian so everyone sees the same speakers, topics and results live.</p>'+
        '<div class="card" style="margin-bottom:10px"><b>Host this meeting</b><div class="saved" style="margin:4px 0 8px">Usually the Coordinator or Timer. You get a code and QR for the others.</div><button class="btn primary" id="hostBtn">Host meeting &amp; get code</button></div>'+
        '<div class="card"><b>Join a meeting</b><p>Use a code, scan a QR or find a nearby meeting.</p><button class="btn" id="joinBtn">Join a meeting</button></div>';
   } else {

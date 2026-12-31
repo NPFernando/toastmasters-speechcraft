@@ -2,11 +2,11 @@
 // sample members, roles, speeches, topics and the sample PIN go; real members stay.
 const T = require("./lib");
 module.exports = async (b) => {
-  const p = await T.device(b, { url: T.FILE + "?as=practice" });
+  const p = await T.device(b, { url: T.SITE + "&as=practice" });
   await p.click("#wSolo"); await T.pickWho(p, "Janani Kumar", ["coord"]);
   // simulate the old leak: practice data plus one real member copied into the real meeting's storage
   await p.evaluate(() => { const st = JSON.parse(localStorage.getItem("speechcraftMeeting.v2.practice")); st.members.list.push({ id: "real1", name: "Naveen Fernando" }); localStorage.setItem("speechcraftMeeting.v2", JSON.stringify(st)); });
-  await p.goto(T.FILE);
+  await p.goto(T.SITE);
   await p.click("#wSolo"); await p.waitForSelector("#wGrid");
   const who = await p.innerText("#wbox");
   T.assert.ok(!/Amal Perera|Janani Kumar/.test(who), "sample names gone from Who are you?");

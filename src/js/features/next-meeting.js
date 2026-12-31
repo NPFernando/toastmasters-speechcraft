@@ -7,7 +7,7 @@ function myUpcoming(forName){
   agendaRolesFor(nm).forEach(function(r){
     if(r==="speaker"){ var sr=speechRec(nm)||{}, ev=evaluatorOf(nm); parts.push({icon:"🎙",t:"Prepared speech"+(sr.title?" — “"+sr.title+"”":""),d:(sr.lim?"Time "+String(sr.lim).replace("-","–")+" min · ":"")+(ev?"Evaluator: "+ev:"Evaluator not assigned yet")+(sr.title?"":" · add your title and objectives")}); }
     else if(r==="seval"){ var sp=S.assigns.filter(function(a){return nkey(a.evaluator)===k;}).map(function(a){ var t2=speechTitle(a.speaker); return a.speaker+(t2?" (“"+t2+"”)":""); }); parts.push({icon:"🗣",t:"Speech Evaluator",d:sp.length?"Evaluating "+sp.join(", "):"Speaker not assigned yet"}); }
-    else if(r==="tteval") parts.push({icon:"💬",t:"Table Topics Evaluator",d:"Speakers are shared out as the Table Topics Master calls them"});
+    else if(r==="tteval") parts.push({icon:"💬",t:"Impromptu evaluator",d:"Speakers are shared out as the impromptu host calls them"});
     else { var o=roleObj(r), times=itemsSorted().filter(function(it){return it.role===r;}).map(function(it){return fmtHM(it.time);}); parts.push({icon:o?o.icon:"•",t:o?o.name:r,d:times.length?"On the agenda at "+times.join(", "):""}); }
   });
   if(parts.every(function(p){return p.t.indexOf("Educational Presenter")<0;})&&asList("keynote").some(function(n){return nkey(n)===k;})) parts.unshift({icon:"🌟",t:"Keynote"+(S.agenda.ktopic?" — “"+S.agenda.ktopic+"”":""),d:itemsSorted().filter(function(it){return it.role==="keynote";}).map(function(it){return "At "+fmtHM(it.time);}).join(", ")});

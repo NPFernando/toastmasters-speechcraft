@@ -40,10 +40,10 @@ function runSummaryText(){
 (function(){ document.getElementById("view").addEventListener("click",function(e){ if(e.target.closest("#ovCopy")) copyText(runSummaryText()); }); })();
 function runFinish(){ S.run.by=runBy(); S.run.cur=null; S.run.endAt=now(); tick(S.run); commit(); }
 function runBy(){ return L.me||roleName(L.role)||""; }
-/* who may move the live agenda: the Toastmaster, plus the President and an unlocked organiser as back-up */
+/* who may move the live agenda: the meeting host, plus the President and an unlocked organiser as back-up */
 function canRun(){ var rs=myRoles(); return rs.indexOf("tmod")>=0||rs.indexOf("president")>=0||(rs.indexOf("coord")>=0&&coordUnlocked()); }
 function overMin(){ var c=curItem(); if(!c.cur||!c.next) return 0; var m=hm2min(rt(c.next)); return m==null?0:Math.floor(minutesNow()-m); }
-/* the same timing controls on the Toastmaster's run-sheet and on the Now tab (Toastmaster, President, organiser) */
+/* the same timing controls on the meeting host's run-sheet and on the Now tab (Meeting host, President, organiser) */
 function adjCtlHTML(){
   var c=curItem(); if(!c.cur) return "";
   var ov=overMin(), adj=runAdjTotal(), h='';
@@ -83,7 +83,7 @@ function extraText(x,item){
     var pairs=activeEvaluatorPairs("ps");
     if(pairs.length) p.push("Prepared speech evaluations – "+pairs.map(function(a){return a.evaluator+" (for "+a.speaker+")";}).join(", "));
     else if(se.length) p.push("Prepared speech evaluations – "+se.join(", "));
-    if(te.length) p.push("Table Topic evaluations – "+te.join(", "));
+    if(te.length) p.push("Impromptu evaluations – "+te.join(", "));
     return p.join("\n");
   }
   return "";
@@ -115,9 +115,9 @@ function applyAgenda(){
   asg.forEach(function(a){ want.ev.push({ak:"ev:a:"+nkey(a.speaker),name:a.evaluator+" – evaluating "+a.speaker}); });
   asList("sevals").forEach(function(n){ if(asg.some(function(a){return nkey(a.evaluator)===nkey(n);})) return; want.ev.push({ak:"ev:s:"+n.toLowerCase(),name:n+" – speech evaluation"}); });
   reportQueue().filter(function(entry){return entry.role==="tteval";}).forEach(function(entry){
-    want.ev.push({ak:entry.timerKey,name:entry.name+" – "+(entry.speaker?"evaluating "+entry.speaker:"Table Topics evaluation")});
+    want.ev.push({ak:entry.timerKey,name:entry.name+" – "+(entry.speaker?"evaluating "+entry.speaker:"Impromptu evaluation")});
   });
-  [["timer","Timer's report",{g:30,a:45,r:60}],["ah","Ah-Counter's report",{g:30,a:45,r:60}],["gram","Grammarian's report",{g:60,a:90,r:120}]].forEach(function(x){
+  [["timer","Timer's report",{g:30,a:45,r:60}],["ah","Filler counter's report",{g:30,a:45,r:60}],["gram","Grammarian's report",{g:60,a:90,r:120}]].forEach(function(x){
     var n=assigned(x[0]); if(n) want.rep.push({ak:"rep:"+x[0],name:n+" – "+x[1],lim:x[2]});
   });
   Object.keys(want).forEach(function(sid){

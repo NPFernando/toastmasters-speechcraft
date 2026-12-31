@@ -1,7 +1,7 @@
 const T = require("./lib");
 
 module.exports = async browser => {
-  const host = await T.device(browser);
+  const host = await T.device(browser,{url:T.SITE});
   await host.emulateMedia({ reducedMotion:"reduce" });
   const record = async p => JSON.parse(await T.stored(p));
   const sizes = [[280,640],[320,568],[375,812],[600,900],[768,1024],[800,360],[1024,768],[1440,900],[2560,1440]];

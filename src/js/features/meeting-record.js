@@ -1,6 +1,10 @@
 /* ---------- new meeting, backup, restore ---------- */
 function addDaysISO(iso,d){ var m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return ""; var x=new Date(+m[1],+m[2]-1,+m[3]+d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
-function nextWeek(w){ var m=String(w).match(/^Week (\d+) of (\d+)$/); if(!m) return ""; return +m[1]<+m[2]?"Week "+(+m[1]+1)+" of "+m[2]:"Graduation"; }
+function nextWeek(w){
+  const m=/^(Week|Session) (\d+) of (\d+)$/.exec(w);
+  if(!m||+m[2]<1||+m[2]>+m[3])return "";
+  return +m[2]===+m[3]?"Graduation":m[1]+" "+(+m[2]+1)+" of "+m[3];
+}
 function bumpNum(t){ var m=String(t).match(/^(.*?)(\d+)(\D*)$/); if(!m) return t; var n=String(+m[2]+1); while(n.length<m[2].length) n="0"+n; return m[1]+n+m[3]; }
 async function confirmCrewClose(){
   var outstanding=crewCloseWarnings();
@@ -10,6 +14,9 @@ async function confirmCrewClose(){
 async function newMeetingCore(carry,checked){
   if(!checked&&!await confirmCrewClose())return;
   if(!PRACTICE&&!autoSaveRecord("Before new meeting",true)){ alert("Could not back up this meeting. Start cancelled."); return; }
+  if(!rememberCourseSession()){
+    alert("Could not save course progress. The current meeting is still open. Check local storage and try again.");return;
+  }
   var keep={people:S.people,peopleU:S.peopleU,limits:S.limits,fill:S.fill,members:S.members,pin:S.pin,agenda:S.agenda};
   var n=blank(); n.previousMid=S.mid; n.people=keep.people; n.peopleU=keep.peopleU; n.limits=keep.limits; n.fill=keep.fill; n.members=keep.members; n.pin=keep.pin; n.attend=S.attend; n.keys=S.keys; n.coorg=S.coorg; n.ideas=S.ideas; n.tpls=S.tpls; n.actions=clone(S.actions); n.voterPeople=clone(S.voterPeople);
   n.agenda=clone(keep.agenda); n.agenda.theme=""; n.agenda.ktopic=""; n.agenda.korg=""; ["kobjective","kintro","kmaterials","kminutes"].forEach(function(k){delete n.agenda[k];}); n.agenda.u=now();
@@ -33,16 +40,23 @@ async function prepareNextMeeting(){
     await showMeetingNotice("Coordinator access","Resume the meeting and unlock Coordinator before preparing the next one.");return;
   }
   var nextDate=S.agenda.next||addDaysISO(S.meta.date,7);
+  const session=nextWeek(meetingWeek()||"");
+  const currentId=S.mid;
+  const review=()=>JSON.stringify([S.meta.date,meetingWeek(),S.agenda.next,S.agenda.no,S.agenda.assign,S.assigns]);
+  const reviewed=review();
+  const recap=summarise(S);
   var action=await askAction("Prepare next meeting",
     (S.agenda.title||GROUP)+" · "+S.meta.date+"\n"+
     (PRACTICE?"Practice data will be replaced.":"A local backup must be saved before replacing this meeting.")+
     " Timings, notes and votes start fresh. Members, settings and agenda layout stay."+
     (NET.mode?" This also replaces the current meeting on connected devices.":""),
-    {choices:'<fieldset><legend>Role assignments</legend>'+
-      '<label><input type="radio" name="carry" value="keep" checked> Carry over roles and speech pairs'+(nextDate?' · '+esc(nextDate):'')+'</label>'+
-      '<label><input type="radio" name="carry" value="clear"> Clear assignments and start with today’s date</label></fieldset>'});
+    {choices:'<ol class="nextSteps"><li><b>Check this meeting</b><p>'+esc(recap?recap.present.length+" present / "+recap.speeches.length+" timed speeches / "+recap.submitted+" submitted evaluations":"Review your report before continuing.")+'</p>'+
+      (!PRACTICE&&meetingKind()==="speechcraft"&&meetingWeek()?'<p>A session summary stays in Member progress on this device.</p>':'')+'</li>'+
+      '<li><fieldset><legend>Role assignments</legend>'+
+      '<label><input type="radio" name="carry" value="keep" checked> Carry over roles and speech pairs'+(nextDate?' / '+esc(nextDate):'')+(session?' / '+esc(session):'')+'</label>'+
+      '<label><input type="radio" name="carry" value="clear"> Clear assignments and start with today’s date</label></fieldset></li><li><b>After preparing</b><p>Check the date, confirm role holders and add the new speech titles before sharing.</p></li></ol>'});
   if(!action||!await confirmCrewClose())return;
-  if(anyRunning()||(S.pin.hash&&!coordUnlocked())){setSaved("Meeting changed. Check timing and coordinator access.");return;}
+  if(currentId!==S.mid||reviewed!==review()||anyRunning()||(S.pin.hash&&!coordUnlocked())){setSaved("Meeting changed. Review the latest details before continuing.");return;}
   if(await newMeetingCore(action==="keep",true)){
     if(wasHome)openWelcome("connect");
     setSaved("Next meeting prepared");

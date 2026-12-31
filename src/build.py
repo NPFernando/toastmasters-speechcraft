@@ -69,8 +69,12 @@ if "--check" in sys.argv:
 else:
     worker.write_bytes(after.encode())
 if "--check" in sys.argv:
-    cur = open(out, encoding="utf-8").read() if os.path.exists(out) else ""
-    if cur != html:
+    # A Windows text-mode read can mask different bytes from the browser cache.
+    manifest_path = Path(root) / "manifest.webmanifest"
+    if sha(manifest_path.read_bytes()) != files["manifest.webmanifest"]:
+        sys.exit("manifest.webmanifest must use LF line endings to match the offline cache. Recheck .gitattributes.")
+    cur = Path(out).read_bytes() if os.path.exists(out) else b""
+    if cur != html.encode("utf-8"):
         print("index.html is out of date: run  python3 src/build.py"); sys.exit(1)
     print("index.html is up to date"); sys.exit(0)
 Path(out).write_bytes(html.encode())

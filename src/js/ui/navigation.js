@@ -83,7 +83,7 @@ function dashHTML(){
     if(c.next){ var wn=whoForItem(c.next), estimate=nextLiveEstimate(c); h+='<div class="dh-next"><div class="dh-lbl">Next</div><div class="dh-item"><b id="liveNextTime">'+esc(estimate==null?fmtHM(rt(c.next)):'Est. '+fmtHM(min2hm(estimate)))+'</b> '+esc(arole(c.next.role).n)+(wn?' · '+esc(wn):'')+((c.next.rowId||c.next.report)?'<div class="muted">'+esc(c.next.text)+'</div>':'')+'</div></div>'; }
     h+='<div id="livePace" class="'+ss.cls+'" style="margin-top:6px;font-weight:700">'+ss.txt+'</div>';
   } else if(S.run.endAt){ h+='<div class="dh-now"><div class="dh-lbl">Meeting finished</div><div class="dh-item">'+esc(hhmm(S.run.endAt))+'</div></div>'; }
-  else { var f=nextLive(c.its,0); h+='<div class="dh-now"><div class="dh-lbl">Not started</div><div class="dh-item">The Toastmaster starts the run-sheet when the meeting begins.'+(f?'<div class="muted">First: '+esc(fmtHM(f.time))+' '+esc(arole(f.role).n)+(whoForItem(f)?' · '+esc(whoForItem(f)):'')+'</div>':'')+'</div></div>'; }
+  else { var f=nextLive(c.its,0); h+='<div class="dh-now"><div class="dh-lbl">Not started</div><div class="dh-item">The meeting host starts the run-sheet when the meeting begins.'+(f?'<div class="muted">First: '+esc(fmtHM(f.time))+' '+esc(arole(f.role).n)+(whoForItem(f)?' · '+esc(whoForItem(f)):'')+'</div>':'')+'</div></div>'; }
   var floor=document.querySelector(".floor-controls");
   var choice=floor?.hasAttribute("data-manual")&&floor.dataset.item===(S.run.cur||"")&&floor.dataset.role===L.role&&floor.dataset.suggested===(suggestedHandover()?.id||"")
     ?{role:document.getElementById("handoverTarget")?.value,name:document.getElementById("handoverRecipient")?.value}:null;
@@ -217,3 +217,21 @@ function liveAgendaText(){
     return [it.id===c.cur?.id?"Now":time,itemLabel(it),liveItemExtra(it).startsWith("Evaluator:")?liveItemExtra(it):""].filter(Boolean).join(" · ");
   })).join("\n");
 }
+
+// Move focus without activating a different task or interrupting a timer.
+document.addEventListener("keydown",function(e){
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  var group=e.target.closest("#bnav,.rtabs");
+  if(!group||!e.target.matches("button"))return;
+  var buttons=Array.from(group.querySelectorAll("button:enabled")).filter(b=>b.offsetWidth);
+  var i=buttons.indexOf(e.target);
+  if(i<0)return;
+  var vertical=getComputedStyle(group).flexDirection==="column";
+  if(e.key==="Home")i=0;
+  else if(e.key==="End")i=buttons.length-1;
+  else if(e.key===(vertical?"ArrowDown":"ArrowRight"))i++;
+  else if(e.key===(vertical?"ArrowUp":"ArrowLeft"))i--;
+  else return;
+  e.preventDefault();
+  buttons[(i+buttons.length)%buttons.length].focus();
+});

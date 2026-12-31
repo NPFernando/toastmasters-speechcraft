@@ -4,7 +4,7 @@ const T = require("./lib");
 const fs = require("node:fs");
 const path = require("node:path");
 const bundle = fs.readFileSync(path.join(T.ROOT,"index.html"));
-module.exports = async browser => {
+module.exports = async (browser,{localOnly=false}={}) => {
   const pages = [], connected = new Set(), packets = [];
   let label = "";
   async function emit(page,data) {
@@ -12,8 +12,12 @@ module.exports = async browser => {
   }
   async function device() {
     const context=await browser.newContext({viewport:{width:360,height:800}});
-    await context.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","1");});
+    await context.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","2");});
     const page=await context.newPage();
+    if(localOnly)await page.addInitScript(()=>{
+      console.info("Native WebRTC availability",typeof RTCPeerConnection);
+      Object.defineProperty(window,"RTCPeerConnection",{value:undefined,configurable:true});
+    });
     const index=pages.push(page)-1;
     page._errors=[];
     page.on("pageerror",e=>page._errors.push(e.message));
@@ -91,12 +95,30 @@ module.exports = async browser => {
     },qr.toString("base64"));
     await camera.click("#scanInvite");await host.waitForSelector("#wifiAccept");
     T.assert.equal(await camera.evaluate(()=>window.framesForTest.getTracks()[0].readyState),"ended");
-    await host.locator("dialog button:not(#wifiAccept)").first().click();connected.delete(pages.indexOf(camera));await camera.close();
+    // Keep the mock device open until the decline has arrived and its alert is dismissed.
+    const declined=camera.waitForEvent("dialog",{timeout:10000});
+    await host.click("#wifiDeny");
+    const notice=await declined;
+    const message=notice.message();
+    await notice.dismiss();
+    T.assert.match(message,/host declined/i);
+    connected.delete(pages.indexOf(camera));await camera.close();
   }
   await local.fill("#wCode",label.slice(1));await local.click("#wJoin");
   await host.click("#wifiAccept");await T.pickWho(local,"Local speaker",["speaker"]);
   await T.eventually(async()=>(await T.stored(local)).includes("Local-only venue"),"code found without a separate search");
   T.assert.ok(await scanner.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(localOnly){
+    T.assert.match(await host.innerText("#connBox"),/Online guests need a browser with WebRTC/);
+    T.assert.equal(await host.locator("#hybridStart").count(),0);
+    await host.click("#connClose");
+    await host.fill("[data-ag=venue]","Local fallback");await host.press("[data-ag=venue]","Tab");
+    for(const p of [local,scanner]){
+      await T.eventually(async()=>(await T.stored(p)).includes("Local fallback"),"sharing continues without WebRTC");
+    }
+    T.noErrors(...pages);
+    return;
+  }
   host.on("dialog",d=>d.accept());
   await host.click("#hybridStart"); await T.acceptDecision(host,"Share online");
   const onlineCode=(await host.locator("#connBox section .code").innerText()).replace("-","");

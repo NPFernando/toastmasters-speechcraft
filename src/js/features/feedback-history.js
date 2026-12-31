@@ -40,7 +40,7 @@ function openHistory(name){
     var dec=function(x){ return x.enc&&x.enc.kx===kx?decryptFor(name,x.enc).catch(function(){return null;}):Promise.resolve(null); };
     Promise.all([Promise.all(m.evals.map(dec)),Promise.all(m.notes.map(dec))]).then(function(r){
       var html=r[0].map(function(x,j){ if(!x) return '<div class="none">An evaluation that can’t be read with your current PIN.</div>'; var rt=x.rate||{};
-        return '<div class="evcard"><div class="saved">'+(x.kind==="tt"?"Table Topics":"Prepared speech")+(x.topic?' · '+esc(x.topic):'')+' · by '+esc(m.evals[j].by||x.by||"Evaluator")+'</div>'+(x.c1?'<div><b>Commend:</b> '+esc(x.c1)+'</div>':'')+(x.r?'<div><b>Recommend:</b> '+esc(x.r)+'</div>':'')+(x.c2?'<div><b>Commend:</b> '+esc(x.c2)+'</div>':'')+
+        return '<div class="evcard"><div class="saved">'+(x.kind==="tt"?"Impromptu":"Prepared speech")+(x.topic?' · '+esc(x.topic):'')+' · by '+esc(m.evals[j].by||x.by||"Evaluator")+'</div>'+(x.c1?'<div><b>Commend:</b> '+esc(x.c1)+'</div>':'')+(x.r?'<div><b>Recommend:</b> '+esc(x.r)+'</div>':'')+(x.c2?'<div><b>Commend:</b> '+esc(x.c2)+'</div>':'')+
           ((rt.content||rt.delivery||rt.confidence)?'<div class="saved">Content '+(rt.content||"–")+'/5 · Delivery '+(rt.delivery||"–")+'/5 · Confidence '+(rt.confidence||"–")+'/5</div>':'')+'</div>'; }).join("");
       var notes=r[1].filter(Boolean).map(function(x){return '<li>'+esc(x.text)+'</li>';}).join("");
       var el=document.getElementById("hist"+i); if(el) el.innerHTML=html+(notes?'<div><b>💌 Notes:</b><ul>'+notes+'</ul></div>':'');

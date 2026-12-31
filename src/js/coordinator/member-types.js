@@ -1,5 +1,5 @@
-/* ---------- member types: Speechcrafter, Toastmaster (graduated / visiting), Guest ---------- */
-var KINDS={sc:{i:"🎓",n:"Speechcrafter",p:"Speechcrafters"},tm:{i:"⭐",n:"Toastmaster",p:"Toastmasters"},guest:{i:"👋",n:"Guest",p:"Guests"}};
+/* ---------- member types: Learner, Club member (graduated / visiting), Guest ---------- */
+var KINDS={sc:{i:"🎓",n:"Learner",p:"Learners"},tm:{i:"⭐",n:"Club member",p:"Club members"},guest:{i:"👋",n:"Guest",p:"Guests"}};
 function guessKind(name){ var n=String(name||"").trim(); return /^tm[\s.-]/i.test(n)?"tm":"sc"; }
 function memberRec(name){ var k=nkey(name); return S.members.list.find(function(m){ return nkey(m.name)===k; }); }
 function agendaMemberId(name){ return "agenda-member|"+nkey(name); }
@@ -45,10 +45,10 @@ function membersEditorHTML(){
   if(ed){ var ek=ed.kind||guessKind(ed.name);
     h+='<div class="selcard medit"><b>'+esc(ed.name)+'</b><div class="row" style="margin-top:6px"><div class="seg" role="group" aria-label="Member type">'+["sc","tm","guest"].map(function(k){ return '<button data-mkind="'+k+'" class="'+(ek===k?'on':'')+'">'+KINDS[k].i+' '+KINDS[k].n+'</button>'; }).join("")+'</div>'+
       (ek==="tm"?'<input class="t" id="mClub" style="max-width:240px" placeholder="Club, e.g. Dialog TMC" value="'+esc(ed.club||"")+'" aria-label="Club">':'')+'<button class="btn sm" data-mdone>Done</button></div>'+
-      '<div class="saved" style="margin-top:4px">'+(ek==="sc"?'Takes part in the 10-week programme: tracked in 📈 Progress and eligible for awards.':ek==="tm"?'Already a Toastmaster (graduated or from another club): can take any role or be the keynote; not tracked in Progress'+(S.members.tmAwards?'.':' and not on the awards ballot.'):'Visiting: can take part and vote; not tracked in Progress.')+'</div></div>';
+      '<div class="saved" style="margin-top:4px">'+(ek==="sc"?'Takes part in the programme: tracked in 📈 Progress and eligible for awards.':ek==="tm"?'Already a club member (graduated or from another club): can take any role or be the keynote; included in club progress and optional in course progress'+(S.members.tmAwards?'.':' and not on the awards ballot.'):'Visiting: can take part and vote; visible when guests are included in Progress.')+'</div></div>';
   }
-  h+='<div class="row" style="margin-top:8px"><input class="t" id="memIn" placeholder="Add names, separated by commas (e.g. SC Upeksha Perera, TM Nalin De Abrew)"><select class="t" id="memKind" style="max-width:170px" aria-label="Type for new names"><option value="auto">Type: auto (TM… = Toastmaster)</option><option value="sc">🎓 '+KINDS.sc.n+'</option><option value="tm">⭐ Toastmaster</option><option value="guest">👋 Guest</option></select><button class="btn primary" id="memAdd">+ Add members</button></div>'+
-    '<label class="tgl" style="margin-top:8px"><input type="checkbox" id="tmAwards"'+(S.members.tmAwards?' checked':'')+'> <span>Toastmasters can win awards <span class="saved">(off: awards are for participants and guests)</span></span></label>';
+  h+='<div class="row" style="margin-top:8px"><input class="t" id="memIn" placeholder="Add names, separated by commas (e.g. SC Upeksha Perera, TM Nalin De Abrew)"><select class="t" id="memKind" style="max-width:170px" aria-label="Type for new names"><option value="auto">Type: auto (TM… = Club member)</option><option value="sc">🎓 '+KINDS.sc.n+'</option><option value="tm">⭐ Club member</option><option value="guest">👋 Guest</option></select><button class="btn primary" id="memAdd">+ Add members</button></div>'+
+    '<label class="tgl" style="margin-top:8px"><input type="checkbox" id="tmAwards"'+(S.members.tmAwards?' checked':'')+'> <span>Club members can win awards <span class="saved">(off: awards are for participants and guests)</span></span></label>';
   return h;
 }
 (function(){

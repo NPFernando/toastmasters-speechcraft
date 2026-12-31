@@ -30,7 +30,7 @@ module.exports = async (b) => {
   await T.eventually(async () => /Prepared speech — “My first job”[\s\S]*Evaluator: SC Rashmi Maneesha/.test(await L.innerText("#view .upc")), "speaker reminder with title and evaluator");
   const [dl] = await Promise.all([L.waitForEvent("download"), L.click("[data-ics]")]);
   const ics = fs.readFileSync(await dl.path(), "utf8");
-  T.assert.ok(ics.includes("DTSTART:" + meetingDate.replaceAll("-", "") + "T173000")); T.assert.match(ics, /SUMMARY:Speechcraft session – Prepared speech/); T.assert.match(ics, /TRIGGER:-P1D/);
+  T.assert.ok(ics.includes("DTSTART:" + meetingDate.replaceAll("-", "") + "T173000")); T.assert.match(ics, /SUMMARY:Speaking course session – Prepared speech/); T.assert.match(ics, /TRIGGER:-P1D/);
   // guests check themselves in by QR link; a guest who is on the agenda becomes a Speaker
   const G = await T.device(b, { phone: true, url: T.URL + "#join=" + code + "&guest=1" });
   await T.eventually(async () => !(await G.isDisabled("#gCheck")), "guest form enabled once connected", 20000);
@@ -46,7 +46,7 @@ module.exports = async (b) => {
   T.assert.match(await K.innerText("#roles"), /Educational Presenter/);
   await T.coTab(C, "people");
   await T.eventually(async () => { const t = await C.innerText("#view"); return /Kasun Perera/.test(t) && /TM Nalin De Abrew/.test(t); }, "guests in the Coordinator's attendance");
-  // "you're up next": the Toastmaster moves through the agenda; the speaker is nudged before their session
+  // "you're up next": the meeting host moves through the agenda; the speaker is nudged before their session
   const M = await T.device(b); await T.join(M, code, "SC Nimega Dilshara", ["tmod"]);
   await M.click("#runStart");
   for (let i = 0; i < 5; i++) { await M.click("#runNext"); await T.sleep(550); }

@@ -1,0 +1,52 @@
+const T=require("./lib"),assert=require("node:assert/strict");
+module.exports=async b=>{
+ const c=await T.device(b,{url:T.SITE}),p=await T.device(b,{url:T.SITE,phone:true});
+ const code=await T.host(c,"Lead",["coord"]);await T.setCoordPin(c);
+ await T.join(p,code,"Learner",["timer"]);
+ await p.click("[data-tab=tt]");
+ await p.fill('#view input[placeholder^="Speaker name"]',"Learner");
+ await p.click("#qstart");await p.click("[data-act=livestop]");
+ const read=async page=>JSON.parse(await T.stored(page));
+ await T.eventually(async()=>!!(await read(c)).rows.tt[0]?.end,"one completed turn");
+ const open=async page=>{await page.click(await page.isVisible("[data-nav=report]")?"[data-nav=report]":"#openReport");await page.waitForSelector("#recapView");};
+ for(const page of [c,p]){
+   await open(page);
+   await page.selectOption("#recapView","summary");
+   assert.match(await page.innerText("#report"),/1 impromptu/);
+   await page.selectOption("#recapView","person:Learner");
+   assert.match(await page.innerText("#report"),/Individual report.*Learner/);
+   assert.doesNotMatch(await page.innerText("#report"),/Lead/);
+   assert.equal(await page.locator('#recapView option[value="person:Lead"]').count(),page===c?1:0);
+   await page.click("#closeReport");
+   assert.equal((await read(page)).rows.tt.length,1);
+ }
+ const q=await T.device(b,{url:T.SITE,phone:true});
+ await q.setViewportSize({width:320,height:640});
+ await T.solo(q,"Planner",["coord"]);await T.setCoordPin(q);
+ await q.click("#meetingDetails summary");await q.selectOption("#mWeek","Session 1 of 4");
+ const prepare=()=>q.evaluate(()=>document.getElementById("newMeeting").click());
+ const before=await read(q);
+ await prepare();assert.match(await q.innerText(".nextSteps"),/Session 2 of 4/);
+ await q.click("[data-cancel]");await q.waitForSelector(".decision",{state:"detached"});
+ assert.deepEqual(await read(q),before);
+ await prepare();await T.acceptDecision(q,"Prepare next meeting");
+ await T.eventually(async()=>(await read(q)).meta.week==="Session 2 of 4","next session");
+ await q.reload();await open(q);await q.selectOption("#recapView","summary");
+ assert.equal(await q.locator(".courseRecap li").count(),2);
+ assert.match(await q.innerText(".courseRecap"),/Session 1 of 4/);
+ await q.selectOption("#recapView","person:Planner");
+ assert.equal(await q.locator(".courseRecap li").count(),2);
+ await q.click("#closeReport");
+ const current=await read(q);
+ await q.evaluate(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+   if(k.startsWith("speechcraftProgress"))throw Error("simulated full disk");return set.call(this,k,v);
+ };});
+ await prepare();await T.acceptDecision(q,"Prepare next meeting");await T.sleep(500);
+ assert.equal((await read(q)).mid,current.mid);
+ await prepare();await T.acceptDecision(q,"Prepare next meeting");
+ if(await q.isVisible("dialog.decision[open]"))await T.acceptDecision(q,"Continue despite warnings");
+ await T.eventually(()=>q._dialogs.length>=2,"second failure "+JSON.stringify(q._dialogs),3000);
+ assert.equal((await read(q)).mid,current.mid);
+ assert.equal(q._dialogs.filter(x=>x.includes("Could not save course progress")).length,2,JSON.stringify(q._dialogs));
+ T.noErrors(c,p,q);
+};

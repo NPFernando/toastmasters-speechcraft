@@ -4,9 +4,9 @@ function localJoinAvailable(){return wifiAvailable()&&(wifiDesktop()||packagedPo
 function joinPanel(){
   return '<div class="wcard joinCard"><div class="coastHero"><div><div class="eyebrow">Welcome</div>'+
     '<h3>Join a <em>meeting</em></h3><p class="saved">'+
-    (localJoinAvailable()?'Enter a code or find a meeting on this Wi-Fi.':'Enter an online code or scan an invitation.')+
+    (localJoinAvailable()?'Enter a code, paste an invite or find a meeting on this Wi-Fi.':'Enter a code, paste an invite or scan a QR.')+
     '</p></div><span class="coastArt"></span></div>'+
-    '<div class="codeField"><input class="t" id="wCode" placeholder="Meeting code" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;font-weight:600;font-size:16px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join '+welcomeIcon("right")+'</button></div>'+
+    '<div class="codeField"><input class="t" id="wCode" aria-describedby="joinHint" enterkeyhint="go" spellcheck="false" placeholder="Meeting code" maxlength="9" autocomplete="off" autocapitalize="characters" aria-label="Meeting code" style="min-width:0;flex:1;font-weight:600;font-size:16px" value="'+esc(W.code?fmtCode(W.code):"")+'"><button class="btn primary" id="wJoin">Join '+welcomeIcon("right")+'</button></div>'+
     '<div class="joinActions"><button class="btn" id="scanInvite">'+welcomeIcon("qr")+' Scan QR</button>'+
     (localJoinAvailable()?'<button class="btn" id="wifiFind" aria-label="Find nearby meetings">'+welcomeIcon("wifi")+' Find nearby</button>':'')+'</div>'+
     '<div id="joinHint" class="saved" role="status" style="margin-top:6px"></div>'+
@@ -24,7 +24,11 @@ function joinOnline(code){
 var pendingCode="";
 function lookupCode(raw){
   var code=cleanCode(raw);
-  if(code.length!==6){joinHint("Enter the six letters and numbers from the host.");return;}
+  if(code.length!==6){
+    var field=document.getElementById("wCode");
+    joinHint("Enter the six letters and numbers from the host.");
+    field.setAttribute("aria-invalid","true");field.focus();return;
+  }
   if(!localJoinAvailable()){joinOnline(code);return;}
   pendingCode=code;
   joinHint("Checking nearby meetings first…");
@@ -165,4 +169,27 @@ async function startScan(){
 window.addEventListener("pagehide",stopScan);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&scanner?.stream)stopScan();});
 document.addEventListener("click",e=>{if(e.target.closest("#scanInvite"))startScan();});
-document.addEventListener("input",e=>{if(e.target.id==="wCode"){pendingCode="";joinHint("");}});
+
+
+// Read the full clipboard value before maxlength can truncate an invitation.
+document.addEventListener("paste",function(e){
+  if(e.target.id!=="wCode"||!e.clipboardData)return;
+  var raw=e.clipboardData.getData("text/plain").trim();
+  if(/^[a-z0-9 -]{0,9}$/i.test(raw))return;
+  e.preventDefault();
+  var invite=readInvitation(raw);
+  if(!invite?.code||invite.practice!==PRACTICE){
+    joinHint(invite?.ip?"Scan the local QR or use Find nearby on the same Wi-Fi.":
+      invite?.code?"This invitation is for a different mode. Check practice or live meeting.":
+      "Paste a Speaking Club Companion invitation or enter the six-character code.");
+    return;
+  }
+  e.target.value=fmtCode(invite.code);
+  e.target.dispatchEvent(new Event("input",{bubbles:true}));
+  joinHint("Check the code with the host, then choose Join.");
+});
+document.addEventListener("input",function(e){
+  if(e.target.id!=="wCode")return;
+  pendingCode="";
+  e.target.removeAttribute("aria-invalid");joinHint("");
+});

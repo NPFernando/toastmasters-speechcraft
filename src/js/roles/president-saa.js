@@ -2,8 +2,8 @@
 function presChecks(){
   var tm=S.people.tmod||assigned("tmod");
   return {
-    open:[["order","Call the meeting to order on time"],["anthem","National Anthem"],["welcome","Welcome members and guests (see the guest list below)"],["mission","Share the club mission"],["intro","Introduce the Toastmaster of the Day"+(tm?" ("+tm+")":"")+" and hand over"]],
-    close:[["thank","Thank the Toastmaster and every role player"],["awards","Congratulate the award winners"],["guests","Invite guests to share a comment"],["next","Announce the next meeting"+(S.agenda.next?" ("+fmtDate(S.agenda.next)+")":"")],["adjourn","Adjourn the meeting"]]
+    open:[["order","Call the meeting to order on time"],["anthem","National Anthem"],["welcome","Welcome members and guests (see the guest list below)"],["mission","Share the club mission"],["intro","Introduce the meeting host"+(tm?" ("+tm+")":"")+" and hand over"]],
+    close:[["thank","Thank the meeting host and every role player"],["awards","Congratulate the award winners"],["guests","Invite guests to share a comment"],["next","Announce the next meeting"+(S.agenda.next?" ("+fmtDate(S.agenda.next)+")":"")],["adjourn","Adjourn the meeting"]]
   };
 }
 var SAA_CHECKS={
@@ -28,7 +28,7 @@ function guestsHTML(){
   }).join("")+'</div>';
 }
 function winnersLine(){
-  if(S.vote.state!=="shown") return '<div class="saved">Award winners appear here once the Toastmaster reveals the votes.</div>';
+  if(S.vote.state!=="shown") return '<div class="saved">Award winners appear here once the meeting host reveals the votes.</div>';
   var w=VCATS.map(function(c){ var t=tally(c.k); return t.winners.length?c.n+": "+t.winners.map(function(x){return x.name;}).join(" & "):""; }).filter(Boolean);
   return w.length?'<div class="selcard"><b>🏆 Winners</b><br>'+esc(w.join(" · "))+'</div>':'';
 }

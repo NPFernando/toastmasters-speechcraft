@@ -66,7 +66,8 @@ function healthRows(){
   rows.push({st:unavailable.length?"warn":"ok",t:"Role availability",d:unavailable.length?"Needs a replacement: "+unavailable.join(", "):"No assigned role players marked absent",target:unavailable.length?"availability":""});
   if(!NET.room) rows.push({st:"warn",t:"Meeting code",d:"Not hosting yet — tap Host meeting (🏠 Home) and share the code or QR"});
   else {
-    var rs=relayStatus(); rows.push({st:rs.open?"ok":"no",t:"Connection",d:rs.open?"Hosting "+fmtCode(NET.code)+" · relays reachable":"Relays not reachable — try another network"});
+    if(NET.room.wifi)rows.push({st:NET.room.connected&&!NET.room.isolated?"ok":"warn",t:"Connection",d:healthNetwork()});
+    else {var rs=relayStatus(); rows.push({st:rs.open?"ok":"no",t:"Connection",d:rs.open?"Hosting "+fmtCode(NET.code)+" · relays reachable":"Relays not reachable — try another network"});}
     var peers=Object.keys(NET.info).map(function(id){return NET.info[id];}).filter(function(p){return now()-p.last<20000;});
     var old=peers.filter(function(p){return p.v&&p.v!==APP_VERSION;}), unk=peers.filter(function(p){return !p.v;});
     rows.push({st:(old.length||unk.length)?"warn":"ok",t:"Devices",d:peers.length+" other device"+(peers.length===1?"":"s")+" connected"+(old.length||unk.length?" · on an older copy: "+old.concat(unk).map(function(p){return p.name||roleName(p.role);}).join(", ")+" — close and reopen the app":(peers.length?" · all on v"+APP_VERSION.split(" ")[0]:""))});
@@ -177,7 +178,7 @@ function coordHTML(){
   h+='<div class="row" style="justify-content:space-between"><h2 class="sec" style="margin:0">🗂 Meeting set-up</h2><div class="row"><button class="btn" id="agPrint">📄 Print agenda</button>'+(isMainCoord()?'<button class="btn" id="pinChange">Change PIN</button>':'<span class="badge on" style="align-self:center">Co-organiser</span>')+'<button class="btn" id="coordLock">🔒 Lock</button></div></div>';
   if(!NET.room) h+='<div class="note" style="margin-bottom:8px">Tip: start a meeting (top of the page) and share its code or QR in your group chat before the meeting. Everyone who joins gets this agenda and their names automatically.</div>';
   var CT=coTab();
-  h+=coTabsHTML(CT)+crewPanels()+recoveryHTML()+stopReviewHTML();
+  h+=coTabsHTML(CT)+(CT==="setup"?readinessHTML():"")+crewPanels()+recoveryHTML()+stopReviewHTML();
   if(CT==="setup") h+=clubSetup();
   if(CT==="setup"&&!memberNames().length) h+='<div class="note">Add recurring members on <button class="linkbtn" data-cotab="people">👥 People</button>. Names entered for agenda roles are saved to Members automatically.</div>';
   if(CT==="setup") h+='<div class="meta" style="margin-top:10px">'+
@@ -244,3 +245,77 @@ function agendaPreviewHTML(){
   return h+'<div class="row" style="margin-top:8px"><button class="btn" id="agPrint">📄 Print agenda</button></div></section>';
 }
 
+
+// Read the current meeting only. Never create a speech record or change an assignment.
+function readinessHTML(){
+  const needed=new Set(),people=crewPeople();
+  for(const item of S.agenda.items){
+    needed.add(item.role);
+    if(item.x==="evals"){
+      for(const key of ["timer","ah","gram","sevals"])needed.add(key);
+    }else if(item.x)needed.add(item.x);
+  }
+  const aliases={speakers:"speaker",sevals:"seval",ttevals:"tteval"};
+  const selected=new Set(myRoles());
+  const talks=keynoteItems();
+  if(talks.length&&talks.every(it=>nkey(presentationOf(it.id).name)))selected.add("keynote");
+  if(S.speeches.some(s=>s.type==="ps"&&nkey(s.name)))selected.add("speaker");
+  for(const person of people)for(const role of crewRoles(person.id))selected.add(role);
+  const gaps=AROLES.filter(a=>needed.has(a.k)&&!asList(a.k).some(n=>nkey(n))&&!selected.has(aliases[a.k]||a.k));
+  const speakers=new Map();
+  function include(name){if(nkey(name))speakers.set(nkey(name),name);}
+  asList("speakers").forEach(include);
+  people.filter(p=>crewRoles(p.id).includes("speaker")).forEach(p=>include(p.name));
+  if(myRoles().includes("speaker"))include(myName());
+  S.speeches.filter(s=>s.type==="ps").forEach(s=>include(s.name));
+  const missing=Array.from(speakers.values()).filter(name=>!speechTitle(name).trim())
+    .map(name=>esc(name)+" &middot; missing title");
+  for(const talk of talks){
+    if(!String(presentationOf(talk.id).topic||"").trim())
+      missing.push('<button class="linkbtn" data-ready-field="ktopic" data-talk="'+esc(talk.id)+'">Add keynote topic '+esc(fmtHM(talk.time))+'</button>');
+  }
+  const known=NET.room&&NET.synced&&NET.status==="on";
+  const absent=known?people.filter(p=>p.id!==crewId()&&!crewOnline(p.id)):[];
+  function group(id,label,rows,help,unknown){
+    return '<details id="ready-'+id+'"><summary>'+label+' <b>'+(unknown?"Unknown":rows.length)+'</b></summary>'+
+      (rows.length?'<ul>'+rows.map(row=>'<li>'+row+'</li>').join("")+'</ul>':"")+
+      '<p class="saved">'+esc(help)+'</p></details>';
+  }
+  return '<section class="selcard readiness" aria-labelledby="readyTitle"><h3 id="readyTitle">Meeting readiness</h3>'+
+    group("roles","Unfilled roles",gaps.map(a=>'<button class="linkbtn" data-ready-field="'+a.k+'">'+esc(a.n)+'</button>'),
+      gaps.length?"Choose a role to assign someone. An offline holder still counts as assigned.":"No unfilled agenda roles found.")+
+    group("speeches","Missing speech details",missing,missing.length?"Ask speakers to add titles in My role. Objectives are optional.":"No missing titles or topics found.")+
+    group("people","Disconnected participants",absent.map(p=>esc(p.name)+" &middot; "+esc(crewRoles(p.id).map(roleName).join(", ")||"Participant")),
+      !known?"Connect to a shared meeting to check presence.":absent.length?"They may have left. Ask them to reconnect and sync before closing.":"No disconnected participants detected.",!known)+
+    '</section>';
+}
+document.getElementById("view").addEventListener("click",function(e){
+  const button=e.target.closest("[data-ready-field]");
+  if(!button||!coordUnlocked())return;
+  const key=button.dataset.readyField;
+  if(!arole(key)&&key!=="ktopic")return;
+  if(key==="ktopic"){
+    const select=document.getElementById("keynoteItem");
+    if(!select||!keynoteItems().some(it=>it.id===button.dataset.talk))return;
+    select.value=button.dataset.talk;
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  const target=document.querySelector('#view [data-rp="'+key+'"],#view [data-rpadd-in="'+key+'"],#view [data-keynote="'+key+'"]');
+  if(!target)return;
+  for(let node=target.parentElement;node;node=node.parentElement)if(node.tagName==="DETAILS")node.open=true;
+  target.focus({preventScroll:true});target.scrollIntoView({block:"center"});
+});
+
+// Keep form controls mounted while remote updates or quiet topic edits arrive.
+function refreshReadiness(){
+  const card=document.querySelector("#view .readiness");
+  if(!card||!coordUnlocked()||card.contains(document.activeElement))return;
+  const template=document.createElement("template");
+  template.innerHTML=readinessHTML();
+  const next=template.content.firstElementChild;
+  for(const section of card.querySelectorAll("details[open]"))next.querySelector("#"+section.id).open=true;
+  if(next.innerHTML!==card.innerHTML)card.replaceWith(next);
+}
+document.getElementById("view").addEventListener("change",function(e){
+  if(["ktopic","name"].includes(e.target.dataset.keynote))refreshReadiness();
+});

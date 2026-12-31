@@ -1,4 +1,4 @@
-/* ---------- evaluator (Speech / Table Topics) ---------- */
+/* ---------- evaluator (Speech / Impromptu) ---------- */
 function evKind(){ return L.role==="tteval"?"tt":"ps"; }
 function ttTurnKey(topic){ return "tt-turn:"+encodeURIComponent(topic.id); }
 function ttTurn(key){ return S.topics.find(function(t){ return ttTurnKey(t)===key; }); }
@@ -18,7 +18,7 @@ function timesFor(name){
 }
 function evaluatorOf(speaker){ var a=S.assigns.find(function(x){return x.id==="as|"+nkey(speaker);}); return a&&a.evaluator?a.evaluator:""; }
 function setAssign(speaker,evaluator){ var a=upsert(["assigns"],"as|"+nkey(speaker),{speaker:speaker,evaluator:""}); a.speaker=speaker; a.evaluator=evaluator||""; tick(a); applyAgenda(); commit(); }
-/* Table Topics: each speaker can be given to one Table Topics Evaluator; an evaluator can have several speakers */
+/* Impromptu: each speaker can be given to one Impromptu evaluator; an evaluator can have several speakers */
 function ttAssignId(key){ return "tta|"+(ttTurn(key)?key:nkey(key)); }
 function ttEvaluatorOf(speaker){ var a=S.ttassign.find(function(x){return x.id===ttAssignId(speaker);}); return a&&a.evaluator?a.evaluator:""; }
 function setTTAssign(speaker,evaluator){ var a=upsert(["ttassign"],ttAssignId(speaker),{speaker:ttTargetName(speaker),evaluator:""}); a.speaker=ttTargetName(speaker); a.turnId=ttTurn(speaker)?.id||null; a.evaluator=evaluator||""; tick(a); applyAgenda(); commit(); }
@@ -62,8 +62,8 @@ function evalHTML(){
     h+='<h2 class="sec">Other prepared speakers</h2><div class="chips">'+(rest.length?rest.map(chip).join(""):'<span class="muted">'+(list.length?'—':'The Coordinator\'s prepared speakers appear here.')+'</span>');
   } else {
     var tmine=list.filter(function(n){return me&&nkey(ttEvaluatorOf(n))===nkey(me);}), trest=list.filter(function(n){return tmine.indexOf(n)<0;});
-    h+='<h2 class="sec" style="margin-top:0">⭐ Your Table Topics speakers</h2>'+evalProgressHTML("tt",tmine,me)+'<div class="chips">'+(tmine.length?tmine.map(chip).join(""):'<span class="muted">'+(list.length?'None given to you yet. Tap a speaker below and choose <b>Assign to me</b>.':'Speakers appear here as the Table Topics Master calls them, shared out between the evaluators.')+'</span>')+'</div>';
-    h+='<h2 class="sec">Other Table Topics speakers</h2><div class="chips">'+(trest.length?trest.map(chip).join(""):'<span class="muted">—</span>');
+    h+='<h2 class="sec" style="margin-top:0">⭐ Your impromptu speakers</h2>'+evalProgressHTML("tt",tmine,me)+'<div class="chips">'+(tmine.length?tmine.map(chip).join(""):'<span class="muted">'+(list.length?'None given to you yet. Tap a speaker below and choose <b>Assign to me</b>.':'Speakers appear here as the impromptu host calls them, shared out between the evaluators.')+'</span>')+'</div>';
+    h+='<h2 class="sec">Other impromptu speakers</h2><div class="chips">'+(trest.length?trest.map(chip).join(""):'<span class="muted">—</span>');
   }
   h+='</div><div class="row" style="margin-top:8px"><input class="t" id="evAddIn" list="roster" autocomplete="off" placeholder="Someone else? Type a name"><button class="btn" id="evAdd">+ Add</button></div>';
   if(sel){

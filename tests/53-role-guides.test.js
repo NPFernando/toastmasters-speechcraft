@@ -8,6 +8,7 @@ module.exports = async browser => {
   else{await t.evaluate(()=>document.querySelector('#homeBtn').click());
   await t.click("#wChange")}await T.pickWho(t,'Sample visitor',[r]);
   let task=await t.locator('#roleTasks').innerText();
+  T.assert.ok((await t.innerText('#roleTasks .taskNext')).length>15,r);
   await t.click('[data-steps]');
   T.assert.ok(task.length>0,r);
   T.assert.equal(await t.locator('.taskSteps li').count(),3,r);

@@ -5,7 +5,10 @@ module.exports=async b=>{
  await p.setViewportSize({width:320,height:640});
  await p.click("[data-nav=now]");
  await p.waitForSelector("#deskSummary");
+ assert.match(await p.innerText("#deskTiming"),/not started/);
+ assert.match(await p.innerText("#deskClosing"),/Start role confirmations/);
  await p.click("[data-lc=start]");
+ assert.match(await p.innerText("#deskTiming"),/Scheduled.*Started/);
  await p.click("#liveQueue summary");
  assert(await p.locator("#liveQueue li").count()>0);
  const initial=JSON.parse(await T.stored(p));

@@ -1,4 +1,4 @@
-/* ---------- Toastmaster of the Day: run-sheet ---------- */
+/* ---------- Meeting host: run-sheet ---------- */
 function curItem(){ var its=runItems(); var i=its.findIndex(function(x){return x.id===S.run.cur;}); return {its:its,i:i,cur:i>=0?its[i]:null,next:nextLive(its,i+1)}; }
 function minutesNow(){ var d=new Date(); return d.getHours()*60+d.getMinutes()+d.getSeconds()/60; }
 function scheduleStatus(){

@@ -18,8 +18,18 @@ const SITE = "http://127.0.0.1:" + PORT + "/?relay=ws://127.0.0.1:" + PORT;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function startRelay() {
-  const r = spawn(process.execPath, [path.join(__dirname, "relay.js")], { env: { ...process.env, RELAY_PORT: PORT }, stdio: "ignore" });
-  await sleep(500);
+  const r = spawn(process.execPath, [path.join(__dirname, "relay.js")], { env: { ...process.env, RELAY_PORT: PORT }, stdio: ["ignore","ignore","inherit","ipc"] });
+  // Starting a process is not proof the HTTP listener is accepting connections.
+  await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>{r.kill();reject(Error("Test relay startup timed out"));},20000);
+    r.once("error",e=>{clearTimeout(timeout);reject(e);});
+    r.once("exit",code=>{clearTimeout(timeout);reject(Error("Test relay exited: "+code));});
+    r.once("message",message=>{
+      clearTimeout(timeout);
+      if(message==="ready")resolve();
+      else {r.kill();reject(Error("Unexpected test relay response"));}
+    });
+  });
   return r;
 }
 
@@ -28,7 +38,7 @@ async function device(b, opts = {}) {
   const ctx = await b.newContext({ viewport: opts.phone ? { width: 390, height: 844 } : { width: 1200, height: 850 }, colorScheme: opts.dark ? "dark" : "light", ...(IS_WEBKIT ? {} : { permissions: ["clipboard-read", "clipboard-write"] }) });
   /* WebKit has no clipboard permission for tests: use an in-page clipboard so copy buttons can be checked */
   if (IS_WEBKIT) await ctx.addInitScript(() => { let clip = ""; try { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t) => { clip = String(t); return Promise.resolve(); }, readText: () => Promise.resolve(clip) } }); } catch (e) {} });
-  if(!opts.firstMeeting)await ctx.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","1");});
+  if(!opts.firstMeeting)await ctx.addInitScript(()=>{if(location.protocol!=="about:")localStorage.setItem("speakingClub.rules","2");});
   const p = await ctx.newPage();
   p._errors = [];
   p._dialogs = [];
@@ -76,7 +86,7 @@ async function eventually(fn, msg, ms = 10000) {
   while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (e) { last = e; } await sleep(250); }
   throw new assert.AssertionError({ message: msg + (last ? " (" + last.message + ")" : "") });
 }
-function noErrors(...pages) { for (const p of pages) assert.deepStrictEqual(p._errors, [], "page errors"); }
+function noErrors(...pages) { for (const p of pages) assert.deepStrictEqual(p._errors, [], "page errors: "+p._errors.slice(0,3).join(" | ")); }
 function stored(p) { return p.evaluate(() => localStorage.getItem("speechcraftMeeting.v2") || ""); }
 
 async function acceptDecision(page,label,{reload=false}={}){

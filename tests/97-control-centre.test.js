@@ -1,0 +1,27 @@
+const T=require("./lib"),assert=require("node:assert/strict");
+const mesh=require("./38-host-replacement.test");
+module.exports=browser=>mesh(browser,false,async({host,timer,speaker,pages,mid,faults})=>{
+ const read=async p=>JSON.parse(await T.stored(p));
+ await host.click("[data-nav=now]");
+ await speaker.click("[data-nav=now]");
+ assert.equal(await speaker.locator(".meetingDesk").count(),0);
+ await timer.click("[data-tab=tt]");
+ await timer.fill('#view input[placeholder^="Speaker name"]',"Taylor");
+ await timer.click("#qstart");
+ const clock=()=>host.innerText("#deskTimers");
+ await T.eventually(async()=>/Taylor.*running/.test(await clock()),"live timer synced",25000);
+ const initial=(await read(host)).rows.tt[0];
+ faults.offline=1;
+ await timer.click("[data-act=livestop]");
+ await T.eventually(async()=>!!(await read(timer)).rows.tt[0].end,"local stop");
+ await T.eventually(async()=>/Disconnected/.test(await host.innerText("#deskSummary")),"missing Timer device",45000);
+ assert.match(await clock(),/Taylor.*running/);
+ assert.match(await host.innerText("#deskDelay"),/Confirm the stop time/);
+ assert.match(await host.innerText("#deskClosing"),/Check active timers/);
+ delete faults.offline;
+ await T.eventually(async()=>/No active timers/.test(await clock()),"stop synced",30000);
+ await T.eventually(async()=>(await Promise.all(pages.map(read))).every(s=>s.mid===mid&&s.rows.tt.length===1&&s.rows.tt[0].id===initial.id&&s.rows.tt[0].end),"one shared stopped turn",30000);
+ assert.doesNotMatch(await host.innerText("#deskClosing"),/Check active timers/);
+ assert.equal(await host.innerText("#deskDelay"),"");
+ T.noErrors(...pages);
+});

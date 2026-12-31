@@ -159,10 +159,10 @@ setInterval(flushPending,5000);
 function evStateText(speaker,d){
   if(feedbackTargetBlocked(speaker)) return 'Sending paused. This participant is blocked on this device.';
   d=d||{};
-  if(!d.submitted) return '✍ <b>Draft</b> — unlock your feedback PIN on each device to sync it privately. Tap <b>Submit</b>; then only <b>'+esc(speaker)+'</b> can read it.';
+  if(!d.submitted) return '✍ <b>Draft</b> — unlock your feedback PIN on each device to sync it privately. Tap <b>Submit</b> to send encrypted feedback to <b>'+esc(speaker)+'</b>. Synced copies can show names and times.';
   if(d.changed) return '✏️ You changed this after submitting. Tap <b>Update submission</b> to send the new version.';
   if(!keyRec(speaker)) return '⏳ <b>Submitted</b> — waiting for '+esc(speaker)+' to set up their feedback PIN. It will be delivered automatically, encrypted.';
-  return '✅ <b>Submitted</b> '+(d.submittedAt?'at '+new Date(d.submittedAt).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})+' ':'')+'— only '+esc(speaker)+' can read it (encrypted).';
+  return '✅ <b>Submitted</b> '+(d.submittedAt?'at '+new Date(d.submittedAt).toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"})+' ':'')+'— encrypted for '+esc(speaker)+'. Names and times can remain visible.';
 }
 function evSubmitBtn(d){
   if(d?.speaker&&feedbackTargetBlocked(d.speaker))return '';
@@ -233,7 +233,7 @@ function syncPrivateDrafts(){
         if(r.key.startsWith("setting|rep|")&&typeof value==="boolean"){
           var report=r.key.slice("setting|rep|".length);
           if(/^[a-z]+$/.test(report)) L.rep[report]=value;
-          if(document.getElementById("reportWrap")?.classList.contains("on")) buildReport();
+          refreshOpenMeetingReport();
         } else if(r.key.startsWith("setting|")){
           var setting=r.key.slice("setting|".length);
           if(DEVICE_SETTINGS.includes(setting)&&setting!=="rep"&&

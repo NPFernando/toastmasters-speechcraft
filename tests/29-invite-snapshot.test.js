@@ -1,7 +1,7 @@
 const T = require("./lib");
 
 module.exports = async (browser) => {
-  const host = await T.device(browser);
+  const host = await T.device(browser,{url:T.SITE});
   const code = await T.host(host, "Host", ["coord","ttm"]);
   await T.setCoordPin(host);
   await T.setRole(host, "timer", "Returning");
@@ -9,7 +9,7 @@ module.exports = async (browser) => {
   await host.fill("#topicInput", "Question from the hosted meeting");
   await host.click("#addTopics");
 
-  const returning = await T.device(browser);
+  const returning = await T.device(browser,{url:T.SITE});
   await T.solo(returning, "Returning", ["ttm"]);
   await returning.fill("#topicInput", "Question from a previous local meeting");
   await returning.click("#addTopics");
@@ -19,9 +19,11 @@ module.exports = async (browser) => {
     saved.conn = { mode: "join", code: code.replace(/-/g, "") };
     localStorage.setItem(key, JSON.stringify(saved));
   }, code);
-  await returning.goto(T.URL + "#join=" + code);
+  await returning.goto(T.SITE + "#join=" + code);
   await returning.locator('[data-rtab="timer"].on').waitFor();
   T.assert.equal(await returning.locator('[data-rtab="ttm"]').count(), 0);
+  const mid = JSON.parse(await T.stored(host)).mid;
+  await T.eventually(async()=>JSON.parse(await T.stored(returning)).mid===mid,"joined meeting persisted before reload");
   await returning.reload();
   await returning.locator('[data-rtab="timer"].on').waitFor();
   await T.eventually(async () => /Synced/.test(await returning.innerText("#connTxt")), "same meeting syncs after reload");

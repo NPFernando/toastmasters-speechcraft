@@ -37,3 +37,38 @@
 @media screen and (max-height:540px),screen and (max-width:640px){
   html.big #live,html.big #nowStrip{position:static}
 }
+
+#roles .rtabs,#roles .roleTools,#roles .rtab span{min-width:0}
+#roles .rtab,#roles [data-rdrop]{max-width:100%;min-height:44px;overflow-wrap:anywhere;white-space:normal}
+#roles .rtab{flex-wrap:wrap;justify-content:center;font-size:1rem}
+#roles [data-rdrop]{margin-block:4px}
+#roles :focus-visible,#bnav button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+@media(max-width:539px){
+  html{scroll-padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
+}
+
+.taskNext{line-height:1.45;overflow-wrap:anywhere;margin-block:4px}
+.taskNext b{color:var(--brand);margin-inline-end:.4em}
+#guestRole{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#hostReview{color:var(--brand);overflow-wrap:anywhere}
+
+.readiness{overflow-wrap:anywhere}
+.readiness h3{margin:0 0 .4rem}
+.readiness details{border-top:1px solid var(--line)}
+.readiness summary{cursor:pointer;min-height:48px;padding-block:12px;font-weight:600}
+.readiness summary b{color:var(--brand);background:var(--chip);padding:.2em .55em;border-radius:1em}
+.readiness ul{margin:.25rem 0;padding-inline-start:1.2rem}
+.readiness .linkbtn{min-height:44px;white-space:normal;text-align:start}
+
+.deskGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.75rem}
+.deskGrid>div{min-width:0;background:var(--chip);border-radius:12px;padding:.85rem;overflow-wrap:anywhere}
+.deskGrid>div:last-child{grid-column:1/-1}
+.deskGrid h3{margin:0;color:var(--brand);font-size:1rem}
+.deskGrid p{margin:.4rem 0 0;white-space:pre-line;line-height:1.5;font-variant-numeric:tabular-nums}
+
+#repPick .recapPicker{display:grid;gap:.3rem;flex-basis:100%;min-width:0;margin-bottom:.5rem}
+#recapView{min-width:0;max-width:100%;width:100%;min-height:44px}
+.nextSteps,.courseRecap{padding-inline-start:1.4rem;overflow-wrap:anywhere}
+.nextSteps li,.courseRecap li{margin-block:.65rem}
+.nextSteps fieldset{min-width:0}
+#report{overflow-wrap:anywhere}

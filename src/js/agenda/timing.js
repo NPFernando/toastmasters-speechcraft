@@ -44,7 +44,7 @@ function agSpanText(){
   var a=hm2min(L1[0].time), b=hm2min(L1[L1.length-1].time); if(a==null||b==null) return "";
   var len=b-a; return fmtHM(L1[0].time)+" – "+fmtHM(L1[L1.length-1].time)+" · "+(len>=60?Math.floor(len/60)+" h ":"")+(len%60?len%60+" min":"")+" to the last item";
 }
-/* on the day: the Toastmaster can push the rest of the agenda later or earlier without changing the printed times */
+/* on the day: the meeting host can push the rest of the agenda later or earlier without changing the printed times */
 function rt(it){ if(!it) return ""; var a=S.run&&S.run.adj&&S.run.adj[it.id]; if(!a) return it.time; var m=hm2min(it.time); return m==null?it.time:min2hm(m+a); }
 function runAdjust(delta){
   var c=curItem(), rest=c.i>=0?c.its.slice(c.i+1):c.its; if(!rest.length||!delta) return;

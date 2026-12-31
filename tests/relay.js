@@ -13,7 +13,8 @@ const server=http.createServer((req,res)=>{
   res.end(fs.readFileSync(path.resolve(__dirname,"..",file)));
 });
 const wss=new WebSocketServer({server});
-server.listen(port,"127.0.0.1");
+server.listen(port,"127.0.0.1",()=>process.send?.("ready"));
+process.once("disconnect",()=>process.exit(0));
 const subs=new Set(); // {ws,id,filters}
 const match=(f,ev)=>{
   if(f.kinds&&!f.kinds.includes(ev.kind)) return false;

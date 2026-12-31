@@ -7,6 +7,9 @@ module.exports = async (b) => {
   await C.fill("[data-rpadd-in=speakers]", "Ziony"); await C.click("[data-rpadd=speakers]");
   await C.fill("[data-rpadd-in=sevals]", "Rashmi"); await C.click("[data-rpadd=sevals]");
   await C.selectOption('[data-assign="Ziony"]', "Rashmi");
+  await C.click("[data-nav=now]");
+  T.assert.match(await C.innerText("#deskReviews"),/Ziony.*Rashmi/);
+  T.assert.match(await C.innerText("#deskSpeakers"),/Ziony/);
   const Z = await T.device(b, { phone: true });
   await T.join(Z, code, "Ziony", ["speaker"]);
   await Z.fill("[data-sp=title]", "The day I learned to fail");
@@ -18,6 +21,8 @@ module.exports = async (b) => {
   await E.fill("[data-evf=c1]", "SECRET-ABC123 great opener");
   await T.sleep(1500); await E.click("#evSubmit");
   await T.eventually(async () => /1 submitted evaluation/.test(await Z.innerText("#view")), "speaker gets the evaluation");
+  await T.eventually(async()=>/1 of 1 submitted/.test(await C.innerText("#deskReviews")),"coordinator sees submission");
+  T.assert.ok(!(await C.innerText(".meetingDesk")).includes("SECRET-ABC123"));
   await Z.click("#cardOpen");
   await T.eventually(async () => /SECRET-ABC123/.test(await Z.innerText("#report")), "speaker can read it");
   for (const p of [C, Z, E]) T.assert.ok(!(await T.stored(p)).includes("SECRET-ABC123"), "no plaintext in synced data");

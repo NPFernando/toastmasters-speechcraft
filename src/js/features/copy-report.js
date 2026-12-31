@@ -5,7 +5,7 @@ function reportText(role){
     L1.push("⏱ Timer's report — "+hd);
     SESSIONS.forEach(function(s){ var d=S.rows[s.id].filter(function(r){return rowState(r)==="done";}); if(!d.length) return; L1.push(""); L1.push(s.name+":"); d.forEach(function(r,i){ L1.push("• "+displayName(r,i)+" — "+fmt(elapsed(r,t))+" — "+status(s.id,r,t).text+pauseNote(r)); }); });
   } else if(role==="ah"){
-    L1.push("🔢 Ah-Counter's report — "+hd);
+    L1.push("🔢 Filler counter's report — "+hd);
     S.ahRows.forEach(function(r){ var w=S.fill.words.filter(function(x){return r.c[x];}).map(function(x){return x+" "+r.c[x];}); L1.push("• "+r.name+" ("+ahFormatName(r.format)+"): "+(w.join(", ")||"none")+" (total "+ahTotal(r)+")"); });
   } else if(role==="gram"){
     L1.push("📝 Grammarian's report — "+hd); if(S.gram.wotd) L1.push("Word of the Day: "+S.gram.wotd+(S.gram.meaning?" — "+S.gram.meaning:""));
@@ -30,8 +30,8 @@ function copyBtn(role){ return '<button class="btn sm" data-copyrep="'+role+'">�
 (function(){
   document.getElementById("roles").addEventListener("click",function(e){
     var t=e.target;
-    var dr=t.closest("[data-rdrop]"); if(dr){ e.stopPropagation(); dropRole(dr.dataset.rdrop); return; }
-    var rt=t.closest("[data-rtab]"); if(rt){ switchRole(rt.dataset.rtab); return; }
+    var dr=t.closest("[data-rdrop]"); if(dr){ e.stopPropagation(); confirmRoleRemoval(dr.dataset.rdrop); return; }
+    var rt=t.closest("[data-rtab]"); if(rt){ switchRole(rt.dataset.rtab); if(e.detail===0)focusMeetingSection("view"); return; }
     if(t.closest("[data-radd]")){ W.add=true; openWelcome("role"); return; }
     var ra=t.closest("[data-raddall]"); if(ra){ var added=ra.dataset.raddall.split(","); L.roles=uniq(myRoles().concat(added)); L.rolesMid=S.mid; saveRoleChoices(added,true); saveL(); NET.hello(); renderAll(); return; }
   });
