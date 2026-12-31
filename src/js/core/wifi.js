@@ -12,7 +12,7 @@ function wifiAddress(ip){
 function wifiInvite(){
   var c=NET.room;
   return '<div class="wcard"><b>Local Wi-Fi · '+(PRACTICE?"Practice":"Meeting")+'</b>'+
-    (NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><div class="localInvite" style="max-width:220px;margin:auto">'+qrSvg("speechcraft:wifi:"+c.label+":"+c.ip)+'</div><p>Scan this QR in Speaking Club Companion or choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
+    (NET.mode==="host"&&NET.hybrid?"":NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><div class="localInvite" style="max-width:220px;margin:auto">'+qrSvg("speechcraft:wifi:"+c.label+":"+c.ip)+'</div><p>Scan this QR in Speaking Club Companion or choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
     c.tag?'<p>Show this number to the host</p><div class="code">'+esc(c.tag)+'</div>':'')+
     '<div role="status">'+esc(NET.msg||syncStatusLabel())+' · '+onlinePeople().length+' online</div>'+reconnectAdvice()+'</div>';
 }
@@ -224,7 +224,10 @@ function wifiStart(host,ip,key,label){
       if(p.to&&p.to!==id)return;
       if(p.m.t==="wifi-pulse"){
         rememberPolicy(p);
-        if(!host&&p.m.host&&p.node===room.ip)room.hybridMid=p.m.sharing?S.mid:null;
+        if(!host&&p.m.host&&p.node===room.ip){
+          room.hybridMid=p.m.sharing?S.mid:null;
+          if(p.m.sharing===false&&hybridRoute?.label===label)clearHybridRoute();
+        }
         if(NET.info[p.from])NET.info[p.from].last=nowMs;
         else if(host&&heard.size<5)sendHello(p.from);
         return;

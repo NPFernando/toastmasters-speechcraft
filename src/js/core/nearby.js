@@ -20,6 +20,7 @@ function askNearby(ip,label){
   wifiStart(false,ip,"",label||"");renderWelcome();
 }
 function nearbyResult(line){
+  if(hybridRoute?.search){hybridRoute.search(line);return;}
   var list=document.getElementById("nearbyList");
   if(!list||NET.mode){nearbyBusy=false;pendingCode="";return;}
   if(line==="done"){
@@ -28,7 +29,7 @@ function nearbyResult(line){
       var manual=document.getElementById("manualConnection");if(manual)manual.hidden=false;
     }
     if(!nearbyRooms.size)list.textContent="No meetings found. Check that everyone is on the same Wi-Fi and the host is open.";
-    finishLookup();return;
+    if(!finishHybridLookup())finishLookup();return;
   }
   var [ip,label]=line.split(" ");
   if(!wifiAddress(ip)||!(/^[MP][A-Z0-9]{6}$/).test(label)||nearbyRooms.size>=32)return;

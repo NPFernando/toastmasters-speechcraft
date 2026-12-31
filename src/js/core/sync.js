@@ -56,6 +56,7 @@ function setStatus(st,msg){
   var changed=st!==NET.status;
   NET.status=st;
   if(changed)refreshReadiness();
+  if(NET.room?.waiting&&st==="wait")msg="Waiting for host approval. Confirm "+NET.room.approvalTag+" with the host.";
   NET.msg=msg||""; refreshDashboardOnline(); renderConnBtn(); renderRoles(); if(document.getElementById("connModal").classList.contains("on")) renderConnBox(); refreshWelcome(); }
 /* the same person on several devices (e.g. laptop + phone) counts once */
 function onlinePeople(){
@@ -72,6 +73,7 @@ function onlinePeople(){
 function devTag(g){ return g.devices>1?' <span class="saved">· '+g.devices+' devices</span>':''; }
 function peopleRoleNames(g){ return g.roles.map(roleName).join(" + "); }
 function refreshPeers(){
+  if(NET.room?.waiting)return;
   var t=now(), list=[{role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),host:NET.mode==="host",me:true}];
   Object.keys(NET.info).forEach(function(id){ var p=NET.info[id]; if(t-p.last<20000) list.push(p); });
   NET.peers=list; refreshHealth(); crewRefresh();
@@ -96,18 +98,20 @@ function onlineSupported(){
   alert("Online meeting codes need a browser with WebRTC. Try a different browser or work offline on this device.");
   return false;
 }
-function startMeeting(code,asHost){
+function startMeeting(code,asHost,session){
   if(!rulesAgreed())return participationRules(()=>{startMeeting(code,asHost);if(document.querySelector("#welcome.on"))renderWelcome();else renderConnBox();});
   if(!onlineSupported())return;
   stopNet(true);
   if(typeof Trystero==="undefined"){ setStatus("err","The connection library didn't load."); return; }
+  if(!asHost&&/^0[A-Z2-9]{5}$/.test(code)&&!session){waitHybrid(code);return;}
   NET.mode=asHost?"host":"join"; NET.code=code; NET.info={}; NET.peers=[]; L.lastCode=code; L.lastHost=!!asHost; NET.synced=!!asHost; NET.awaitingSnapshot=!asHost; NET.lastSync=0; NET.decided=!!asHost;
   L.conn={mode:NET.mode,code:code}; saveL();
   var cfg={appId:APP_ID,password:"dtc-speechcraft|"+code};
   try{ var q=new URLSearchParams(location.search).get("relay"); if(q) cfg.relayConfig={urls:[q],redundancy:1}; }catch(e){}
-  try{ NET.room=Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase()); }
+  try{ NET.room=session?hybridTransport(session):Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase()); }
   catch(e){ setStatus("err","Couldn't start the connection: "+(e&&e.message||e)); return; }
   var room=NET.room;
+  if(session)room.hybridSession=session;
   NET.act=rtcMeetingAction(room);
   NET.act.onMessage=function(data,ctx){ if(NET.room===room) onMsg(ctx&&ctx.peerId,data); };
   room.onPeerJoin=function(pid){
@@ -130,6 +134,8 @@ function startMeeting(code,asHost){
 function startHost(code){ startMeeting(code,true); }
 function startJoin(code){ startMeeting(code,false); }
 function stopNet(keep){
+  NET.resumeHybrid=null;
+  if(!keep)clearHybridRoute();
   stopHybrid();viaHost.clear();
   resetChecks();
   if(!keep) NET.reconnecting=false;
@@ -196,6 +202,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
   if(m.t==="late-copy"){receiveLate(m.copy);return;}
   if(!m.state||typeof m.state.mid!=="string"||!m.state.mid||!(m.host||m.synced)) return;
   var remote; try{ remote=normalize(clone(m.state)); }catch(e){ return; }
+  if(hybridRoute?.mid&&hybridRoute.mid!==remote.mid&&remote.previousMid!==hybridRoute.mid)return;
   var changed=false;
   var newMeeting=remote.mid!==S.mid;
   if(newMeeting){
@@ -264,11 +271,21 @@ setInterval(function(){
 window.addEventListener("offline",function(){
   if(NET.mode!=="join"||!NET.room||NET.room.wifi) return;
   NET.reconnecting=NET.synced;
+  var session=NET.room.hybridSession;
   stopNet(true);
+  if(session)NET.resumeHybrid={code:NET.code,session,mid:S.mid};
+  if(hybridRoute?.local?.mid===S.mid){
+    restoreHybridWifi(hybridRoute);
+    return;
+  }
   setStatus("wait","Network disconnected. Reconnecting when you’re back online…");
 });
 window.addEventListener("online",function(){
-  if(NET.mode==="join"&&!NET.room&&NET.code) startJoin(NET.code);
+  if(NET.mode==="join"&&!NET.room&&NET.code){
+    var saved=NET.resumeHybrid;
+    if(saved?.code===NET.code&&saved.mid===S.mid)startMeeting(NET.code,false,saved.session);
+    else startJoin(NET.code);
+  }
 });
 function sayBye(){ if(NET.room) sendAll({t:"bye"}); }
 function describeMeeting(st){
@@ -294,6 +311,8 @@ function renderConnBtn(){
   var b=document.getElementById("connBtn"), tx=document.getElementById("connTxt");
   b.className="conn"+(NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
   var label=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
+  if(NET.hybrid?.pending?.size)label="Guests waiting · "+NET.hybrid.pending.size;
+  if(NET.room?.waiting)label="Approval · "+NET.room.approvalTag;
   // Replacing text during a press can interrupt the connection button tap.
   if(tx.textContent!==label)tx.textContent=label;
   b.title=NET.lastSync?"Last meeting data received at "+new Date(NET.lastSync).toLocaleTimeString():syncStatusLabel();

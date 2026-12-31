@@ -124,7 +124,20 @@ module.exports = async (browser,{localOnly=false}={}) => {
   const onlineCode=(await host.locator("#connBox section .code").innerText()).replace("-","");
   T.assert.notEqual(onlineCode,label.slice(1));
   const remote=await T.device(browser);
-  try{await T.join(remote,onlineCode,"Remote participant",["member"]);}catch(e){
+  try{
+    const hybridQR=await host.locator("#connBox section .qr svg").screenshot();
+    await remote.evaluate(()=>Object.defineProperty(navigator,"mediaDevices",{value:undefined,configurable:true})&&true);
+    await remote.click("#scanInvite");
+    await remote.setInputFiles("dialog input[type=file]",{...file,buffer:hybridQR});
+    await remote.click("#confirmQR");
+    await host.waitForSelector("[data-admit]");
+    T.assert.ok(!(await T.stored(remote)).includes("Local-only venue"));
+    const tag=(await host.innerText("#connBox section")).match(/Confirm (\d{6})/)[1];
+    T.assert.ok((await remote.innerText("#wbox")).includes(tag));
+    await host.click("[data-admit]");
+    await remote.waitForSelector("#wGrid");
+    await T.pickWho(remote,"Remote participant",["member"]);
+  }catch(e){
     console.log("hybrid",await host.innerText("#connBox section"),await remote.innerText("#wbox"),host._errors,remote._errors);throw e;
   }
   await T.eventually(async()=>(await T.stored(remote)).includes("Local-only venue"),"online guest received LAN meeting",20000);

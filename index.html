@@ -16163,6 +16163,7 @@ function setStatus(st,msg){
   var changed=st!==NET.status;
   NET.status=st;
   if(changed)refreshReadiness();
+  if(NET.room?.waiting&&st==="wait")msg="Waiting for host approval. Confirm "+NET.room.approvalTag+" with the host.";
   NET.msg=msg||""; refreshDashboardOnline(); renderConnBtn(); renderRoles(); if(document.getElementById("connModal").classList.contains("on")) renderConnBox(); refreshWelcome(); }
 /* the same person on several devices (e.g. laptop + phone) counts once */
 function onlinePeople(){
@@ -16179,6 +16180,7 @@ function onlinePeople(){
 function devTag(g){ return g.devices>1?' <span class="saved">· '+g.devices+' devices</span>':''; }
 function peopleRoleNames(g){ return g.roles.map(roleName).join(" + "); }
 function refreshPeers(){
+  if(NET.room?.waiting)return;
   var t=now(), list=[{role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),host:NET.mode==="host",me:true}];
   Object.keys(NET.info).forEach(function(id){ var p=NET.info[id]; if(t-p.last<20000) list.push(p); });
   NET.peers=list; refreshHealth(); crewRefresh();
@@ -16203,18 +16205,20 @@ function onlineSupported(){
   alert("Online meeting codes need a browser with WebRTC. Try a different browser or work offline on this device.");
   return false;
 }
-function startMeeting(code,asHost){
+function startMeeting(code,asHost,session){
   if(!rulesAgreed())return participationRules(()=>{startMeeting(code,asHost);if(document.querySelector("#welcome.on"))renderWelcome();else renderConnBox();});
   if(!onlineSupported())return;
   stopNet(true);
   if(typeof Trystero==="undefined"){ setStatus("err","The connection library didn't load."); return; }
+  if(!asHost&&/^0[A-Z2-9]{5}$/.test(code)&&!session){waitHybrid(code);return;}
   NET.mode=asHost?"host":"join"; NET.code=code; NET.info={}; NET.peers=[]; L.lastCode=code; L.lastHost=!!asHost; NET.synced=!!asHost; NET.awaitingSnapshot=!asHost; NET.lastSync=0; NET.decided=!!asHost;
   L.conn={mode:NET.mode,code:code}; saveL();
   var cfg={appId:APP_ID,password:"dtc-speechcraft|"+code};
   try{ var q=new URLSearchParams(location.search).get("relay"); if(q) cfg.relayConfig={urls:[q],redundancy:1}; }catch(e){}
-  try{ NET.room=Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase()); }
+  try{ NET.room=session?hybridTransport(session):Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase()); }
   catch(e){ setStatus("err","Couldn't start the connection: "+(e&&e.message||e)); return; }
   var room=NET.room;
+  if(session)room.hybridSession=session;
   NET.act=rtcMeetingAction(room);
   NET.act.onMessage=function(data,ctx){ if(NET.room===room) onMsg(ctx&&ctx.peerId,data); };
   room.onPeerJoin=function(pid){
@@ -16237,6 +16241,8 @@ function startMeeting(code,asHost){
 function startHost(code){ startMeeting(code,true); }
 function startJoin(code){ startMeeting(code,false); }
 function stopNet(keep){
+  NET.resumeHybrid=null;
+  if(!keep)clearHybridRoute();
   stopHybrid();viaHost.clear();
   resetChecks();
   if(!keep) NET.reconnecting=false;
@@ -16303,6 +16309,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
   if(m.t==="late-copy"){receiveLate(m.copy);return;}
   if(!m.state||typeof m.state.mid!=="string"||!m.state.mid||!(m.host||m.synced)) return;
   var remote; try{ remote=normalize(clone(m.state)); }catch(e){ return; }
+  if(hybridRoute?.mid&&hybridRoute.mid!==remote.mid&&remote.previousMid!==hybridRoute.mid)return;
   var changed=false;
   var newMeeting=remote.mid!==S.mid;
   if(newMeeting){
@@ -16371,11 +16378,21 @@ setInterval(function(){
 window.addEventListener("offline",function(){
   if(NET.mode!=="join"||!NET.room||NET.room.wifi) return;
   NET.reconnecting=NET.synced;
+  var session=NET.room.hybridSession;
   stopNet(true);
+  if(session)NET.resumeHybrid={code:NET.code,session,mid:S.mid};
+  if(hybridRoute?.local?.mid===S.mid){
+    restoreHybridWifi(hybridRoute);
+    return;
+  }
   setStatus("wait","Network disconnected. Reconnecting when you’re back online…");
 });
 window.addEventListener("online",function(){
-  if(NET.mode==="join"&&!NET.room&&NET.code) startJoin(NET.code);
+  if(NET.mode==="join"&&!NET.room&&NET.code){
+    var saved=NET.resumeHybrid;
+    if(saved?.code===NET.code&&saved.mid===S.mid)startMeeting(NET.code,false,saved.session);
+    else startJoin(NET.code);
+  }
 });
 function sayBye(){ if(NET.room) sendAll({t:"bye"}); }
 function describeMeeting(st){
@@ -16401,6 +16418,8 @@ function renderConnBtn(){
   var b=document.getElementById("connBtn"), tx=document.getElementById("connTxt");
   b.className="conn"+(NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
   var label=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
+  if(NET.hybrid?.pending?.size)label="Guests waiting · "+NET.hybrid.pending.size;
+  if(NET.room?.waiting)label="Approval · "+NET.room.approvalTag;
   // Replacing text during a press can interrupt the connection button tap.
   if(tx.textContent!==label)tx.textContent=label;
   b.title=NET.lastSync?"Last meeting data received at "+new Date(NET.lastSync).toLocaleTimeString():syncStatusLabel();
@@ -16495,6 +16514,7 @@ function askNearby(ip,label){
   wifiStart(false,ip,"",label||"");renderWelcome();
 }
 function nearbyResult(line){
+  if(hybridRoute?.search){hybridRoute.search(line);return;}
   var list=document.getElementById("nearbyList");
   if(!list||NET.mode){nearbyBusy=false;pendingCode="";return;}
   if(line==="done"){
@@ -16503,7 +16523,7 @@ function nearbyResult(line){
       var manual=document.getElementById("manualConnection");if(manual)manual.hidden=false;
     }
     if(!nearbyRooms.size)list.textContent="No meetings found. Check that everyone is on the same Wi-Fi and the host is open.";
-    finishLookup();return;
+    if(!finishHybridLookup())finishLookup();return;
   }
   var [ip,label]=line.split(" ");
   if(!wifiAddress(ip)||!(/^[MP][A-Z0-9]{6}$/).test(label)||nearbyRooms.size>=32)return;
@@ -16619,6 +16639,7 @@ function lookupCode(raw){
     joinHint("Enter the six letters and numbers from the host.");
     field.setAttribute("aria-invalid","true");field.focus();return;
   }
+  if(pastedRoute?.code===code){routeHybrid(pastedRoute);return;}
   if(!localJoinAvailable()){joinOnline(code);return;}
   pendingCode=code;
   joinHint("Checking nearby meetings first…");
@@ -16646,7 +16667,7 @@ function readInvitation(raw){
     if(u.origin!==publicSite.origin||u.pathname!==publicSite.pathname||u.username||u.password)return null;
     var params=new URLSearchParams(u.hash.slice(1)),code=params.get("join")||"";
     if(!/^[A-Z0-9]{3}-?[A-Z0-9]{3}$/i.test(code))return null;
-    return {code:cleanCode(code),practice:u.searchParams.get("as")==="practice"};
+    return {code:cleanCode(code),route:readRoute(params,cleanCode(code)),practice:u.searchParams.get("as")==="practice"};
   }catch(e){return null;}
 }
 var scanner=null;
@@ -16674,10 +16695,10 @@ function scanFrame(q,source,w,h){
   }else if(invite.practice!==PRACTICE)joinHint("Switch between practice and real meetings before scanning this code.");
   else {
     document.getElementById("wCode").value=fmtCode(invite.code);
-    var d=welcomeDialog("Join online?",'<p>Check the meeting code with your host before joining.</p>'+
+    var d=welcomeDialog(invite.route?"Join by Wi-Fi or online?":"Join online?",'<p>Check the meeting code with your host before joining.</p>'+
       '<div class="code">'+esc(fmtCode(invite.code))+'</div><div class="dialogActions"><button class="btn primary" id="confirmQR">Join meeting</button><button class="btn" id="cancelQR">Cancel</button></div>',document.getElementById("scanInvite"));
     d.querySelector("#cancelQR").onclick=()=>d.close();
-    d.querySelector("#confirmQR").onclick=()=>{d.close();joinOnline(invite.code);};
+    d.querySelector("#confirmQR").onclick=()=>{d.close();if(invite.route)routeHybrid(invite.route);else joinOnline(invite.code);};
   }
   return true;
 }
@@ -16776,23 +16797,109 @@ document.addEventListener("paste",function(e){
   }
   e.target.value=fmtCode(invite.code);
   e.target.dispatchEvent(new Event("input",{bubbles:true}));
-  joinHint("Check the code with the host, then choose Join.");
+  pastedRoute=invite.route;
+  joinHint(invite.route?"Wi-Fi first, then online with host approval.":"Check the code with the host, then choose Join.");
 });
 document.addEventListener("input",function(e){
   if(e.target.id!=="wCode")return;
-  pendingCode="";
+  pendingCode="";pastedRoute=null;
   e.target.removeAttribute("aria-invalid");joinHint("");
 });
+
+// Route hints are scoped to this invitation. Never send LAN keys to the relay.
+var hybridRoute=null,pastedRoute=null;
+function clearHybridRoute(){hybridRoute=null;pastedRoute=null;}
+function readRoute(params,code){
+  var label=params.get("near")||"";
+  return /^0[A-Z2-9]{5}$/.test(code)&&/^[MP][A-Z2-9]{6}$/.test(label)&&label[0]===(PRACTICE?"P":"M")?{label,code}:null;
+}
+function routeHybrid(route){
+  if(NET.room)return;
+  if(!rulesAgreed())return participationRules(()=>routeHybrid(route));
+  pendingCode="";pastedRoute=null;
+  hybridRoute=route;
+  W.code=route.code;
+  if(!localJoinAvailable()||!document.getElementById("nearbyList")){joinOnline(route.code);return;}
+  route.searching=true;
+  if(!nearbyBusy)findNearby();
+}
+function finishHybridLookup(){
+  var route=hybridRoute;
+  if(!route?.searching||NET.room)return false;
+  route.searching=false;
+  var matches=Array.from(nearbyRooms).filter(pair=>pair[1]===route.label);
+  if(matches.length===1){
+    askNearby(matches[0][0],route.label);
+  }else joinOnline(route.code);
+  return true;
+}
+function restoreHybridWifi(route){
+  var c=route.local;
+  route.switched=now();
+  route.lost=0;
+  L.conn=c;
+  wifiStart(false,c.ip,c.key,c.label);
+}
+function hybridFallback(){
+  var route=hybridRoute,room=NET.room;
+  if(!route||!room||NET.hybrid)return;
+  if(NET.mode!=="join"&&!(room.wifi&&room.isolated&&route.local))return;
+  if(NET.synced){
+    if(route.mid&&route.mid!==S.mid){clearHybridRoute();return;}
+    route.mid=S.mid;
+  }
+  if(room.wifi){
+    if(room.label!==route.label)return;
+    if(NET.synced&&L.conn?.wifi&&L.conn.mid===S.mid&&NET.mode==="join")route.local={...L.conn};
+    if(room.connected&&!room.isolated){route.lost=0;return;}
+    if(navigator.onLine===false||typeof RTCPeerConnection!=="function")return;
+  }else{
+    if(NET.code!==route.code||!localJoinAvailable())return;
+    if(Object.values(NET.info).some(p=>p.host&&now()-p.last<12000)){
+      route.lost=0;return;
+    }
+    if(room.waiting&&route.local&&navigator.onLine&&now()-route.switched<45000)return;
+  }
+  route.lost=route.lost||now();
+  if(now()-route.lost<8000||now()-(route.switched||0)<18000)return;
+  route.lost=0;
+  route.switched=now();
+  if(room.wifi){
+    showToastMsg("Wi-Fi lost. Requesting online access.");
+    startJoin(route.code);
+  }else if(route.local&&route.local.mid===S.mid){
+    restoreHybridWifi(route);
+  }else{
+    searchHybridWifi(route,room);
+  }
+}
+async function searchHybridWifi(route,room){
+  if(route.search||nearbyBusy)return;
+  var ips=new Set();
+  route.search=line=>{
+    var [ip,label]=line.split(" ");
+    if(label===route.label&&wifiAddress(ip))ips.add(ip);
+    if(line!=="done")return;
+    route.search=null;
+    if(hybridRoute!==route||NET.room!==room||ips.size!==1||
+       Object.values(NET.info).some(p=>p.host&&now()-p.last<12000))return;
+    wifiStart(false,Array.from(ips)[0],"",route.label);
+  };
+  var done=route.search;
+  setTimeout(()=>{if(route.search===done)route.search=null;},6000);
+  if(packagedPortal)wifiNative("search");
+  else try{
+    (await (await fetch("/nearby",{headers:{"X-Speechcraft":"nearby"},cache:"no-store"})).json()).forEach(done);
+    done("done");
+  }catch(e){route.search=null;}
+}
+setInterval(hybridFallback,1500);
 /* One opt-in internet connection on the local host. Only the existing
    shared meeting crosses it. LAN keys, addresses and private drafts stay local. */
 var viaHost=new Map();
 function hybridPanel(){
   if(NET.mode!=="host"||!NET.synced)return "";
-  if(NET.hybrid){
-    return '<section class="card"><h3>Online guests</h3><p>Share this online code privately. Keep this host awake and connected to both networks.</p>'+
-      '<div class="code">'+fmtCode(NET.hybrid.code)+'</div><div style="max-width:200px;margin:auto">'+qrSvg(SITE_URL+(PRACTICE?"?as=practice":"")+"#join="+fmtCode(NET.hybrid.code))+'</div>'+
-      '<p role="status">'+NET.hybrid.peers.size+' connected online. Local Wi-Fi stays open.</p><button id="hybridStop" class="btn">Stop online sharing</button></section>';
-  }
+  if(NET.hybrid)return hybridCard(NET.hybrid);
   if(NET.room.isolated||!NET.room.connected)return '<p role="status">Online sharing is paused until Wi-Fi reconnects.</p>';
   var recovery=NET.room.hybridMid===S.mid;
   if(!isMainCoord()&&(!recovery||!S.pin.hash))return "";
@@ -16808,7 +16915,7 @@ function stopHybrid(){
   var panel=document.querySelector("#connBox [data-wifi-sharing]");
   if(panel){panel.textContent="";panel.lastHTML=null;}
   for(var pid of h.peers)delete NET.info[pid];
-  try{h.room.leave();}catch(e){}
+  try{h.lobby?.leave();h.room.leave();}catch(e){}
 }
 function canShare(room){
   return room===NET.room&&room?.wifi&&room.connected&&!room.isolated&&NET.synced&&
@@ -16822,7 +16929,7 @@ function reviewHybrid(){
   var d=room.hybridApproval=document.createElement("dialog");
   d.className="mcDialog";
   d.setAttribute("aria-labelledby","approveTitle");
-  d.innerHTML='<form><h2 id="approveTitle">Approve online sharing</h2><p>Ask the coordinator to enter their PIN on this device. Tell everyone before sharing. Code holders can see and edit earlier entries. Connection services may process internet addresses overseas.</p>'+
+  d.innerHTML='<form><h2 id="approveTitle">Approve online sharing</h2><p>Ask the coordinator to enter their PIN on this device. Tell everyone before sharing. Approved guests can see and edit earlier entries. Connection services may process internet addresses overseas.</p>'+
     '<label class="f">Coordinator PIN<input type="password" inputmode="numeric" autocomplete="off" required></label><p role="alert"></p>'+
     '<div class="dialogActions"><button type="submit" class="btn primary">Create online code</button><button type="button" class="btn">Cancel</button></div></form>';
   var input=d.querySelector("input"),error=d.querySelector("[role=alert]");
@@ -16845,19 +16952,18 @@ function reviewHybrid(){
 }
 async function startHybrid(){
   if(!canShare(NET.room)||!coordUnlocked()||!isMainCoord())return;
-  if(!await askAction("Share online","Tell everyone first. Anyone with this separate code can join, copy and edit earlier meeting entries. Connection services may process internet addresses overseas. Share the code privately."))return;
+  if(!await askAction("Share online","Tell everyone first. Guests you approve can join, copy and edit earlier meeting entries. Connection services may process internet addresses overseas. Share the code privately."))return;
   openHybrid();
 }
 function openHybrid(){
   if(!canShare(NET.room)||!onlineSupported())return;
-  var code=makeCode();
-  while(code===NET.room.label.slice(1))code=makeCode();
-  var cfg={appId:APP_ID,password:"dtc-speechcraft|"+code};
-  var relay=new URLSearchParams(location.search).get("relay");
-  if(relay)cfg.relayConfig={urls:[relay],redundancy:1};
+  // Zero is excluded from normal makeCode() results.
+  var code="0"+makeCode().slice(1);
   try{
-    var room=Trystero.joinRoom(cfg,"meeting-"+code.toLowerCase());
-    var h=NET.hybrid={room,code,mid:S.mid,act:rtcMeetingAction(room),peers:new Set()};
+    var session=Array.from({length:5},makeCode).join("");
+    var room=hybridTransport(session);
+    var h=NET.hybrid={room,code,session,label:NET.room.label,mid:S.mid,act:rtcMeetingAction(room),peers:new Set(),recent:new Map()};
+    admissionLobby(h);
     NET.room.hybridMid=S.mid;
     sendAll({t:"wifi-pulse",sharing:true});
     room.onPeerJoin=pid=>{
@@ -16938,10 +17044,115 @@ function hybridMessage(pid,m){
   return false;
 }
 document.getElementById("connBox").addEventListener("click",e=>{
+  var h=NET.hybrid,d=e.target.dataset;
+  if(h&&(d.admit||d.decline)){
+    var id=d.admit||d.decline;
+    if(h.pending.has(id))admitHybrid(h,id,!!d.admit);
+  }
+  if(h&&["hybridShare","hybridCopy"].includes(e.target.id))shareHybrid(h,e.target.id==="hybridCopy");
   if(e.target.id==="hybridStart")startHybrid();
   if(e.target.id==="hybridResume")reviewHybrid();
   if(e.target.id==="hybridStop"){stopHybrid();NET.room.hybridMid=null;sendAll({t:"wifi-pulse",sharing:false});refreshPeers();renderConnBox();}
 });
+
+// Only admission packets cross the public lobby. Meeting traffic uses a
+// separate, randomly named session. Its address never enters links or storage.
+function hybridLink(h){
+  return SITE_URL+(PRACTICE?"?as=practice":"")+"#join="+fmtCode(h.code)+"&near="+h.label;
+}
+function hybridTransport(id){
+  var cfg={appId:APP_ID,password:"dtc-speechcraft|"+id};
+  var relay=new URLSearchParams(location.search).get("relay");
+  if(relay)cfg.relayConfig={urls:[relay],redundancy:1};
+  return Trystero.joinRoom(cfg,"meeting-"+id.toLowerCase());
+}
+function admissionLobby(h){
+  var lobby=h.lobby=hybridTransport(h.code),gate=h.gate=lobby.makeAction("admit");
+  h.pending=new Map();
+  lobby.onPeerLeave=id=>{
+    if(h.pending.delete(id)&&NET.hybrid===h){renderConnBtn();renderConnBox();}
+  };
+  gate.onMessage=(m,ctx)=>{
+    var id=ctx?.peerId;
+    if(NET.hybrid!==h||S.mid!==h.mid||!id||m?.t!=="ask"||m.practice!==PRACTICE||
+       typeof m.tag!=="string"||!/^\d{6}$/.test(m.tag))return;
+    if(admissionClosed()){
+      gate.send({t:"deny",tag:m.tag},{target:id}).catch(()=>{});return;
+    }
+    if(h.pending.has(id)||h.pending.size>=32)return;
+    h.pending.set(id,m.tag);renderConnBtn();
+    renderConnBox();
+    showToastMsg("Online guest waiting. Open Connections to check "+m.tag+".");
+  };
+}
+function admitHybrid(h,id,allow){
+  if(h!==NET.hybrid||S.mid!==h.mid||NET.room.isolated||!NET.room.connected)return;
+  var tag=h.pending.get(id);
+  h.pending.delete(id);renderConnBtn();
+  if(allow&&admissionClosed())allow=false;
+  h.gate.send({t:allow?"allow":"deny",tag,room:allow?h.session:null},{target:id}).catch(()=>{});
+  renderConnBox();
+}
+function waitHybrid(code){
+  var room,gate;
+  try{room=NET.room=hybridTransport(code);gate=room.makeAction("admit");}
+  catch(e){stopNet(false);showToastMsg("Unable to request online access. Check your connection.");return;}
+  var tag=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);
+  NET.mode="join"; NET.code=code; NET.awaitingSnapshot=true;
+  room.waiting=true;
+  room.approvalTag=tag;
+  setStatus("wait","Waiting for host approval. Confirm "+tag+" with the host.");
+  room.onPeerJoin=id=>{
+    if(NET.room===room)gate.send({t:"ask",tag,practice:PRACTICE},{target:id}).catch(()=>{});
+  };
+  gate.onMessage=m=>{
+    if(NET.room!==room||m?.tag!==tag)return;
+    if(m.t==="deny"){
+      var local=hybridRoute?.local;
+      if(local&&local.mid===S.mid){
+        clearHybridRoute();L.conn=local;wifiStart(false,local.ip,local.key,local.label);
+      }else stopNet(false);
+      showToastMsg("The host declined this request.");return;
+    }
+    if(m.t==="allow"&&typeof m.room==="string"&&/^[A-Z2-9]{30}$/.test(m.room)){
+      startMeeting(code,false,m.room);
+    }
+  };
+}
+function hybridPeople(){
+  var h=NET.hybrid;
+  if(!h)return "";
+  var rows=[];
+  for(var [id,p] of Object.entries(NET.info)){
+    if(viaHost.has(id))continue;
+    var route=h.peers.has(id)?"Online":"In room";
+    h.recent.set(id,{name:p.name||"Participant",route,last:p.last});
+  }
+  for(var [id,p] of h.recent){
+    if(now()-p.last>90000){h.recent.delete(id);continue;}
+    rows.push('<li>'+esc(p.name)+' · '+(!NET.info[id]||now()-p.last>20000?"Reconnecting":p.route)+'</li>');
+  }
+  return '<ul class="devlist"><li>Host · In room</li>'+rows.join("")+'</ul>';
+}
+function hybridCard(h){
+  var requests=Array.from(h.pending,([id,tag])=>'<div class="card"><b>Confirm '+tag+' with the guest</b><div class="row"><button class="btn primary" data-admit="'+esc(id)+'">Approve</button><button class="btn" data-decline="'+esc(id)+'">Decline</button></div></div>').join("");
+  return '<section class="card"><h3>Hybrid invitation</h3><p>Scan in the app for Wi-Fi first, or open the link online. Keep this host awake.</p>'+
+    '<div class="code">'+fmtCode(h.code)+'</div><div style="max-width:220px;margin:auto">'+qrSvg(hybridLink(h))+'</div>'+
+    '<div class="row"><button class="btn primary" id="hybridShare">Share invitation</button><button class="btn" id="hybridCopy">Copy link</button></div>'+
+    '<div aria-live="polite">'+requests+'</div>'+hybridPeople()+
+    '<button class="btn" id="hybridStop">Stop online sharing</button></section>';
+}
+async function shareHybrid(h,copy){
+  var url=hybridLink(h);
+  if(!copy&&packagedPortal){
+    try{if(window.prompt("portal:share-invite",url)==="opened")return;}catch(e){}
+  }
+  if(!copy&&navigator.share){
+    try{await navigator.share({title:"Speaking Club Companion",text:"Join our meeting",url});return;}
+    catch(e){if(e.name==="AbortError")return;}
+  }
+  if(NET.hybrid===h)copyText(url);
+}
 /* A local Android or laptop participant keeps its own listener after receiving a snapshot.
    Browsers dial these addresses in advance. Only the elected listener advertises. */
 // WebView prompts block the UI thread. Group only already-authenticated
@@ -17222,7 +17433,7 @@ function wifiAddress(ip){
 function wifiInvite(){
   var c=NET.room;
   return '<div class="wcard"><b>Local Wi-Fi · '+(PRACTICE?"Practice":"Meeting")+'</b>'+
-    (NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><div class="localInvite" style="max-width:220px;margin:auto">'+qrSvg("speechcraft:wifi:"+c.label+":"+c.ip)+'</div><p>Scan this QR in Speaking Club Companion or choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
+    (NET.mode==="host"&&NET.hybrid?"":NET.mode==="host"?'<div class="code">'+fmtCode(c.label.slice(1))+'</div><div class="localInvite" style="max-width:220px;margin:auto">'+qrSvg("speechcraft:wifi:"+c.label+":"+c.ip)+'</div><p>Scan this QR in Speaking Club Companion or choose Find nearby meetings on the other device. '+(c.standby?'Backup host ready.':'Keep this host open until a backup joins.')+'</p><small>Local address '+esc(c.ip)+'</small>':
     c.tag?'<p>Show this number to the host</p><div class="code">'+esc(c.tag)+'</div>':'')+
     '<div role="status">'+esc(NET.msg||syncStatusLabel())+' · '+onlinePeople().length+' online</div>'+reconnectAdvice()+'</div>';
 }
@@ -17434,7 +17645,10 @@ function wifiStart(host,ip,key,label){
       if(p.to&&p.to!==id)return;
       if(p.m.t==="wifi-pulse"){
         rememberPolicy(p);
-        if(!host&&p.m.host&&p.node===room.ip)room.hybridMid=p.m.sharing?S.mid:null;
+        if(!host&&p.m.host&&p.node===room.ip){
+          room.hybridMid=p.m.sharing?S.mid:null;
+          if(p.m.sharing===false&&hybridRoute?.label===label)clearHybridRoute();
+        }
         if(NET.info[p.from])NET.info[p.from].last=nowMs;
         else if(host&&heard.size<5)sendHello(p.from);
         return;
@@ -19609,7 +19823,7 @@ function isStandalone(){ try{ return window.matchMedia("(display-mode: standalon
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 function offlineWeb(){return !packagedPortal&&!wifiDesktop()&&location.protocol!=="file:";}
-const offlineShell="b3a39dfda814e43a78ab";
+const offlineShell="60b61adbf981e15172c6";
 var offlineState="checking", offlineFlight=null;
 const offlineLabels={
   checking:"Checking offline files…",repairing:"Repairing offline files…",
@@ -21987,6 +22201,8 @@ function openMeetingInvite(){
   if(co){ L.pendingCo=cleanCode(co); saveL(); }
   try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
   W.code=code; W.auto=false; W.advance=false; W.add=false; W.inviteRole=null;
+  var route=readRoute(params,code);
+  if(route){openWelcome("connect");routeHybrid(route);return true;}
   if(params.get("guest")==="1"){ startJoin(code); openWelcome("guest"); return true; }
   if(roleObj(role)){
     W.inviteRole=role;

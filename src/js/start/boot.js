@@ -12,6 +12,8 @@ function openMeetingInvite(){
   if(co){ L.pendingCo=cleanCode(co); saveL(); }
   try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
   W.code=code; W.auto=false; W.advance=false; W.add=false; W.inviteRole=null;
+  var route=readRoute(params,code);
+  if(route){openWelcome("connect");routeHybrid(route);return true;}
   if(params.get("guest")==="1"){ startJoin(code); openWelcome("guest"); return true; }
   if(roleObj(role)){
     W.inviteRole=role;

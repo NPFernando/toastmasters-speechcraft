@@ -29,6 +29,7 @@ function lookupCode(raw){
     joinHint("Enter the six letters and numbers from the host.");
     field.setAttribute("aria-invalid","true");field.focus();return;
   }
+  if(pastedRoute?.code===code){routeHybrid(pastedRoute);return;}
   if(!localJoinAvailable()){joinOnline(code);return;}
   pendingCode=code;
   joinHint("Checking nearby meetings first…");
@@ -56,7 +57,7 @@ function readInvitation(raw){
     if(u.origin!==publicSite.origin||u.pathname!==publicSite.pathname||u.username||u.password)return null;
     var params=new URLSearchParams(u.hash.slice(1)),code=params.get("join")||"";
     if(!/^[A-Z0-9]{3}-?[A-Z0-9]{3}$/i.test(code))return null;
-    return {code:cleanCode(code),practice:u.searchParams.get("as")==="practice"};
+    return {code:cleanCode(code),route:readRoute(params,cleanCode(code)),practice:u.searchParams.get("as")==="practice"};
   }catch(e){return null;}
 }
 var scanner=null;
@@ -84,10 +85,10 @@ function scanFrame(q,source,w,h){
   }else if(invite.practice!==PRACTICE)joinHint("Switch between practice and real meetings before scanning this code.");
   else {
     document.getElementById("wCode").value=fmtCode(invite.code);
-    var d=welcomeDialog("Join online?",'<p>Check the meeting code with your host before joining.</p>'+
+    var d=welcomeDialog(invite.route?"Join by Wi-Fi or online?":"Join online?",'<p>Check the meeting code with your host before joining.</p>'+
       '<div class="code">'+esc(fmtCode(invite.code))+'</div><div class="dialogActions"><button class="btn primary" id="confirmQR">Join meeting</button><button class="btn" id="cancelQR">Cancel</button></div>',document.getElementById("scanInvite"));
     d.querySelector("#cancelQR").onclick=()=>d.close();
-    d.querySelector("#confirmQR").onclick=()=>{d.close();joinOnline(invite.code);};
+    d.querySelector("#confirmQR").onclick=()=>{d.close();if(invite.route)routeHybrid(invite.route);else joinOnline(invite.code);};
   }
   return true;
 }
@@ -186,10 +187,100 @@ document.addEventListener("paste",function(e){
   }
   e.target.value=fmtCode(invite.code);
   e.target.dispatchEvent(new Event("input",{bubbles:true}));
-  joinHint("Check the code with the host, then choose Join.");
+  pastedRoute=invite.route;
+  joinHint(invite.route?"Wi-Fi first, then online with host approval.":"Check the code with the host, then choose Join.");
 });
 document.addEventListener("input",function(e){
   if(e.target.id!=="wCode")return;
-  pendingCode="";
+  pendingCode="";pastedRoute=null;
   e.target.removeAttribute("aria-invalid");joinHint("");
 });
+
+// Route hints are scoped to this invitation. Never send LAN keys to the relay.
+var hybridRoute=null,pastedRoute=null;
+function clearHybridRoute(){hybridRoute=null;pastedRoute=null;}
+function readRoute(params,code){
+  var label=params.get("near")||"";
+  return /^0[A-Z2-9]{5}$/.test(code)&&/^[MP][A-Z2-9]{6}$/.test(label)&&label[0]===(PRACTICE?"P":"M")?{label,code}:null;
+}
+function routeHybrid(route){
+  if(NET.room)return;
+  if(!rulesAgreed())return participationRules(()=>routeHybrid(route));
+  pendingCode="";pastedRoute=null;
+  hybridRoute=route;
+  W.code=route.code;
+  if(!localJoinAvailable()||!document.getElementById("nearbyList")){joinOnline(route.code);return;}
+  route.searching=true;
+  if(!nearbyBusy)findNearby();
+}
+function finishHybridLookup(){
+  var route=hybridRoute;
+  if(!route?.searching||NET.room)return false;
+  route.searching=false;
+  var matches=Array.from(nearbyRooms).filter(pair=>pair[1]===route.label);
+  if(matches.length===1){
+    askNearby(matches[0][0],route.label);
+  }else joinOnline(route.code);
+  return true;
+}
+function restoreHybridWifi(route){
+  var c=route.local;
+  route.switched=now();
+  route.lost=0;
+  L.conn=c;
+  wifiStart(false,c.ip,c.key,c.label);
+}
+function hybridFallback(){
+  var route=hybridRoute,room=NET.room;
+  if(!route||!room||NET.hybrid)return;
+  if(NET.mode!=="join"&&!(room.wifi&&room.isolated&&route.local))return;
+  if(NET.synced){
+    if(route.mid&&route.mid!==S.mid){clearHybridRoute();return;}
+    route.mid=S.mid;
+  }
+  if(room.wifi){
+    if(room.label!==route.label)return;
+    if(NET.synced&&L.conn?.wifi&&L.conn.mid===S.mid&&NET.mode==="join")route.local={...L.conn};
+    if(room.connected&&!room.isolated){route.lost=0;return;}
+    if(navigator.onLine===false||typeof RTCPeerConnection!=="function")return;
+  }else{
+    if(NET.code!==route.code||!localJoinAvailable())return;
+    if(Object.values(NET.info).some(p=>p.host&&now()-p.last<12000)){
+      route.lost=0;return;
+    }
+    if(room.waiting&&route.local&&navigator.onLine&&now()-route.switched<45000)return;
+  }
+  route.lost=route.lost||now();
+  if(now()-route.lost<8000||now()-(route.switched||0)<18000)return;
+  route.lost=0;
+  route.switched=now();
+  if(room.wifi){
+    showToastMsg("Wi-Fi lost. Requesting online access.");
+    startJoin(route.code);
+  }else if(route.local&&route.local.mid===S.mid){
+    restoreHybridWifi(route);
+  }else{
+    searchHybridWifi(route,room);
+  }
+}
+async function searchHybridWifi(route,room){
+  if(route.search||nearbyBusy)return;
+  var ips=new Set();
+  route.search=line=>{
+    var [ip,label]=line.split(" ");
+    if(label===route.label&&wifiAddress(ip))ips.add(ip);
+    if(line!=="done")return;
+    route.search=null;
+    if(hybridRoute!==route||NET.room!==room||ips.size!==1||
+       Object.values(NET.info).some(p=>p.host&&now()-p.last<12000))return;
+    wifiStart(false,Array.from(ips)[0],"",route.label);
+  };
+  var done=route.search;
+  setTimeout(()=>{if(route.search===done)route.search=null;},6000);
+  if(packagedPortal)wifiNative("search");
+  else try{
+    (await (await fetch("/nearby",{headers:{"X-Speechcraft":"nearby"},cache:"no-store"})).json()).forEach(done);
+    done("done");
+  }catch(e){route.search=null;}
+}
+setInterval(hybridFallback,1500);
