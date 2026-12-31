@@ -23,6 +23,7 @@ if(packagedPortal) (function(){
         if(button)return ()=>button.click();
         var expanded=overlay.querySelector("details[open]");
         if(expanded)return ()=>{expanded.open=false;};
+        if(PRACTICE)return confirmPracticeExit;
         if(L.setup&&!W.fresh&&(!NET.mode||NET.synced))return ()=>closeWelcome(true);
         return null;
       }
@@ -37,7 +38,7 @@ if(packagedPortal) (function(){
       setView(prev);
       document.querySelector('#bnav [aria-current]')?.focus({preventScroll:true});
     };
-    return null;
+    return PRACTICE?confirmPracticeExit:null;
   }
   document.getElementById("bnav").addEventListener("click",function(e){
     var next=e.target.closest("[data-nav]")?.dataset.nav;
@@ -67,7 +68,7 @@ if(packagedPortal) (function(){
     var target=backTarget(),hint=document.createElement("div");
     var next=historyViews[historyViews.length-1]||"role";
     hint.className="backHint";hint.setAttribute("aria-hidden","true");
-    hint.textContent=typeof target==="string"?"Back to "+({role:"My role",now:"Now",agenda:"Agenda"})[next]:
+    hint.textContent=action()===confirmPracticeExit?"Exit practice?":typeof target==="string"?"Back to "+({role:"My role",now:"Now",agenda:"Agenda"})[next]:
       target.matches("dialog.decision")?"Cancel":target.id==="proj"?"Back":"Close";
     gesture={target,mid:S.mid,role:L.role,view:curView(),hint,private:document.body.classList.contains("privateTimer")};
     if(!gesture.private)(typeof target!=="string"&&target.matches("dialog")?target:document.body).appendChild(hint);

@@ -1,6 +1,33 @@
 /* ---------- practice meeting: a sample meeting in its own storage on this device ---------- */
 var PRACTICE=(NS===".practice");
-function practiceUrl(on){ var u=new URL(location.href); if(on){ if(/^\.club[a-z0-9]+$/.test(NS)) sessionStorage.setItem("speechcraft.return",NS.slice(1)); else if(!PRACTICE) sessionStorage.removeItem("speechcraft.return"); u.searchParams.set("as","practice"); } else { var back=sessionStorage.getItem("speechcraft.return"); if(/^club[a-z0-9]+$/.test(back||"")) u.searchParams.set("as",back); else u.searchParams.delete("as"); } u.hash=""; return u.toString(); }
+function practiceUrl(on){
+  const u=new URL(location.href);
+  u.hash="";
+  if(on){
+    if(!PRACTICE){
+      meetingReturn.remember();
+      try{
+        if(/^\.club[a-z0-9]+$/.test(NS))sessionStorage.setItem("speechcraft.return",NS.slice(1));
+        else sessionStorage.removeItem("speechcraft.return");
+      }catch(e){}
+    }
+    u.searchParams.set("as","practice");
+  }else{
+    let back="";
+    try{back=sessionStorage.getItem("speechcraft.return")||"";}catch(e){}
+    if(/^club[a-z0-9]+$/.test(back))u.searchParams.set("as",back);
+    else u.searchParams.delete("as");
+  }
+  return u.toString();
+}
+function exitPractice(){
+  if(!PRACTICE)return;
+  try{stopNet(true);}catch(e){}
+  location.replace(practiceUrl(false));
+}
+async function confirmPracticeExit(){
+  if(PRACTICE&&await askAction("Exit practice","Return to your real meetings? Your practice data stays separate."))exitPractice();
+}
 var SAMPLE_NAMES=["Amal Perera","Bhagya Silva","Chathura Fernando","Dilini Jayasinghe","Eshan Rodrigo","Fathima Rizvi","Gihan de Mel","Hiruni Wickrama","Isuru Bandara","Janani Kumar"];
 /* one-time repair: older versions could copy the practice meeting's sample data into a device's real meeting
    (typing a practice code into the normal app). Only acts when at least 8 of the 10 sample names are present together. */
@@ -45,15 +72,18 @@ function seedPractice(){
   setPin("1234");
 }
 function practiceBarHTML(){
-  return '<b>🎓 Practice meeting</b><span>Sample data on this device only — the real meeting isn’t touched. Coordinator PIN: <b>1234</b></span>'+
-    '<span class="row"><button class="btn sm" id="prReset">↺ Start over</button><button class="btn sm" id="prLeave">Leave practice</button></span>';
+  return '<b>Practice meeting</b><span>Sample PIN: <b>1234</b></span>'+
+    '<span class="row"><button class="btn sm" id="prReset">↺ Start over</button><button class="btn sm" id="prLeave">Exit practice</button></span>';
 }
 (function(){
   var bar=document.getElementById("practiceBar");
   if(PRACTICE){ bar.innerHTML=practiceBarHTML(); bar.classList.add("on"); document.body.classList.add("practice"); }
   bar.addEventListener("click",async function(e){
-    if(e.target.closest("#prLeave")){ try{ stopNet(true); }catch(err){} location.href=practiceUrl(false); }
+    if(e.target.closest("#prLeave"))exitPractice();
     else if(e.target.closest("#prReset")){ if(!await askAction("Restart practice","Start the practice meeting over with fresh sample data?")) return; resetting=true; meetingReturn.clear(); try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }
   });
-  var pb=document.getElementById("practiceBtn"); if(pb) pb.addEventListener("click",function(){ if(PRACTICE) return; location.href=practiceUrl(true); });
+  var pb=document.getElementById("practiceBtn"); if(PRACTICE&&pb){
+    pb.innerHTML="Exit practice<small>Return to real meetings</small>";
+    pb.addEventListener("click",exitPractice);
+  }else if(pb) pb.addEventListener("click",function(){ location.href=practiceUrl(true); });
 })();

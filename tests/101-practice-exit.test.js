@@ -1,0 +1,48 @@
+const T=require("./lib"), fs=require("fs"),path=require("path"),assert=require("node:assert/strict");
+module.exports=async b=>{
+  const p=await b.newPage({viewport:{width:360,height:740}});
+  p.setDefaultTimeout(6000);
+  const errors=[];p.on("pageerror",e=>errors.push(e.message));
+  await p.addInitScript(()=>{
+    window.prompt=(name,value)=>{if(name==="portal:back-state")window.backEnabled=value;return "";};
+    localStorage.setItem("speakingClub.rules","1");
+  });
+  await p.route("**/*",r=>r.request().isNavigationRequest()?r.fulfill({contentType:"text/html",body:fs.readFileSync(path.join(T.ROOT,"index.html"))}):r.abort());
+  const url="https://appassets.androidplatform.net/?as=clubtest60";
+  await p.goto(url);
+  const emit=name=>p.evaluate(n=>window.dispatchEvent(new Event("portal-back"+n)),name);
+  const enter=async selector=>{
+    await p.click(selector);await p.waitForURL(/as=practice/);
+    await p.waitForSelector("#wExitPractice");
+    assert.ok(await p.locator("#wExitPractice").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  };
+  await enter("#wPractice");
+  await emit("-ready");await p.waitForFunction(()=>window.backEnabled==="1");
+  await emit("");await p.waitForSelector("dialog.decision[open]");
+  await emit("");await p.waitForSelector("dialog.decision[open]",{state:"hidden"});
+  await p.click("#wSolo");await p.waitForSelector("#wName");await emit("");
+  await p.waitForSelector("#wSolo");await p.click("#wExitPractice");await p.waitForURL(url);
+  await p.click("#wSolo");await T.pickWho(p,"Real Coach",["timer"]);
+  await p.click('[data-nav="agenda"]');
+  const real=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("speechcraftMeeting.v2.clubtest60")).mid);
+  const id=await real();assert.ok(id);
+  const menu='[data-nav="more"]';
+  await p.click(menu);await enter("#practiceBtn");
+  await p.click("#entryMenu");await p.click("#entryExitPractice");await p.waitForURL(url);
+  await p.waitForSelector('[data-nav="agenda"][aria-current]');
+  assert.equal(await real(),id);
+  await p.click(menu);await enter("#practiceBtn");await emit("-ready");await p.waitForFunction(()=>window.backEnabled==="1");
+  await emit("");await p.click("dialog.decision [data-accept]");await p.waitForURL(url);
+  assert.equal(await real(),id);
+  await p.click(menu);await enter("#practiceBtn");
+  await p.click("#wSolo");await T.pickWho(p,"Sample Guest",["timer"]);
+  await emit("-ready");await p.waitForFunction(()=>window.backEnabled==="1");
+  await p.waitForSelector("#practiceBar.on");
+  await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+  assert.ok(await p.locator("#prLeave").evaluate(el=>el.getBoundingClientRect().top>=0));
+  await emit("");await p.click("dialog.decision [data-cancel]");
+  await p.click(menu);await p.click("#practiceBtn");await p.waitForURL(url);
+  await p.waitForSelector('[data-nav="agenda"][aria-current]');
+  assert.equal(await real(),id);assert.deepEqual(errors,[]);
+  await p.context().close();
+};

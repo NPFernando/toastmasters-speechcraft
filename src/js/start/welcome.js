@@ -108,6 +108,7 @@ function renderWelcome(){
   var h='<div class="familyBar"><h2><span class="familyMark"></span>Speaking Club <em>Companion</em></h2>'+
     '<button type="button" id="entryMenu" class="iconBtn" aria-label="Meeting menu" aria-haspopup="dialog">'+welcomeIcon("menu")+'</button></div>'+
     (co||S.agenda.clubName?'<div class="groupLine"><img class="co" src="'+co+'" alt="">'+esc(GROUP)+'</div>':'');
+  if(PRACTICE) h+='<div class="practiceNotice"><strong>Practice mode</strong><button type="button" class="btn" id="wExitPractice">Exit practice</button></div>';
   if(!W.add && (who||NET.mode)) h+='<div class="steps"><button class="stp'+(who?'':' on')+'" id="wToJoin">Meeting</button><span>›</span><span class="stp'+(who?' on':'')+'">Name and roles</span></div>';
   if(!who){
     if(!W.fresh) h+=welcomeBackHTML();
@@ -236,6 +237,7 @@ wbox.addEventListener("click",function(e){
   if(t.closest("#wHost")){ if(!onlineSupported())return; startHost(makeCode()); renderWelcome(); return; }
   if(t.closest("#wRejoin")){ var lc=L.lastCode; W.code=lc; if(L.lastHost) startHost(lc); else startJoin(lc); W.auto=true; renderWelcome(); return; }
   if(t.closest("#wSolo2")){ if(NET.mode==="join"&&!NET.synced) return; closeWelcome(true); return; }
+  if(t.closest("#wExitPractice")){exitPractice();return;}
   if(t.closest("#entryMenu")){showEntryMenu(t.closest("button"));return;}
   if(t.closest("#entryGuide")){showGuide(t.closest("button"));return;}
   if(t.closest("#prepareNext")){

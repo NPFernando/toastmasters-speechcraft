@@ -80,6 +80,12 @@ function showEntryMenu(trigger){
   var d=welcomeDialog("Menu",'<h3>Appearance</h3><div class="seg" role="group" aria-label="Appearance">'+
     ["auto","light","dark"].map(key=>'<button data-theme-set="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</button>').join("")+'</div>'+
     textOptionsHTML()+'<div class="dialogActions"><button id="guideMenu" class="btn">Quick guide</button><button class="btn" id="entryPrivacy">Privacy &amp; backups</button><button class="btn" id="wReport">Report a problem</button><a href="'+REPO_URL+'" target="_blank" rel="noopener">Source code</a><a href="'+REPO_URL+'/issues" target="_blank" rel="noopener">Known issues</a></div>',trigger);
+  if(PRACTICE){
+    const leave=document.createElement("button");
+    leave.id="entryExitPractice";leave.className="btn";leave.textContent="Exit practice · Return to real meetings";
+    leave.onclick=exitPractice;
+    d.querySelector(".dialogActions").prepend(leave);
+  }
   if(offlineWeb()||packagedPortal){
     var offline=document.createElement("button");
     offline.className="btn";offline.textContent="Offline readiness";
