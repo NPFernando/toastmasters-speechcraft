@@ -25,7 +25,7 @@ function tryCoCode(code){
 }
 /* an invite link opened before the meeting data has arrived: keep trying as it syncs */
 setInterval(function(){ if(L.pendingCo && !coordUnlocked() && coActive().length) tryCoCode(L.pendingCo); },1500);
-function coLink(code){ return NET.code ? roleLink(NET.code,"coord")+"&co="+code : ""; }
+function coLink(code){ var roomCode=invitationCode(); return roomCode ? roleLink(roomCode,"coord")+"&co="+code : ""; }
 function coorgHTML(){
   var main=isMainCoord(), me=myCo(), h='<section class="card" style="margin-top:12px"><h2 class="sec" style="margin-top:0">👥 Co-organisers <span class="cnt">edit the agenda, role players and members with you</span></h2>';
   if(me) h+='<div class="note" style="margin-top:0">You’re a co-organiser'+(me.by?' (invited by '+esc(me.by)+')':'')+'. Changes you make sync to everyone.</div>';
@@ -41,7 +41,7 @@ function coorgHTML(){
       var link=coLink(lastInvite.code);
       h+='<div class="selcard" style="margin-top:10px;text-align:center"><b>Invite for '+esc(lastInvite.name)+'</b>'+
         (link?'<div class="qrwrap">'+qrSvg(link)+'<div class="saved">They scan this with their phone camera. It opens the meeting and unlocks the set-up for them.</div></div><div class="row" style="justify-content:center"><button class="btn" data-cocopy="link">Copy invite link</button></div>':
-              '<div class="note">Start or join the meeting first (connection button at the top) so their device can sync with yours.</div>')+
+              '<div class="note">On Wi-Fi, join the same meeting using Find nearby. An online invite link needs an active online connection.</div>')+
         '<div class="saved" style="margin-top:8px">Or they open the page, choose 🗂 Coordinator, join the meeting and type this invite code:</div><div class="code" style="font-size:26px">'+inviteCodeFmt(lastInvite.code)+'</div>'+
         '<div class="saved">The code is shown only now. They don’t need your PIN.</div><button class="linkbtn" data-codone style="margin-top:6px">Done</button></div>';
     }

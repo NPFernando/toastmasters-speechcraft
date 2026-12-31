@@ -1,7 +1,19 @@
 /* ---------- 2. guest self check-in ---------- */
-function guestLink(){ return NET.code? inviteLink(NET.code)+"&guest=1" : ""; }
+// Local sockets use an internal placeholder, never an online room code.
+// Dedicated guest and organiser links preserve their special onboarding.
+function invitationCode(){
+  if(!NET.room||!NET.synced)return "";
+  if(NET.room.wifi)return NET.hybrid?.mid===S.mid ? NET.hybrid.code : "";
+  return NET.code==="WIFI00"?"":NET.code;
+}
+function guestLink(){
+  var code=invitationCode();
+  return code?inviteLink(code)+"&guest=1":"";
+}
 function guestQRHTML(compact){
-  var link=guestLink(); if(!link) return '<div class="note">Start or join the meeting first; then guests can scan a code to check themselves in.</div>';
+  var link=guestLink();
+  if(!link&&NET.room?.wifi)return '<div class="note">On local Wi-Fi, use Find nearby or add visitors here. For online check-in, ask the host to invite online guests.</div>';
+  if(!link) return '<div class="note">Start or join the meeting first; then guests can scan a code to check themselves in.</div>';
   return '<div class="qrwrap'+(compact?' gqr':'')+'">'+qrSvg(link)+'<div class="saved">Guests: scan with your phone camera to check in</div></div>';
 }
 function guestSpeakerRole(name){ var k=nkey(name); if(asList("keynote").some(function(n){return nkey(n)===k;})) return "keynote"; if(asList("speakers").some(function(n){return nkey(n)===k;})) return "speaker"; return ""; }

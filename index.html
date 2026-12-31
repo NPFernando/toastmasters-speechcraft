@@ -13654,7 +13654,7 @@ function tryCoCode(code){
 }
 /* an invite link opened before the meeting data has arrived: keep trying as it syncs */
 setInterval(function(){ if(L.pendingCo && !coordUnlocked() && coActive().length) tryCoCode(L.pendingCo); },1500);
-function coLink(code){ return NET.code ? roleLink(NET.code,"coord")+"&co="+code : ""; }
+function coLink(code){ var roomCode=invitationCode(); return roomCode ? roleLink(roomCode,"coord")+"&co="+code : ""; }
 function coorgHTML(){
   var main=isMainCoord(), me=myCo(), h='<section class="card" style="margin-top:12px"><h2 class="sec" style="margin-top:0">👥 Co-organisers <span class="cnt">edit the agenda, role players and members with you</span></h2>';
   if(me) h+='<div class="note" style="margin-top:0">You’re a co-organiser'+(me.by?' (invited by '+esc(me.by)+')':'')+'. Changes you make sync to everyone.</div>';
@@ -13670,7 +13670,7 @@ function coorgHTML(){
       var link=coLink(lastInvite.code);
       h+='<div class="selcard" style="margin-top:10px;text-align:center"><b>Invite for '+esc(lastInvite.name)+'</b>'+
         (link?'<div class="qrwrap">'+qrSvg(link)+'<div class="saved">They scan this with their phone camera. It opens the meeting and unlocks the set-up for them.</div></div><div class="row" style="justify-content:center"><button class="btn" data-cocopy="link">Copy invite link</button></div>':
-              '<div class="note">Start or join the meeting first (connection button at the top) so their device can sync with yours.</div>')+
+              '<div class="note">On Wi-Fi, join the same meeting using Find nearby. An online invite link needs an active online connection.</div>')+
         '<div class="saved" style="margin-top:8px">Or they open the page, choose 🗂 Coordinator, join the meeting and type this invite code:</div><div class="code" style="font-size:26px">'+inviteCodeFmt(lastInvite.code)+'</div>'+
         '<div class="saved">The code is shown only now. They don’t need your PIN.</div><button class="linkbtn" data-codone style="margin-top:6px">Done</button></div>';
     }
@@ -19823,7 +19823,7 @@ function isStandalone(){ try{ return window.matchMedia("(display-mode: standalon
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 function offlineWeb(){return !packagedPortal&&!wifiDesktop()&&location.protocol!=="file:";}
-const offlineShell="60b61adbf981e15172c6";
+const offlineShell="ea48444f97b623f4df99";
 var offlineState="checking", offlineFlight=null;
 const offlineLabels={
   checking:"Checking offline files…",repairing:"Repairing offline files…",
@@ -20729,9 +20729,9 @@ function ccRows(){
   var rows=[], ok=function(b){return b?"ok":"no";};
   var online=navigator.onLine!==false; if(!NET.room?.wifi) rows.push([ok(online),"Internet",online?"Online":"Offline — connecting to the meeting won’t work until it’s back"]);
   if(NET.mode){
-    var rs=relayStatus(); if(NET.room?.wifi) rows.push([NET.room.connected?"ok":"warn","Local Wi-Fi","No internet relay used"]); else rows.push([rs.open?"ok":"no","Connection relays",rs.open+" of "+rs.total+" reachable"+(rs.open?"":" — this network may block them; try mobile data")]);
+    var rs=relayStatus(); if(NET.room?.wifi) rows.push([NET.room.connected?"ok":"warn","Local Wi-Fi",NET.hybrid?"Online guest sharing enabled":"No internet relay used for local participants"]); else rows.push([rs.open?"ok":"no","Connection relays",rs.open+" of "+rs.total+" reachable"+(rs.open?"":" — this network may block them; try mobile data")]);
     var pp=(NET.peers||[]).filter(function(p){return !p.me;});
-    rows.push([pp.length?"ok":"warn","Meeting "+fmtCode(NET.code),pp.length?pp.length+" other device"+(pp.length===1?"":"s")+" connected":"No other devices yet — check the code, or that the host’s page is open"]);
+    rows.push([pp.length?"ok":"warn",NET.room?.wifi?(NET.hybrid?"Hybrid meeting":"Local meeting"):"Meeting "+fmtCode(NET.code),pp.length?pp.length+" other device"+(pp.length===1?"":"s")+" connected":"No other devices yet — check the code, or that the host’s page is open"]);
     Object.keys(NET.info).forEach(function(pid){ var p=NET.info[pid], rt=CC.rtt[pid]; if(now()-p.last>20000) return;
       rows.push([rt==null?"warn":rt<1500?"ok":"warn","↔ "+(p.name||roleName(p.role)),rt==null?"Measuring…":rt+" ms round trip"+(rt>=1500?" (slow — updates may lag)":"")]); });
   } else rows.push(["warn","Meeting","Not connected to a meeting — join or host one, then run this check again"]);
@@ -20963,9 +20963,21 @@ document.getElementById("view").addEventListener("click",function(e){
   record.state=action; tick(record); commit();
 });
 /* ---------- 2. guest self check-in ---------- */
-function guestLink(){ return NET.code? inviteLink(NET.code)+"&guest=1" : ""; }
+// Local sockets use an internal placeholder, never an online room code.
+// Dedicated guest and organiser links preserve their special onboarding.
+function invitationCode(){
+  if(!NET.room||!NET.synced)return "";
+  if(NET.room.wifi)return NET.hybrid?.mid===S.mid ? NET.hybrid.code : "";
+  return NET.code==="WIFI00"?"":NET.code;
+}
+function guestLink(){
+  var code=invitationCode();
+  return code?inviteLink(code)+"&guest=1":"";
+}
 function guestQRHTML(compact){
-  var link=guestLink(); if(!link) return '<div class="note">Start or join the meeting first; then guests can scan a code to check themselves in.</div>';
+  var link=guestLink();
+  if(!link&&NET.room?.wifi)return '<div class="note">On local Wi-Fi, use Find nearby or add visitors here. For online check-in, ask the host to invite online guests.</div>';
+  if(!link) return '<div class="note">Start or join the meeting first; then guests can scan a code to check themselves in.</div>';
   return '<div class="qrwrap'+(compact?' gqr':'')+'">'+qrSvg(link)+'<div class="saved">Guests: scan with your phone camera to check in</div></div>';
 }
 function guestSpeakerRole(name){ var k=nkey(name); if(asList("keynote").some(function(n){return nkey(n)===k;})) return "keynote"; if(asList("speakers").some(function(n){return nkey(n)===k;})) return "speaker"; return ""; }

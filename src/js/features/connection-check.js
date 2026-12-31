@@ -5,9 +5,9 @@ function ccRows(){
   var rows=[], ok=function(b){return b?"ok":"no";};
   var online=navigator.onLine!==false; if(!NET.room?.wifi) rows.push([ok(online),"Internet",online?"Online":"Offline — connecting to the meeting won’t work until it’s back"]);
   if(NET.mode){
-    var rs=relayStatus(); if(NET.room?.wifi) rows.push([NET.room.connected?"ok":"warn","Local Wi-Fi","No internet relay used"]); else rows.push([rs.open?"ok":"no","Connection relays",rs.open+" of "+rs.total+" reachable"+(rs.open?"":" — this network may block them; try mobile data")]);
+    var rs=relayStatus(); if(NET.room?.wifi) rows.push([NET.room.connected?"ok":"warn","Local Wi-Fi",NET.hybrid?"Online guest sharing enabled":"No internet relay used for local participants"]); else rows.push([rs.open?"ok":"no","Connection relays",rs.open+" of "+rs.total+" reachable"+(rs.open?"":" — this network may block them; try mobile data")]);
     var pp=(NET.peers||[]).filter(function(p){return !p.me;});
-    rows.push([pp.length?"ok":"warn","Meeting "+fmtCode(NET.code),pp.length?pp.length+" other device"+(pp.length===1?"":"s")+" connected":"No other devices yet — check the code, or that the host’s page is open"]);
+    rows.push([pp.length?"ok":"warn",NET.room?.wifi?(NET.hybrid?"Hybrid meeting":"Local meeting"):"Meeting "+fmtCode(NET.code),pp.length?pp.length+" other device"+(pp.length===1?"":"s")+" connected":"No other devices yet — check the code, or that the host’s page is open"]);
     Object.keys(NET.info).forEach(function(pid){ var p=NET.info[pid], rt=CC.rtt[pid]; if(now()-p.last>20000) return;
       rows.push([rt==null?"warn":rt<1500?"ok":"warn","↔ "+(p.name||roleName(p.role)),rt==null?"Measuring…":rt+" ms round trip"+(rt>=1500?" (slow — updates may lag)":"")]); });
   } else rows.push(["warn","Meeting","Not connected to a meeting — join or host one, then run this check again"]);
