@@ -3,7 +3,7 @@ function limitsHTML(s){
   var L2=S.limits[s.id];
   if(s.type==="rep") return '<div class="limits"><span class="saved" style="align-self:center">Each report has its own time: Timer and Filler counter 1 min (green 0:30 · amber 0:45 · red 1:00), Grammarian 2 min (green 1:00 · amber 1:30 · red 2:00). The Coordinator\'s role players fill this list in.</span></div>';
   if(s.type==="rr") return '<div class="limits"><div class="lim"><span>🔔</span><span>Bell</span><input data-lim="b" aria-label="Bell at (m:ss)" value="'+fmt(L2.b)+'"></div><span class="saved" style="align-self:center">Within time up to the bell, Overtime after it. The speaker’s own phone rings the bell.</span><label class="tgl" style="align-self:center"><input type="checkbox" id="timerBell"'+(timerBellOn()?' checked':'')+'> <span>🔔 Also ring on this device</span></label></div>';
-  return '<div class="limits">'+
+  return '<div class="limits signals">'+
     '<div class="lim"><i class="shp" style="color:var(--g)" aria-hidden="true">●</i><span>Green</span><input data-lim="g" aria-label="Green at (m:ss)" value="'+fmt(L2.g)+'"></div>'+
     '<div class="lim"><i class="shp" style="color:var(--a)" aria-hidden="true">▲</i><span>Amber</span><input data-lim="a" aria-label="Amber at (m:ss)" value="'+fmt(L2.a)+'"></div>'+
     '<div class="lim"><i class="shp" style="color:var(--r)" aria-hidden="true">■</i><span>Red</span><input data-lim="r" aria-label="Red at (m:ss)" value="'+fmt(L2.r)+'"></div></div>';
@@ -43,10 +43,10 @@ function timerHTML(){
   rows.forEach(function(r,i){
     var st=rowState(r), sec=timerElapsed(s.id,r,t), sg=signal(s.id,sec,r), stx=status(s.id,r,t), isNext=st==="idle"&&r===nx, skipped=st==="idle"&&timerAgendaSkipped(s.id,r);
     if(st==="idle"&&r.manual==null) stx={text:skipped?(["ev","rep"].includes(s.id)&&timerReportPresented(r)?"Already presented":"Skipped on agenda"):isNext?"Next up":"Waiting",cls:"st-queue"};
-    var ctl= st==="running"?'<button class="btn sm" data-act="'+(r.paused?'resume':'pause')+'">'+(r.paused?'▶':'⏸')+'</button><button class="btn stop sm" data-act="stop">■ Stop</button>': skipped?'—': st==="done"?'<span class="donetag">✓ Done</span>':'<button class="btn go sm" data-act="start">▶ Start</button>';
+    var ctl= st==="running"?'<button class="btn sm" data-act="'+(r.paused?'resume':'pause')+'">'+(r.paused?'▶ Resume':'⏸ Pause')+'</button><button class="btn stop sm" data-act="stop">■ Stop</button>': skipped?'—': st==="done"?'<span class="donetag">✓ Done</span>':'<button class="btn go sm" data-act="start">▶ Start</button>';
     var timeCell= st==="running"?'<div class="timebox '+sg+'" data-live="time">'+fmt(sec)+'</div>'
       :'<input class="timebox '+sg+'" data-edit="time" value="'+(sec==null?"":fmt(sec))+'" placeholder="m:ss" title="Type a time as m:ss to set or correct it">';
-    h+='<tr data-id="'+r.id+'" class="'+(st==="idle"?"queued":"")+(isNext?" nextup":"")+'"><td class="n">'+(i+1)+'</td>'+
+    h+='<tr data-id="'+r.id+'" data-state="'+st+'" class="'+(st==="idle"?"queued":"")+(isNext?" nextup":"")+'"><td class="n">'+(i+1)+'</td>'+
       '<td><input class="name" data-edit="name" list="roster" autocomplete="off" value="'+esc(r.name)+'" placeholder="Speaker '+(i+1)+' (add name)">'+(s.id==="ps"&&speechTitle(baseName(r.name))?'<div class="spt">“'+esc(speechTitle(baseName(r.name)))+'”'+(r.lim?' · '+fmt(r.lim.g)+'–'+fmt(r.lim.r):'')+'</div>':'')+'</td>'+
       '<td class="ctl">'+ctl+'</td><td class="tm">'+timeCell+'</td>'+
       '<td><span class="status '+stx.cls+'" data-live="status">'+esc(stx.text)+'</span>'+(Array.isArray(r.stopHistory)&&r.stopHistory.length>1?'<span class="edited">Offline stops: '+r.stopHistory.map(x=>fmt(timerElapsed(s.id,{start:r.start,end:x?.end,pz:x?.pz},t))).join(", ")+(r.manual!=null?'. Manual time used.':validStopChoice(r,r.stopChoice)?'. Coordinator selected '+fmt(timerElapsed(s.id,r,t))+'.':'. Earliest used.')+'</span>':'')+(r.manual!=null?'<span class="edited">'+(r.start==null?'✎ entered manually':'✎ edited')+'</span>':'')+'</td>'+

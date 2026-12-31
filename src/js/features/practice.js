@@ -78,6 +78,12 @@ function practiceBarHTML(){
 (function(){
   var bar=document.getElementById("practiceBar");
   if(PRACTICE){ bar.innerHTML=practiceBarHTML(); bar.classList.add("on"); document.body.classList.add("practice"); }
+  if(PRACTICE){
+    const reserve=()=>document.getElementById("app").style.setProperty("--practice-height",bar.offsetHeight+"px");
+    reserve();
+    if(typeof ResizeObserver==="function")new ResizeObserver(reserve).observe(bar);
+    else window.addEventListener("resize",reserve);
+  }
   bar.addEventListener("click",async function(e){
     if(e.target.closest("#prLeave"))exitPractice();
     else if(e.target.closest("#prReset")){ if(!await askAction("Restart practice","Start the practice meeting over with fresh sample data?")) return; resetting=true; meetingReturn.clear(); try{ stopNet(true); }catch(err){} [KEY,LKEY].forEach(function(k){ try{ localStorage.removeItem(k); }catch(err){} }); location.href=practiceUrl(true); }

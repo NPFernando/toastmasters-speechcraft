@@ -162,7 +162,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
     /* only a joining device reacts, and only to the host; the host just ignores the wrong kind of device */
     if(NET.mode==="host"||!m.host) return;
     if(m.pr&&!PRACTICE){ if(!prSwitching&&NET.code){ prSwitching=true; var code=NET.code; try{ stopNet(true); }catch(e){} showToastMsg("That’s a practice meeting — opening it in practice mode"); setTimeout(function(){ location.href=practiceUrl(true)+"#join="+fmtCode(code); },600); } }
-    else if(!m.pr&&PRACTICE){ if(!prSwitching){ prSwitching=true; try{ stopNet(true); }catch(e){} alert("That code is a real meeting, not the practice meeting.\n\nTap “Leave practice” first, then join with the code."); prSwitching=false; } }
+    else if(!m.pr&&PRACTICE){ if(!prSwitching){ prSwitching=true; try{ stopNet(true); }catch(e){} alert("That code is a real meeting, not the practice meeting.\n\nTap “Exit practice” first, then join with the code."); prSwitching=false; } }
     return;
   }
   if(hostSafetyMessage(pid,m,relayed))return;
