@@ -412,3 +412,7 @@
 .planCheck input{flex-shrink:0;width:20px;height:20px}
 .stageCurrent{font-weight:700}
 @media(max-width:540px){.planningActions .btn,.closingGuide .btn{width:100%}}
+
+.legalInfo {min-width:0; overflow-wrap:anywhere; text-align:start}
+.legalInfo summary {cursor:pointer; min-height:48px; padding:12px 0; font-weight:600; color:var(--brand); border-top:1px solid var(--line)}
+.legalInfo pre {white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.55; margin:0 0 1rem}

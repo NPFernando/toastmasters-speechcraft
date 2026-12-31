@@ -5,6 +5,7 @@ function aboutHTML(){
   return '<div class="finhead"><h2 class="sec" style="margin:0">ℹ️ About</h2><button class="btn ghost" id="aboutClose">Close</button></div>'+
   '<p style="margin:8px 0 4px"><b>Speaking Club Companion</b> · '+esc(GROUP)+' · Fernando Family Labs</p>'+
   '<div class="saved">Version '+APP_VERSION+'</div>'+
+  '<details class="legalInfo"><summary>Licences &amp; acknowledgements</summary>'+document.getElementById("legalText").innerHTML+'</details>'+
   '<p class="note">One page for every meeting role: Coordinator, Meeting host, General Evaluator, Timer, Impromptu host, Round Robin Master, Filler counter, Grammarian, evaluators, speakers and members. Devices connect with a 6-letter meeting code.</p>'+
   '<ul class="note" style="padding-left:18px;margin:4px 0">'+
    '<li>Your data is saved in this browser. There is no server and no account.</li>'+

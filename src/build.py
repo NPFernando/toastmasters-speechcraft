@@ -36,7 +36,24 @@ trystero = script_safe(read("vendor", "trystero.iife.js")).split("\n//# sourceMa
 html = (html.replace("%%LOGO_TM%%", "data:image/png;base64,"+base64.b64encode(open(os.path.join(root,"icon-192.png"),"rb").read()).decode())
             .replace("%%TRYSTERO%%", trystero)
             .replace("%%QRCODE%%", script_safe(read("vendor", "qrcode.min.js"))))
+from html import escape
+from pathlib import Path
+def legal_file(name):
+    return (Path(root)/name).read_text(encoding="utf-8").strip()
+notices = legal_file("THIRD-PARTY-NOTICES.md")
 license_text=read("vendor","jsQR-LICENSE.txt")
+if license_text.strip() not in notices or notices.count("Permission is hereby granted") < 5:
+    sys.exit("Missing third-party licence notices")
+sections = [("Community Use Licence 1.0", "LICENSE"),
+            ("Branding and artwork", "BRANDING.md"),
+            ("Third-party trademarks", "TRADEMARKS.md"),
+            ("Earlier MIT licence through build 63", "licences/MIT-through-build-63.txt"),
+            ("Third-party software licences", "THIRD-PARTY-NOTICES.md")]
+if html.count("%%LEGAL%%") != 1:
+    sys.exit("Missing offline legal template")
+html=html.replace("%%LEGAL%%", "".join(
+    "<details><summary>"+escape(label)+"</summary><pre>"+escape(legal_file(file))+"</pre></details>"
+    for label,file in sections))
 html=html.replace("%%QRREADER%%",script_safe("/* jsQR 1.4.0, Apache 2.0\n"+license_text+"*/\n"+read("vendor","jsQR.js")))
 for marker in ("%%QRREADER%%","%%CSS%%", "%%JS%%", "%%LOGO_TM%%", "%%LOGO_CO%%", "%%TRYSTERO%%", "%%QRCODE%%"):
     assert marker not in html, marker

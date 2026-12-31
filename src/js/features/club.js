@@ -55,7 +55,7 @@ function clubSetup(){
     '<label class="f">Format<select class="t" data-ag="format">'+["In person","Online","Hybrid"].map(function(f){
       return "<option"+(a.format===f?" selected":"")+">"+f+"</option>";
     }).join("")+'</select></label>'+field("onlineLink","Video call URL (Teams, Zoom or similar)",512)+
-    '</div><label class="f">Group logo (PNG or JPEG)<input class="t" type="file" accept="image/png,image/jpeg" id="clubUpload"></label>'+
+    '</div><label class="f">Group logo (PNG or JPEG)<input class="t" type="file" accept="image/png,image/jpeg" id="clubUpload"><small>Only upload a logo you may share with participants, display and print. No advertising.</small></label>'+
     (clubLogo()?'<button class="linkbtn" id="clubRemove">Remove logo</button>':'')+'</details>';
 }
 function clubAccess(){

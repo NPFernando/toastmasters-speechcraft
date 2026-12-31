@@ -78,3 +78,9 @@ All files run in one shared scope (one `<script>`, wrapped in a single function)
 - Open `index.html?as=test1` and `index.html?as=test2` in two tabs to act as two separate devices on one computer (each `as=` gets its own storage).
 - Add `?relay=ws://127.0.0.1:7000` and run `node tests/relay.js` to connect devices through the local test relay instead of the public ones.
 - Bump `APP_VERSION` in `src/js/ui/home-about.js` (and the cache name in `sw.js` when the file list changes) for each release.
+
+## Rights for new contributions
+
+You keep ownership. By intentionally submitting a contribution for inclusion after Phase 35 begins, you confirm you have the necessary rights and grant Naveen Fernando a perpetual, worldwide, non-exclusive, royalty-free licence to use, modify, reproduce, distribute, display and sublicense your contribution for maintaining and distributing the official project, including future releases under the Community Use Licence. This does not transfer ownership or grant rights in unrelated work. Separate uses require the necessary permissions.
+
+Identify third-party dependencies and preserve their notices. Do not contribute ads, tracking, real meeting data, protected brand assets or credentials. Review [the licence](LICENSE), [branding](BRANDING.md) and [security reporting](SECURITY.md) first.

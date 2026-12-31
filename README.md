@@ -1,5 +1,7 @@
 # Speaking Club Companion
 
+[Free community use · Source available · No resale or ads for covered releases](LICENSE)
+
 Speaking Club Companion is an independent app from Fernando Family Labs. Prepare a speaking club meeting, time speeches and share feedback. The app is free, with no advertising, subscriptions or in-app purchases.
 
 [Privacy and participant safety](privacy.html) · [Practise before a meeting](docs/DRY-RUN.md)
@@ -173,10 +175,10 @@ the Round Robin attendance filter sync between unlocked devices during the
 meeting. Pending private notes can resume delivery on an unlocked device if
 the recipient sets a feedback PIN during that meeting.
 
-## Application license and logos
+## Community use and branding
 
-The project's original application code and documentation are available under the
-[MIT License](LICENSE). Preserve the copyright and license notice when distributing
-copies or substantial portions. Bundled third-party libraries retain their own licenses.
+Copyright © 2026 Naveen Fernando (Fernando Family Labs). From Phase 35 (build 64), new original work is [source-available under the Community Use Licence 1.0](LICENSE). Free personal, club, educational and internal business use is welcome. No resale, advertising, paid features, data monetisation, white-labelling or unauthorised redistribution of covered work. Share official links. GitHub forks remain available under GitHub’s terms.
 
-Historical third-party logos are outside the code licence. The current build uses the Speaking Club Companion icon. Keep third-party marks out of release material unless you have the right to use them. Obtain permission for club art you choose to upload.
+[Build 63](https://github.com/NPFernando/toastmasters-speechcraft/tree/dec7fb7) and earlier MIT grants are preserved in [the legacy licence](licences/MIT-through-build-63.txt). The new restrictions do not override earlier rights. Third-party code keeps its own terms.
+
+[Branding](BRANDING.md) · [Trademarks](TRADEMARKS.md) · [Library notices](THIRD-PARTY-NOTICES.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Contributions](CONTRIBUTING.md)

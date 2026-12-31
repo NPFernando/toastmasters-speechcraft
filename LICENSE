@@ -1,21 +1,30 @@
-MIT License
+Fernando Family Labs Community Use Licence 1.0
+Speaking Club Companion
+Copyright (c) 2026 Naveen Fernando, publishing as Fernando Family Labs
 
-Copyright (c) 2026 NPFernando and contributors
+1. Scope and earlier releases
+This source-available licence applies to original code and documentation distributed with this licence, starting with Phase 35 (build 64). It covers only rights the licensor can grant. Earlier copies through build 63 (commit dec7fb7) retain the MIT licence in licences/MIT-through-build-63.txt. Nothing here withdraws any rights already granted under MIT or other licences, including rights to unchanged material available under those terms. Third-party software remains under its own licences. See THIRD-PARTY-NOTICES.md.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+2. Free use
+You may use, run, study, copy, back up and privately modify the software worldwide without charge for personal, educational, community, club or internal organisational purposes. Businesses and corporate clubs may use it internally. You may share copies within your organisation or meeting group solely for those purposes, including with guests, at no charge and with these terms. You may share meeting invitations and links to official downloads. Ordinary club dues, tuition and event fees are allowed if they do not charge for the software or its features.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+3. Restrictions
+Except where permitted by law or a separate written grant from the licensor, you must not:
+- Sell, rent, sublicense for payment, resell or monetise the software or modified versions, including through subscriptions, feature charges, bundles or a hosted service.
+- Add, display or enable advertising, paid placements, sponsorship promotions, affiliate links or ad SDKs in the software, even in free or internal copies.
+- Publish or publicly redistribute copies or modified versions, including via app stores, public mirrors or public hosted instances, except for the repository rights below.
+- White-label the software, misrepresent its origin, remove attribution or suggest official status or endorsement.
+- Add undisclosed tracking, collect unnecessary participant data, or sell, license for value, profile for advertising or otherwise monetise participant information.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+4. Notices and collaboration
+Keep this licence, attribution and applicable third-party notices with copies. Clearly label modified versions and preserve the privacy and safety controls. Public viewing, platform-native forks and other rights under GitHub's terms remain available. You may make changes in such forks for the permitted purposes and submit contributions to the official repository. These permissions do not authorise separate public distribution of builds. See CONTRIBUTING.md for submissions.
+
+5. Branding and content
+Original icons and illustrations may be displayed as part of permitted use of the app and its forks. No separate right to use the names, logos or artwork as your own brand is granted. Factual references are permitted. Rights in third-party marks, uploaded logos and participant content stay with their respective holders. This licence does not cover meeting data or restrict participants' use of their own reports. See BRANDING.md and TRADEMARKS.md.
+
+6. Duration and responsibility
+These permissions continue while you comply. If you breach these terms, stop the prohibited use immediately. Permissions terminate if you do not cure the breach within 30 days of notice. Termination does not require deletion of your meeting records. Rights not granted are reserved. Mandatory legal rights are unaffected.
+
+The software is provided as is, without warranties, including merchantability, fitness for a particular purpose or non-infringement. To the extent permitted by law, the authors and contributors are not liable for claims, damages or losses arising from the software or its use.
+
+For separate written permission contact support@fernandofamily.com.
