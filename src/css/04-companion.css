@@ -398,3 +398,17 @@
   #view .addMembersRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   #view .addMembersRow .t,#view .addMembersRow .btn{width:100%;min-width:0;max-width:100%!important}
 }
+
+.clubAlias{display:block;color:inherit;line-height:1.4;overflow-wrap:anywhere}
+.planningActions,.closingGuide,.learningPath{margin-block:12px}
+.phasePlan,.learningPath,.closingGuide{min-width:0;overflow-wrap:anywhere}
+.phasePlan>label:not(.planCheck){display:grid;gap:4px;margin-block:10px}
+.phasePlan .t{width:100%;min-width:0;box-sizing:border-box}
+.phasePlan li,.closingGuide li{margin-block:8px}
+.phasePlan ol,.closingGuide ul{padding-inline-start:1.3em}
+.learningPath ol{padding:0;list-style:none}
+.learningPath summary,.planCheck,.closingGuide summary{cursor:pointer;padding-block:10px}
+.planCheck,.coursePlans .planCheck{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line)}
+.planCheck input{flex-shrink:0;width:20px;height:20px}
+.stageCurrent{font-weight:700}
+@media(max-width:540px){.planningActions .btn,.closingGuide .btn{width:100%}}

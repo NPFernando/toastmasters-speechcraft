@@ -11,9 +11,9 @@ function ttTargets(){
   }));
 }
 function evId(kind,speaker,by){ return "e|"+kind+"|"+(kind==="tt"&&ttTurn(speaker)?speaker:nkey(speaker))+"|"+nkey(by||devId()); }
-function timesFor(name){
+function timesFor(name,owner){
   var out=[];
-  SESSIONS.forEach(function(s){ S.rows[s.id].forEach(function(r){ if(rowState(r)!=="idle" && nkey(baseName(r.name))===nkey(name)) out.push({s:s,r:r,sec:elapsed(r,now()),st:status(s.id,r,now())}); }); });
+  SESSIONS.forEach(function(s){ S.rows[s.id].forEach(function(r){ if(rowState(r)!=="idle" && (owner&&r.nameId?linkedOwner(owner)===linkedOwner(r.nameId):nkey(baseName(r.name))===nkey(name))) out.push({s:s,r:r,sec:elapsed(r,now()),st:status(s.id,r,now())}); }); });
   return out;
 }
 function evaluatorOf(speaker){ var a=S.assigns.find(function(x){return x.id==="as|"+nkey(speaker);}); return a&&a.evaluator?a.evaluator:""; }

@@ -18,7 +18,7 @@ module.exports=async b=>{
   const state=await read(c),id=name=>state.members.list.find(m=>m.name===name).id;
   const plan="plan_"+id("SC Alex");
   const row=c.locator("[data-plan]").filter({hasText:"SC Alex"}).first();
-  const done=row.locator("input[type=checkbox]");
+  const done=row.locator("input[data-plan-field=done]");
   assert(await done.isDisabled());
   await row.locator("select").selectOption(id("TM Morgan"));
   await row.locator("input.t").fill("Speak clearly");

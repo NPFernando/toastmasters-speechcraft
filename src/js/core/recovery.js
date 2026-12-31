@@ -208,6 +208,7 @@ function personFor(name){
   if(!name)return "";
   var found=crewByName(name);
   if(found.length===1)return found[0].id;
+  if(found.length>1)return "";
   var member=memberRec(name);
   return member?.person||member?.id||"";
 }

@@ -179,7 +179,7 @@ function coordHTML(){
   if(!NET.room) h+='<div class="note" style="margin-bottom:8px">Tip: start a meeting (top of the page) and share its code or QR in your group chat before the meeting. Everyone who joins gets this agenda and their names automatically.</div>';
   var CT=coTab();
   h+=coTabsHTML(CT)+(CT==="setup"?readinessHTML():"")+crewPanels()+recoveryHTML()+stopReviewHTML();
-  if(CT==="setup") h+=clubSetup();
+  if(CT==="setup") h+=planningActions()+clubSetup();
   if(CT==="setup"&&!memberNames().length) h+='<div class="note">Add recurring members on <button class="linkbtn" data-cotab="people">👥 People</button>. Names entered for agenda roles are saved to Members automatically.</div>';
   if(CT==="setup") h+='<div class="meta" style="margin-top:10px">'+
      '<label class="f">Program title<input class="t" data-ag="title" value="'+esc(A.title)+'"></label>'+
@@ -214,7 +214,7 @@ function coordHTML(){
   if(CT==="agenda"&&L.coAgendaLive) return h+'</section>'+agendaViewHTML(true);
   if(CT==="agenda"){
   var AGL=itemsSorted();
-  h+='<h2 class="sec">📋 Saved agenda plan</h2>'+tplHTML()+
+  h+='<h2 class="sec">📋 Saved agenda plan</h2>'+planningActions()+tplHTML()+
     '<div class="agtools"><label class="agst">Start at <input class="t" type="time" id="agStart" aria-label="Agenda start time" value="'+esc(AGL[0]?AGL[0].time:"")+'"></label>'+
     '<span class="seg" role="group" aria-label="Move the whole agenda"><button data-agshift="-5" title="Move every item 5 minutes earlier">−5 min</button><button data-agshift="5" title="Move every item 5 minutes later">+5 min</button></span>'+
     '<span class="saved" id="agSpan">'+esc(agSpanText())+'</span></div>'+
@@ -263,13 +263,21 @@ function readinessHTML(){
   for(const person of people)for(const role of crewRoles(person.id))selected.add(role);
   const gaps=AROLES.filter(a=>needed.has(a.k)&&!asList(a.k).some(n=>nkey(n))&&!selected.has(aliases[a.k]||a.k));
   const speakers=new Map();
-  function include(name){if(nkey(name))speakers.set(nkey(name),name);}
-  asList("speakers").forEach(include);
-  people.filter(p=>crewRoles(p.id).includes("speaker")).forEach(p=>include(p.name));
-  if(myRoles().includes("speaker"))include(myName());
-  S.speeches.filter(s=>s.type==="ps").forEach(s=>include(s.name));
-  const missing=Array.from(speakers.values()).filter(name=>!speechTitle(name).trim())
-    .map(name=>esc(name)+" &middot; missing title");
+  function include(name,person){
+    if(!nkey(name))return;
+    const id=linkedOwner(person)||speechOwner(name);
+    if(!id&&crewByName(name).length>1){
+      crewByName(name).forEach(p=>include(p.name,p.id));
+      return;
+    }
+    speakers.set(id||"legacy:"+nkey(name),{name,id});
+  }
+  asList("speakers").forEach(n=>include(n));
+  people.filter(p=>crewRoles(p.id).includes("speaker")).forEach(p=>include(p.name,p.id));
+  if(myRoles().includes("speaker"))include(myName(),speakerIdentity(myName()));
+  S.speeches.filter(s=>s.type==="ps").forEach(s=>include(s.name,s.nameId));
+  const missing=Array.from(speakers.values()).filter(p=>!speechTitle(p.name,p.id).trim())
+    .map(p=>esc(p.name+(crewByName(p.name).length>1?" · "+p.id.slice(-5):""))+" &middot; missing title");
   for(const talk of talks){
     if(!String(presentationOf(talk.id).topic||"").trim())
       missing.push('<button class="linkbtn" data-ready-field="ktopic" data-talk="'+esc(talk.id)+'">Add keynote topic '+esc(fmtHM(talk.time))+'</button>');
@@ -345,7 +353,7 @@ function courseMentorsHTML(){
         (plan.mentor&&!mentor?'<option selected disabled>Mentor unavailable</option>':'')+
         members.filter(x=>x.id!==m.id).map(x=>'<option value="'+esc(x.id)+'"'+(mentor===x?' selected':'')+'>'+courseMemberLabel(x)+'</option>').join("")+
         '</select></label><label class="f">Learning goal<input class="t" maxlength="160" data-plan-field="goal" value="'+esc(plan.goal||"")+'"></label>'+
-        '<label><input type="checkbox" data-plan-field="done" '+(mentor&&plan.goal?.trim()?(plan.done?'checked':''):'disabled')+'> Goal achieved'+(plan.done&&mentor?' · '+esc(plan.done):'')+'</label></fieldset>';
+        '<label><input type="checkbox" data-plan-field="done" '+(mentor&&plan.goal?.trim()?(plan.done?'checked':''):'disabled')+'> Goal achieved'+(plan.done&&mentor?' · '+esc(plan.done):'')+'</label>'+learningPath(m,true)+'</fieldset>';
     }).join(""):'<p>Add a learner in Members to assign a mentor.</p>')+'</section>';
 }
 function changeCoursePlan(e){
@@ -366,6 +374,7 @@ function changeCoursePlan(e){
   check.checked=!!plan.done;
   check.nextSibling.textContent=" Goal achieved"+(plan.done?" · "+plan.done:"");
   S.agenda[key]=plan;
+  refreshLearningPath(box);
   tick(S.agenda);commitQuiet();
 }
 document.getElementById("view").addEventListener("input",e=>{
@@ -382,7 +391,7 @@ function myCoursePlanHTML(){
     const mentor=S.members.list.find(m=>m.id===plan.mentor);
     if(learner.person===crewId()||mentor?.person===crewId()){
       lines.push('<li>'+esc(learner.name)+' · Mentor '+esc(mentor?.name||"unassigned")+
-        '<br>'+esc(plan.goal||"Goal pending")+(plan.done&&mentor?' · Signed off '+esc(plan.done):'')+'</li>');
+        '<br>'+esc(plan.goal||"Goal pending")+(plan.done&&mentor?' · Signed off '+esc(plan.done):'')+learningPath(learner,false)+'</li>');
     }
   }
   return lines.length?'<section class="card"><h3>My course goals</h3><ul>'+lines.join("")+'</ul></section>':"";

@@ -1,15 +1,62 @@
 /* ---------- Speaker role: my speech, my timing, my result, my private feedback ---------- */
 var LIMIT_PRESETS=[["","Standard for the session"],["2-3","2–3 min"],["3-5","3–5 min"],["4-6","4–6 min"],["5-7","5–7 min"],["6-8","6–8 min"]];
 function presetLim(p){ var m=String(p||"").match(/^(\d+)-(\d+)$/); if(!m) return null; var g=+m[1]*60, r=+m[2]*60; return {g:g,a:Math.round((g+r)/2),r:r}; }
-function speechRec(name){ return S.speeches.find(function(s){ return s.id==="sp|"+nkey(name); }); }
-function speechTitle(name){ var s=speechRec(name); return s&&s.title?s.title:""; }
-function mySpeech(){ var me=myName(); if(!me) return null; var id="sp|"+nkey(me), s=S.speeches.find(function(x){return x.id===id;}); if(!s){ s={id:id,name:me,type:"ps",title:"",obj:"",lim:"",ord:maxOrd(S.speeches)+1,u:now()}; S.speeches.push(s); } return s; }
+// Never choose the first person in an ambiguous legacy name group.
+function speechOwner(name){
+  const matches=crewByName(name);
+  if(matches.length>1)return "";
+  const members=S.members.list.filter(m=>nkey(m.name)===nkey(name));
+  return matches[0]?.id||(members.length===1?(members[0].person||members[0].id):"");
+}
+function speakerIdentity(name){
+  // Editing a display name must never switch to a different speaker.
+  return crewId()||speechOwner(name);
+}
+function linkedOwner(id){
+  if(!id)return "";
+  const m=S.members.list.find(m=>m.id===id);
+  return m?.person||id;
+}
+function speechRec(name,owner){
+  if(!name)return;
+  const key=nkey(name),id=owner||speechOwner(name);
+  const named=S.speeches.filter(s=>nkey(s.name)===key);
+  if(id){
+    const direct=S.speeches.find(s=>s.id==="speech-person|"+id||linkedOwner(s.nameId)===linkedOwner(id));
+    if(direct)return direct;
+  }
+  if(crewByName(name).length>1||named.length!==1)return;
+  const old=named[0],member=memberRec(name);
+  if(!old.nameId){
+    const known=speechOwner(name);
+    if(!owner||!known||owner===known)return old;
+    return;
+  }
+  // An agenda member can gain a linked participant ID after joining.
+  if(member?.id===old.nameId&&member.person===id)return old;
+  if(!id&&!owner)return old;
+}
+function speechTitle(name,owner){return speechRec(name,owner)?.title||"";}
+function mySpeech(){
+  const name=myName(),owner=speakerIdentity(name);
+  if(!name||(!owner&&crewByName(name).length>1))return null;
+  let s=speechRec(name,owner);
+  if(!s){
+    s={id:owner?"speech-person|"+owner:"sp|"+nkey(name),name,type:"ps",title:"",obj:"",lim:"",ord:maxOrd(S.speeches)+1,u:now()};
+    S.speeches.push(s);
+  }
+  if(owner){s.nameId=owner;s.nameLabel=name;s.name=name;}
+  return s;
+}
 function applySpeech(s){
   if(!s||!s.name) return;
   var lim=presetLim(s.lim);
   if(s.type==="ps"){
-    var rows=S.rows.ps.filter(function(r){ return nkey(baseName(r.name))===nkey(s.name); });
-    if(!rows.length){ var r=newRow("ps",s.name); r.ak="spk:"+nkey(s.name); if(lim) r.lim=lim; S.rows.ps.push(r); }
+    var rows=S.rows.ps.filter(function(r){
+      if(r.presentationItemId||String(r.ak||"").startsWith("keynote:"))return false;
+      return r.nameId&&s.nameId?linkedOwner(r.nameId)===linkedOwner(s.nameId):
+      crewByName(s.name).length<2&&nkey(baseName(r.name))===nkey(s.name); });
+    if(!rows.length){ var r=newRow("ps",s.name); r.ak="spk:"+(s.nameId||nkey(s.name)); if(s.nameId){r.nameId=s.nameId;r.nameLabel=s.name;} if(lim) r.lim=lim; S.rows.ps.push(r); }
     rows.forEach(function(r){ if(rowState(r)!=="idle") return; if(lim) r.lim=lim; else delete r.lim; tick(r); });
   }
 }
@@ -38,7 +85,7 @@ function speakerHTML(){
     h+='<h2 class="sec" style="margin-top:0">Who are you?</h2><div class="chips">'+meetingNames().map(function(n){return '<button class="chip" data-spme="'+esc(n)+'">'+esc(n)+'</button>';}).join("")+'</div><div class="saved" style="margin-top:6px">Or type your name in <b>Your name</b> above.</div></section>';
     return h;
   }
-  var s=speechRec(me)||{type:"ps",title:"",obj:"",lim:""};
+  var s=speechRec(me,speakerIdentity(me))||{type:"ps",title:"",obj:"",lim:""};
   var myEv=evaluatorOf(me);
   h+='<h2 class="sec" style="margin-top:0">🎙 My prepared speech</h2><div class="saved">Impromptu speakers are chosen on the day by the impromptu host.</div>'+(myEv?'<div style="margin-top:6px">Your evaluator: <b>'+esc(myEv)+'</b></div>':'');
   {
@@ -48,7 +95,7 @@ function speakerHTML(){
        '<div class="saved" style="margin-top:6px">Your title and objectives show for the meeting host, Timer, evaluators and in the report. Your time limits set the Timer\'s green / amber / red for you.</div>';
   }
   h+=rsvpHTML(me);
-  var tm=timesFor(me);
+  var tm=timesFor(me,speakerIdentity(me));
   h+='<h2 class="sec">⏱ My result</h2>'+(tm.length?tm.map(function(x){ return '<div><b>'+x.s.name+':</b> '+fmt(x.sec)+' · <span class="'+(x.st.cls||"")+'">'+esc(x.st.text)+'</span></div>'; }).join(""):'<div class="muted">Appears here after the Timer stops you.</div>');
   h+='<h2 class="sec">📄 My feedback <span class="cnt">🔒 private</span></h2><div class="saved">Evaluations reach you when your evaluator taps Submit. Audience notes arrive as they are sent.</div>'+feedbackBlockHTML(me);
   return h+'</section>';

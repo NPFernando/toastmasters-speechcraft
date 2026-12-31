@@ -59,7 +59,7 @@ function wName(){ return W.name!=null?W.name:(L.setup?(L.me||myName()||""):(L.me
 function roleCardHTML(r,today){
   var on=(W.sel||[]).indexOf(r.id)>=0, holder=S.people[r.id]||assigned(r.id)||"", nm=wName();
   var other=holder&&!MULTI_ROLES[r.id]&&nkey(holder)!==nkey(nm)?holder:"";
-  return '<button class="rolecard'+(on?' active':'')+(today.indexOf(r.id)>=0?' mine':'')+'" data-wrole="'+r.id+'" aria-pressed="'+on+'"><span class="ic">'+r.icon+'</span><div><b>'+r.name+'</b><span class="rdesc">'+ROLE_DESC[r.id]+'</span>'+
+  return '<button class="rolecard'+(on?' active':'')+(today.indexOf(r.id)>=0?' mine':'')+'" data-wrole="'+r.id+'" aria-pressed="'+on+'"><span class="ic">'+r.icon+'</span><div><b>'+r.name+'</b>'+(clubRoleTerms[r.id]?'<small class="clubAlias">'+esc(clubRoleTerms[r.id])+'</small>':'')+'<span class="rdesc">'+ROLE_DESC[r.id]+'</span>'+
     (today.indexOf(r.id)>=0?'<span class="today">⭐ Yours today</span>':other?'<span class="taken">'+esc(other)+'</span>':'')+'</div><span class="tick" aria-hidden="true">✓</span></button>';
 }
 function roleGridHTML(today){
@@ -149,7 +149,9 @@ function filterRoles(){
   document.querySelectorAll("#wGrid .rolegrid").forEach(function(grid){
     var visible=false;
     grid.querySelectorAll("[data-wrole]").forEach(function(card){
-      var match=roleObj(card.dataset.wrole).name.toLowerCase().includes(query);
+      const id=card.dataset.wrole,alias=clubRoleTerms[id]||"";
+      const clean=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"");
+      const match=!query||[roleObj(id).name,alias,roleHandover[id]?.[0]||""].some(t=>clean(query)&&clean(t).includes(clean(query)));
       card.style.display=match?"":"none";
       if(match){visible=true;count++;}
     });

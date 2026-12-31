@@ -21,7 +21,7 @@ async function newMeetingCore(carry,checked){
   var n=blank(); n.previousMid=S.mid; n.people=keep.people; n.peopleU=keep.peopleU; n.limits=keep.limits; n.fill=keep.fill; n.members=keep.members; n.pin=keep.pin; n.attend=S.attend; n.keys=S.keys; n.coorg=S.coorg; n.ideas=S.ideas; n.tpls=S.tpls; n.actions=clone(S.actions); n.voterPeople=clone(S.voterPeople);
   n.agenda=clone(keep.agenda); n.agenda.theme=""; n.agenda.ktopic=""; n.agenda.korg=""; ["kobjective","kintro","kmaterials","kminutes"].forEach(function(k){delete n.agenda[k];}); n.agenda.u=now();
   if(!carry||meetingKind()!=="speechcraft"||!nextWeek(meetingWeek()||"")){
-    for(const field of Object.keys(n.agenda))if(field.startsWith("plan_"))delete n.agenda[field];
+    for(const field of Object.keys(n.agenda))if(field.startsWith("plan_")||field.startsWith("courseLog"))delete n.agenda[field];
   }
   if(carry){
     n.assigns=clone(S.assigns||[]);
@@ -45,7 +45,7 @@ async function prepareNextMeeting(){
   var nextDate=S.agenda.next||addDaysISO(S.meta.date,7);
   const session=nextWeek(meetingWeek()||"");
   const currentId=S.mid;
-  const review=()=>JSON.stringify([S.meta.date,meetingWeek(),S.agenda.next,S.agenda.no,S.agenda.assign,S.assigns,Object.keys(S.agenda).filter(k=>k.startsWith("plan_")).map(k=>[k,S.agenda[k]])]);
+  const review=()=>JSON.stringify([S.meta.date,meetingWeek(),S.agenda.next,S.agenda.no,S.agenda.assign,S.assigns,Object.keys(S.agenda).filter(k=>k.startsWith("plan_")||k.startsWith("courseLog")).map(k=>[k,S.agenda[k]])]);
   const reviewed=review();
   const recap=summarise(S);
   var action=await askAction("Prepare next meeting",

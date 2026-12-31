@@ -61,7 +61,7 @@ function preparedBlockRequirement(){
     var row=S.rows.ps.find(function(entry){
       return !String(entry.ak||"").startsWith("keynote:")&&nkey(baseName(entry.name))===nkey(name);
     });
-    var limits=presetLim((speechRec(name)||{}).lim)||limOf("ps",row);
+    var limits=presetLim((speechRec(name,row?.nameId)||{}).lim)||limOf("ps",row);
     return seconds+limits.r+60;
   },0)/60);
 }

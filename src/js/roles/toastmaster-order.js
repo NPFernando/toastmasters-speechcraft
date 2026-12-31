@@ -31,7 +31,7 @@ function plannedRunItems(){
   }).map(function(row){
     var name=baseName(row.name), time=start==null?"":min2hm(start);
     if(start!=null) start+=Math.ceil(limOf("ps",row).r/60)+1;
-    return {id:preparedItemId(row),rowId:row.id,role:"speakers",name:name,time:time,text:speechTitle(name)||"Prepared speech",x:""};
+    return {id:preparedItemId(row),rowId:row.id,role:"speakers",name:name,time:time,text:speechTitle(name,row.nameId)||"Prepared speech",x:""};
   });
   base.splice(block?base.indexOf(block)+1:base.length,0,...speeches);
   var evaluation=base.find(function(it){return it.x==="evals";});
@@ -170,7 +170,7 @@ function preparedRunHTML(edit){
   var queue=queuedPreparedRows(), movable=new Set(liveEditableItems(runItems()).map(function(it){return it.id;})), before=false;
   if(!queue.length) return "";
   return '<section class="card"><h2 class="sec">Upcoming prepared speakers</h2><ol>'+queue.map(function(row){
-    var name=baseName(row.name), evaluator=evaluatorOf(name), title=speechTitle(name);
+    var name=baseName(row.name), evaluator=evaluatorOf(name), title=speechTitle(name,row.nameId);
     var canMove=movable.has(preparedItemId(row)), buttons=edit&&before&&canMove;
     if(canMove) before=true;
     return '<li><b>'+esc(name)+'</b>'+(title?' · '+esc(title):'')+

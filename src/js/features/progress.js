@@ -16,7 +16,7 @@ function summarise(st){
     S.rows.ps.forEach(function(r,i){ if(rowState(r)!=="done") return;
       var n=baseName(displayName(r,i));
       if(r.presentationItemId||/^keynote:/.test(r.ak||"")){addRole(n,"keynote");return;}
-      var st2=status("ps",r,t); o.speeches.push({name:n,title:speechTitle(n),sec:elapsed(r,t),ok:!!st2.ok}); addRole(n,"speaker"); });
+      var st2=status("ps",r,t); o.speeches.push({name:n,person:r.nameId||speechOwner(n),title:speechTitle(n,r.nameId),sec:elapsed(r,t),ok:!!st2.ok}); addRole(n,"speaker"); });
     asList("speakers").forEach(function(n){ if(!o.speeches.some(function(x){return nkey(x.name)===nkey(n);})) addRole(n,"speaker"); });
     S.rows.tt.forEach(function(r,i){ if(rowState(r)!=="done") return; o.tt.push({name:baseName(displayName(r,i)),sec:elapsed(r,t),ok:!!status("tt",r,t).ok}); });
     var evs=uniq(asList("sevals").concat(asList("ttevals"),S.assigns.map(function(a){return a.evaluator;}))); evs.forEach(function(n){ addRole(n,"evaluator"); o.evals.push(n); });
@@ -36,16 +36,16 @@ function progMeetings(){
   return Object.keys(p).map(function(k){return p[k];}).sort(function(a,b){ return (a.date||"").localeCompare(b.date||"") || (a.week||"").localeCompare(b.week||""); });
 }
 function progPeople(ms){
-  var ids=null, ppl=Object.create(null), get=function(n){
+  var ids=null, ppl=Object.create(null), get=function(n,owner){
     var label=nkey(n); if(!label)return null;
-    var id=ids?.[label]||personFor(n), k=id?"id:"+id:"legacy:"+label; return ppl[k]=ppl[k]||{name:String(n).trim(),weeks:{},roles:{},speeches:[],tt:0,awards:[],fillers:0,wotd:0}; };
-  memberNames().forEach(get);
+    var id=owner||ids?.[label]||personFor(n), k=id?"id:"+id:"legacy:"+label; return ppl[k]=ppl[k]||{name:String(n).trim(),weeks:{},roles:{},speeches:[],tt:0,awards:[],fillers:0,wotd:0}; };
+  memberNames().forEach(n=>get(n));
   ms.forEach(function(m,i){
     ids=m.identities;
     var wk=i;
     m.present.forEach(function(n){ var p=get(n); if(p) p.weeks[wk]=p.weeks[wk]||[]; });
     Object.keys(m.roles).forEach(function(n){ var p=get(n); if(!p) return; p.weeks[wk]=(p.weeks[wk]||[]).concat(m.roles[n]); m.roles[n].forEach(function(r){ p.roles[r]=(p.roles[r]||0)+1; }); });
-    m.speeches.forEach(function(s){ var p=get(s.name); if(p) p.speeches.push({w:progressSessionLabel(m)||m.date,title:s.title,sec:s.sec,ok:s.ok}); });
+    m.speeches.forEach(function(s){ var p=get(s.name,s.person); if(p) p.speeches.push({w:progressSessionLabel(m)||m.date,title:s.title,sec:s.sec,ok:s.ok}); });
     m.tt.forEach(function(s){ var p=get(s.name); if(p){ p.tt++; p.weeks[wk]=p.weeks[wk]||[]; } });
     m.awards.forEach(function(a){ var p=get(a.name); if(p) p.awards.push(a.cat.replace(/^Best /,"")+" ("+(progressSessionLabel(m)||m.date)+")"); });
     Object.keys(m.ah).forEach(function(n){ var p=get(n); if(p) p.fillers+=m.ah[n]; });
@@ -163,7 +163,7 @@ function courseRecap(current,name){
     const rows=sessions.map(m=>{
       const matches=n=>m===current?nkey(n)===nkey(name):!!id&&m.identities?.[nkey(n)]===id;
       const present=m.present.some(matches);
-      const prepared=m.speeches.filter(s=>matches(s.name)).length;
+      const prepared=m.speeches.filter(s=>s.person&&id?s.person===id:matches(s.name)).length;
       const impromptu=m.tt.filter(s=>matches(s.name)).length;
       return '<li><b>'+esc(m.week||"Session number not set")+'</b> / '+
         (!present&&!prepared&&!impromptu?"No matched activity":(present?"Present / ":"")+prepared+" prepared / "+impromptu+" impromptu")+'</li>';

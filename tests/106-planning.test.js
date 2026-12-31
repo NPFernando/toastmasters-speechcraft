@@ -1,0 +1,47 @@
+const T=require("./lib"),assert=require("node:assert/strict");
+module.exports=async b=>{
+  const p=await T.device(b,{url:T.FILE,phone:true});
+  const read=async()=>JSON.parse(await T.stored(p));
+  await p.setViewportSize({width:320,height:650});
+  await p.click("#wSolo");
+  for(const [term,id] of [["TMOD","tmod"],["Ah Counter","ah"],["Topicsmaster","ttm"],["Table Topics speaker","member"],["SAA","saa"]]){
+    await p.fill("#roleSearch",term);
+    assert(await p.isVisible("[data-wrole="+id+"]"),term);
+  }
+  await p.fill("#roleSearch","");
+  await T.pickWho(p,"Coordinator",["coord"]);await T.setCoordPin(p);
+  await T.addMembers(p,["Taylor","Quinn","Sam","Riley","Robin"]);
+  await T.setRole(p,"timer","Taylor");
+  const before=await read();
+  const agenda=()=>p.click('[data-plan-open=agenda]');
+  await agenda();
+  await p.fill("#planTime","18:00");await p.fill("#planCount","9");
+  await p.fill("#planMinutes","30");await p.fill("#planTurns","4");
+  assert(await p.isDisabled("#usePlan"));
+  await p.fill("#planMinutes","90");await p.fill("#planTurns","3");
+  assert.match(await p.innerText("#agendaPreview"),/7:30/);
+  assert(await p.locator(".phasePlan").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await p.click(".mcDialog .iconBtn");
+  assert.deepEqual((await read()).agenda,before.agenda);
+  await agenda();await p.fill("#planTime","18:00");await p.fill("#planMinutes","90");
+  await p.fill("#planTurns","3");await p.click("#usePlan");
+  const result=await read();
+  assert.equal(result.mid,before.mid);
+  assert.equal(result.agenda.assign.timer,"Taylor");
+  assert.equal(result.agenda.items[0].time,"18:00");
+  assert(result.agenda.items.some(i=>i.text.includes("3 prepared")));
+  await T.coTab(p,"setup");
+  await p.click("[data-plan-open=rotation]");
+  assert.doesNotMatch(await p.innerText(".phasePlan"),/Taylor/);
+  assert.deepEqual((await read()).agenda.assign,result.agenda.assign);
+  await p.locator(".phasePlan input[type=checkbox]").first().check();
+  await p.click("#applyRotation");
+  assert.equal(Object.keys((await read()).agenda.assign).length,Object.keys(result.agenda.assign).length+1);
+  await T.coTab(p,"after");
+  await p.waitForSelector(".closingGuide");
+  await p.click("[data-close-guide=report]");await p.waitForSelector("#closeReport");await p.click("#closeReport");
+  await p.click("[data-close-guide=next]");await p.waitForSelector("dialog.decision[open]");
+  await p.keyboard.press("Escape");
+  assert.equal((await read()).mid,before.mid);
+  T.noErrors(p);
+};

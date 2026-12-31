@@ -103,7 +103,7 @@ function buildReport(){
         if(rowState(r)==="idle") return; shown++;
         var st=status(s.id,r,t), sec=elapsed(r,t), cls=st.ok?"q":(st.cls==="st-o"?"o":(st.cls==="st-u"?"u":""));
         var txt=rowState(r)==="running"?"Still running":st.text;
-        h+='<tr><td>'+shown+'</td><td>'+esc(displayName(r,i))+(s.id==="ps"&&speechTitle(baseName(r.name))?'<div style="color:#666;font-size:11px">“'+esc(speechTitle(baseName(r.name)))+'”</div>':'')+'</td><td class="c">'+fmt(sec)+'</td><td class="'+cls+'">'+esc(txt)+esc(pauseNote(r))+(r.manual!=null?' <span style="color:#888;font-weight:400">'+(r.start==null?'(entered manually)':'(adjusted)')+'</span>':'')+'</td></tr>';
+        h+='<tr><td>'+shown+'</td><td>'+esc(displayName(r,i))+(s.id==="ps"&&speechTitle(baseName(r.name),r.nameId)?'<div style="color:#666;font-size:11px">“'+esc(speechTitle(baseName(r.name),r.nameId))+'”</div>':'')+'</td><td class="c">'+fmt(sec)+'</td><td class="'+cls+'">'+esc(txt)+esc(pauseNote(r))+(r.manual!=null?' <span style="color:#888;font-weight:400">'+(r.start==null?'(entered manually)':'(adjusted)')+'</span>':'')+'</td></tr>';
       });
       h+='</tbody></table>';
       if(untimed.length) h+='<div style="margin-top:3px;color:#666">Not timed: '+esc(untimed.join(", "))+'</div>';
