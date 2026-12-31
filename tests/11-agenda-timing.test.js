@@ -75,6 +75,14 @@ module.exports = async (b) => {
   T.assert.strictEqual((await rows(C))[1].time, r1[1].time, "planned agenda unchanged");
   await M.click('.lcadj [data-lc="now"]');
   await T.eventually(async () => { const n = await M.evaluate(() => { const d = new Date(); return Math.ceil(d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); }); const hm = String(Math.floor(n / 60) % 24).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0"); return new RegExp(fmt(hm)).test(await M.innerText(".wcard")); }, "next item re-timed to now");
+  // If "now" rounded to the printed start, there is nothing left to reset.
+  // Verify that state, then create a real adjustment so reset is always exercised.
+  if (!Object.keys(JSON.parse(await T.stored(M)).run.adj).length) {
+    T.assert.match(await M.innerText(".wcard"), new RegExp(fmt(r1[1].time)));
+    T.assert.equal(await M.isVisible('[data-lc="reset"]'), false);
+    await M.click('[data-lc="plus"]');
+    await T.eventually(async () => /5 min later/.test(await M.innerText(".lcadj")), "adjustment after printed-time match");
+  }
   await M.click('[data-lc="reset"]');
   await T.eventually(async () => !/later|earlier/.test(await M.innerText(".lcadj")), "back to printed times");
   // back-up control: the President (and an unlocked organiser) can move the live agenda from the Now tab; nothing moves by itself
