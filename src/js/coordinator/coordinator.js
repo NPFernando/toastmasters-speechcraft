@@ -190,7 +190,7 @@ function coordHTML(){
      '<button class="linkbtn" id="useWelcomingTheme">Use “Welcoming 2027: New Voices, New Possibilities”</button>';
   /* members */
   var ms=memberNames();
-  if(CT==="people") h+='<h2 class="sec">👥 Members <span class="cnt">('+ms.length+') · remembered for every meeting · tap a name to choose a participant type</span></h2>'+membersEditorHTML();
+  if(CT==="people") h+='<h2 class="sec">👥 Members <span class="cnt">('+ms.length+') · remembered for every meeting · tap a name to choose a participant type</span></h2>'+membersEditorHTML()+courseMentorsHTML();
   /* role players */
   if(CT==="setup"){
   h+='<h2 class="sec">🎭 Role players</h2><div class="rp">';
@@ -294,6 +294,11 @@ document.getElementById("view").addEventListener("click",function(e){
   if(!button||!coordUnlocked())return;
   const key=button.dataset.readyField;
   if(!arole(key)&&key!=="ktopic")return;
+  if(curView()==="now"){
+    L.coTab="setup";
+    if(L.role!=="coord")switchRole("coord");
+    setView("role");
+  }
   if(key==="ktopic"){
     const select=document.getElementById("keynoteItem");
     if(!select||!keynoteItems().some(it=>it.id===button.dataset.talk))return;
@@ -319,3 +324,66 @@ function refreshReadiness(){
 document.getElementById("view").addEventListener("change",function(e){
   if(["ktopic","name"].includes(e.target.dataset.keynote))refreshReadiness();
 });
+
+// Keep each learner's plan in its own agenda field for sync and backup.
+// Sign-off belongs to the exact mentor and goal, never just the display name.
+function courseMentorsHTML(){
+  if(meetingKind()!=="speechcraft")return "";
+  const members=S.members.list;
+  const learners=members.filter(m=>(m.kind||guessKind(m.name))==="sc");
+  function courseMemberLabel(m){
+    const same=members.filter(x=>nkey(x.name)===nkey(m.name));
+    return esc(m.name)+(same.length>1?" ("+(same.indexOf(m)+1)+")":"");
+  }
+  return '<section class="coursePlans"><h3>Mentors and learning goals</h3>'+
+    '<p class="saved">Visible to meeting participants. Keep goals brief and leave private feedback out. Confirm progress with the mentor before signing off.</p>'+
+    (learners.length?learners.map(m=>{
+      const key="plan_"+m.id,plan=S.agenda[key]||{};
+      const mentor=members.find(x=>x.id===plan.mentor&&x.id!==m.id);
+      return '<fieldset data-plan="'+esc(m.id)+'"><legend>'+courseMemberLabel(m)+'</legend>'+
+        '<label class="f">Mentor<select class="t" data-plan-field="mentor"><option value="">Unassigned</option>'+
+        (plan.mentor&&!mentor?'<option selected disabled>Mentor unavailable</option>':'')+
+        members.filter(x=>x.id!==m.id).map(x=>'<option value="'+esc(x.id)+'"'+(mentor===x?' selected':'')+'>'+courseMemberLabel(x)+'</option>').join("")+
+        '</select></label><label class="f">Learning goal<input class="t" maxlength="160" data-plan-field="goal" value="'+esc(plan.goal||"")+'"></label>'+
+        '<label><input type="checkbox" data-plan-field="done" '+(mentor&&plan.goal?.trim()?(plan.done?'checked':''):'disabled')+'> Goal achieved'+(plan.done&&mentor?' · '+esc(plan.done):'')+'</label></fieldset>';
+    }).join(""):'<p>Add a learner in Members to assign a mentor.</p>')+'</section>';
+}
+function changeCoursePlan(e){
+  const input=e.target,field=input.dataset.planField;
+  if(!field||L.role!=="coord"||!coordUnlocked()||meetingKind()!=="speechcraft")return;
+  const box=input.closest("[data-plan]"),id=box.dataset.plan,key="plan_"+id;
+  const plan={...S.agenda[key]};
+  if(field==="goal"||field==="mentor"){
+    if(input.value===(plan[field]||""))return;
+    plan[field]=input.value;
+    plan.done="";
+  }else if(field==="done"){
+    plan.done=input.checked?new Date().toLocaleDateString("en-GB"):"";
+  }else return;
+  const check=box.querySelector('[data-plan-field="done"]');
+  check.disabled=!plan.goal?.trim()||!S.members.list.some(x=>x.id===plan.mentor&&x.id!==id);
+  if(check.disabled)plan.done="";
+  check.checked=!!plan.done;
+  check.nextSibling.textContent=" Goal achieved"+(plan.done?" · "+plan.done:"");
+  S.agenda[key]=plan;
+  tick(S.agenda);commitQuiet();
+}
+document.getElementById("view").addEventListener("input",e=>{
+  if(e.target.dataset.planField==="goal")changeCoursePlan(e);
+});
+document.getElementById("view").addEventListener("change",changeCoursePlan);
+
+function myCoursePlanHTML(){
+  if(meetingKind()!=="speechcraft"||!crewId())return "";
+  const lines=[];
+  for(const learner of S.members.list){
+    const plan=S.agenda["plan_"+learner.id];
+    if(!plan)continue;
+    const mentor=S.members.list.find(m=>m.id===plan.mentor);
+    if(learner.person===crewId()||mentor?.person===crewId()){
+      lines.push('<li>'+esc(learner.name)+' · Mentor '+esc(mentor?.name||"unassigned")+
+        '<br>'+esc(plan.goal||"Goal pending")+(plan.done&&mentor?' · Signed off '+esc(plan.done):'')+'</li>');
+    }
+  }
+  return lines.length?'<section class="card"><h3>My course goals</h3><ul>'+lines.join("")+'</ul></section>':"";
+}

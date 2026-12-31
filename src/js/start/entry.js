@@ -25,18 +25,20 @@ function entryRow(id,icon,title,hint){
 }
 function hostChoices(name,title,choices){
   return '<fieldset><legend>'+title+'</legend>'+choices.map(function(c,i){
-    return '<label class="hostChoice"><input type="radio" name="'+name+'" value="'+c[0]+'"'+(!i?' checked':'')+'>'+
-      welcomeIcon(c[1])+'<span><span class="hostTypeLabel">'+c[2]+'</span><small>'+c[3]+'</small></span>'+welcomeIcon("check")+'</label>';
-  }).join("")+'</fieldset>';
+    const extra=name==="startType"&&i===2?'<details><summary>More options</summary>':"";
+    return extra+'<label class="hostChoice"><input type="radio" name="'+name+'" value="'+c[0]+'"'+(!i?' checked':'')+'>'+
+      welcomeIcon(c[1])+'<span><span class="hostTypeLabel">'+c[2]+'</span><small>'+c[3]+'</small></span>'+welcomeIcon("check")+'</label>'+(name==="startType"&&i===choices.length-1?'</details>':'');
+  }).join("")+(name==="startType"?'<label class="f" id="courseChoice" hidden>Course length<select class="t" id="courseSize"><option value="">Choose later or resume a session</option><option value="4">4 sessions</option><option value="6">6 sessions</option><option value="8">8 sessions</option><option value="10">10 weeks</option></select></label>':"")+'</fieldset>';
 }
 function hostPanel(setup){
-  var types=[["general","calendar","General meeting","Use a flexible agenda"],["club","people",meetingTypes.club,"Club roles, speeches and voting"],
-    ["speechcraft","book",meetingTypes.speechcraft,"Track a session in your programme"],["workshop","screen",meetingTypes.workshop,"Presentations and group activities"]];
+  var types=[["club","people",meetingTypes.club,"Club roles, speeches and voting"],
+    ["speechcraft","book",meetingTypes.speechcraft,"Speechcraft or another speaking programme"],["general","calendar","General meeting","Use a flexible agenda"],["workshop","screen",meetingTypes.workshop,"Presentations and group activities"]];
   var formats=[["In person","people","In person","Everyone is in the room"],["Online","screen","Online","Everyone joins remotely"],["Hybrid","wifi","Hybrid","In the room and online"]];
   return '<section id="hostPanel" hidden><button id="backJoin" class="linkbtn">'+welcomeIcon("back")+' Back to join</button>'+
     '<h3 tabindex="-1">'+(setup?'Start a meeting':'Host this meeting')+'</h3>'+
     (packagedPortal?'<p class="saved">App files installed · Nearby meetings work on shared Wi-Fi without internet.</p>':'')+
-    (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+hostChoices("startFormat","How will people attend?",formats)+'</div>':
+    (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+
+      hostChoices("startFormat","How will people attend?",formats)+'</div>':
     '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p>Hosting shares the current meeting. Change its type or format in Coordinator settings.</p>')+
     '<div class="hostActions">'+(setup?'<strong id="hostReview" aria-live="polite"></strong>':'')+'<button class="linkbtn" id="beforeHost" aria-haspopup="dialog">What should I prepare?</button><p class="saved" id="hostHint" role="status"></p>'+
     (localJoinAvailable()?'<button class="btn primary" id="wifiHost">Host on local Wi-Fi</button>':'')+
@@ -50,6 +52,8 @@ function updateHostHint(){
   var local=document.getElementById("wifiHost"),online=document.getElementById("wHost");
   var review=document.getElementById("hostReview");
   var type=document.querySelector("[name=startType]:checked");
+  const course=document.getElementById("courseChoice");
+  if(course)course.hidden=type?.value!=="speechcraft";
   if(review&&type)review.textContent=type.closest("label").querySelector(".hostTypeLabel").textContent+" / "+format;
   if(local)local.hidden=format==="Online";
   online.classList.toggle("primary",!local||format==="Online");

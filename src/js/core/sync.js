@@ -360,7 +360,7 @@ function renderConnBox(){
     h+='<section class="conn-share card'+(qr?'':' no-qr')+'" aria-label="Share this meeting"><div class="conn-invite">'+
       '<h4>Invite others</h4><div class="saved">Share this code or copy the invite link.</div>'+
       '<div class="code">'+fmtCode(NET.code)+'</div>'+
-      '<div class="row"><button class="btn" id="copyCode">Copy code</button><button class="btn primary" id="copyLink">Copy invite link</button></div></div>'+
+      '<div class="row"><button class="btn" id="copyCode">Copy code</button><button class="btn primary" id="copyLink">Copy meeting record link</button></div></div>'+
       (qr?'<figure class="conn-qr"><figcaption>Scan to join</figcaption>'+qr+'</figure>':'')+
       '<div id="connCopyStatus" class="saved" role="status"></div></section>';
     h+='<section class="conn-devices" aria-label="Connected devices">'+live+'</section>';

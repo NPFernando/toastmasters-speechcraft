@@ -51,6 +51,7 @@ module.exports = async browser => {
   await page.waitForSelector("#scanClose",{state:"detached"});
   T.assert.equal(await page.evaluate(()=>document.activeElement.id),"scanInvite");
   await page.click("#showHost");
+  await page.click("#hostPanel fieldset details summary");
   for(const type of ["general","club","speechcraft","workshop"]){
     await page.check('[name=startType][value="'+type+'"]');
     for(const format of ["Online","Hybrid","In person"]){

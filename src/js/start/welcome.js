@@ -91,7 +91,7 @@ function connStatusHTML(){
   var on=NET.status==="on", n=Math.max(onlinePeople().length,1), h='<div class="wcard" style="text-align:center"><div class="saved">'+(NET.mode==="host"?"Your meeting code — share it with the other roles":"Meeting code")+'</div><div class="code">'+fmtCode(NET.code)+'</div>';
   h+= on ? '<div class="ok">✓ '+(NET.mode==="host"?"Meeting open":"Connected")+' · '+n+' '+(n===1?'person':'people')+' online</div>' : '<div class="'+(NET.status==="err"?"connerr":"saved")+'">'+esc(NET.msg||"Connecting…")+'</div>';
   if(NET.peers.length>1) h+='<ul class="devlist" style="text-align:left">'+onlinePeople().map(function(p){ return '<li>'+peopleRoleNames(p)+(p.name?' — '+esc(p.name):'')+devTag(p)+(p.host?' <span class="saved">(host)</span>':'')+'</li>'; }).join("")+'</ul>';
-  if(NET.mode==="host"){ var link=inviteLink(NET.code); h+='<div class="qrwrap">'+qrSvg(link)+'<div class="saved">Others scan this with their phone camera to join</div></div><div class="row" style="justify-content:center;margin-top:6px"><button class="btn" id="wCopyCode">Copy code</button><button class="btn" id="wCopyLink">Copy invite link</button></div>'; }
+  if(NET.mode==="host"){ var link=inviteLink(NET.code); h+='<div class="qrwrap">'+qrSvg(link)+'<div class="saved">Others scan this with their phone camera to join</div></div><div class="row" style="justify-content:center;margin-top:6px"><button class="btn" id="wCopyCode">Copy code</button><button class="btn" id="wCopyLink">Copy meeting record link</button></div>'; }
   return h+'</div>';
 }
 function welcomeBackHTML(){ var w=welcomeBack0(); return w?w+upcomingHTML(true):""; }
@@ -184,6 +184,12 @@ wbox.addEventListener("click",function(e){
   if(!type||!e.target.closest("#wHost,#wifiHost,#hostSolo")||NET.mode||S.agenda.u||S.pin.hash)return;
   var format=document.querySelector('[name=startFormat]:checked');
   if(type.value==="general" && format.value==="In person")return;
+  const size=document.getElementById("courseSize")?.value;
+  if(type.value==="speechcraft"&&!S.meta.week&&["4","6","8","10"].includes(size)){
+    const priorStamp=S.meta.u||0;
+    S.meta.week=(size==="10"?"Week":"Session")+" 1 of "+size;
+    tick(S.meta);saveSessionChoice(priorStamp);
+  }
   S.agenda.meetingType=type.value;
   S.agenda.format=format.value;
   tick(S.agenda);commitQuiet();refreshClub();

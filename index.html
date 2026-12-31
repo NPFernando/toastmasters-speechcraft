@@ -1101,6 +1101,20 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
   #roles .rtabs .rtab{padding:8px 6px}
   #roles .rtabs .rtab:last-child:nth-child(odd){grid-column:1/-1}
 }
+
+#courseChoice[hidden]{display:none}
+#courseChoice{grid-column:1/-1;min-width:0}
+#courseChoice select,.coursePlans .t{width:100%;min-width:0;max-width:100%}
+.hostChoices summary,.coursePlans label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.hostChoices summary{display:list-item;line-height:44px}
+.coursePlans fieldset{min-width:0;margin-block:12px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.coursePlans legend{max-width:100%;overflow-wrap:anywhere;font-weight:600}
+.coursePlans .f{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:8px}
+
+@media(max-width:600px){
+  #view .addMembersRow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  #view .addMembersRow .t,#view .addMembersRow .btn{width:100%;min-width:0;max-width:100%!important}
+}
 /* One set of destinations, repositioned without replacing controls on resize. */
 @media screen {
   #bnav button{min-height:46px;min-width:0;line-height:1.2}
@@ -12639,7 +12653,7 @@ function clubSetup(){
     field("timeZone","Time zone")+
     '<label class="f">Format<select class="t" data-ag="format">'+["In person","Online","Hybrid"].map(function(f){
       return "<option"+(a.format===f?" selected":"")+">"+f+"</option>";
-    }).join("")+'</select></label>'+field("onlineLink","Online meeting URL",512)+
+    }).join("")+'</select></label>'+field("onlineLink","Video call URL (Teams, Zoom or similar)",512)+
     '</div><label class="f">Group logo (PNG or JPEG)<input class="t" type="file" accept="image/png,image/jpeg" id="clubUpload"></label>'+
     (clubLogo()?'<button class="linkbtn" id="clubRemove">Remove logo</button>':'')+'</details>';
 }
@@ -12648,7 +12662,7 @@ function clubAccess(){
   if(!a.format&&!url) return "";
   var link="";
   try{ if(new URL(url).protocol==="https:" && format!=="In person")
-    link=' · <a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Open online meeting</a>'; }catch(e){}
+    link=' · <a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Join video call</a>'; }catch(e){}
   return '<p class="saved">'+esc(format)+(a.timeZone?" · "+esc(a.timeZone):"")+link+'</p>';
 }
 function putClubLogo(data){
@@ -13741,7 +13755,7 @@ function membersEditorHTML(){
       (ek==="tm"?'<input class="t" id="mClub" style="max-width:240px" placeholder="Club, e.g. Dialog TMC" value="'+esc(ed.club||"")+'" aria-label="Club">':'')+'<button class="btn sm" data-mdone>Done</button></div>'+
       '<div class="saved" style="margin-top:4px">'+(ek==="sc"?'Takes part in the programme: tracked in 📈 Progress and eligible for awards.':ek==="tm"?'Already a club member (graduated or from another club): can take any role or be the keynote; included in club progress and optional in course progress'+(S.members.tmAwards?'.':' and not on the awards ballot.'):'Visiting: can take part and vote; visible when guests are included in Progress.')+'</div></div>';
   }
-  h+='<div class="row" style="margin-top:8px"><input class="t" id="memIn" placeholder="Add names, separated by commas (e.g. SC Upeksha Perera, TM Nalin De Abrew)"><select class="t" id="memKind" style="max-width:170px" aria-label="Type for new names"><option value="auto">Type: auto (TM… = Club member)</option><option value="sc">🎓 '+KINDS.sc.n+'</option><option value="tm">⭐ Club member</option><option value="guest">👋 Guest</option></select><button class="btn primary" id="memAdd">+ Add members</button></div>'+
+  h+='<div class="row addMembersRow" style="margin-top:8px"><input class="t" id="memIn" placeholder="Add names, separated by commas (e.g. SC Upeksha Perera, TM Nalin De Abrew)"><select class="t" id="memKind" style="max-width:170px" aria-label="Type for new names"><option value="auto">Auto by prefix</option><option value="sc">🎓 '+KINDS.sc.n+'</option><option value="tm">⭐ Club member</option><option value="guest">👋 Guest</option></select><button class="btn primary" id="memAdd">+ Add members</button></div><p class="saved">Auto by prefix treats names starting with TM followed by a space as club members.</p>'+
     '<label class="tgl" style="margin-top:8px"><input type="checkbox" id="tmAwards"'+(S.members.tmAwards?' checked':'')+'> <span>Club members can win awards <span class="saved">(off: awards are for participants and guests)</span></span></label>';
   return h;
 }
@@ -13951,7 +13965,7 @@ function coordHTML(){
      '<button class="linkbtn" id="useWelcomingTheme">Use “Welcoming 2027: New Voices, New Possibilities”</button>';
   /* members */
   var ms=memberNames();
-  if(CT==="people") h+='<h2 class="sec">👥 Members <span class="cnt">('+ms.length+') · remembered for every meeting · tap a name to choose a participant type</span></h2>'+membersEditorHTML();
+  if(CT==="people") h+='<h2 class="sec">👥 Members <span class="cnt">('+ms.length+') · remembered for every meeting · tap a name to choose a participant type</span></h2>'+membersEditorHTML()+courseMentorsHTML();
   /* role players */
   if(CT==="setup"){
   h+='<h2 class="sec">🎭 Role players</h2><div class="rp">';
@@ -14055,6 +14069,11 @@ document.getElementById("view").addEventListener("click",function(e){
   if(!button||!coordUnlocked())return;
   const key=button.dataset.readyField;
   if(!arole(key)&&key!=="ktopic")return;
+  if(curView()==="now"){
+    L.coTab="setup";
+    if(L.role!=="coord")switchRole("coord");
+    setView("role");
+  }
   if(key==="ktopic"){
     const select=document.getElementById("keynoteItem");
     if(!select||!keynoteItems().some(it=>it.id===button.dataset.talk))return;
@@ -14080,6 +14099,69 @@ function refreshReadiness(){
 document.getElementById("view").addEventListener("change",function(e){
   if(["ktopic","name"].includes(e.target.dataset.keynote))refreshReadiness();
 });
+
+// Keep each learner's plan in its own agenda field for sync and backup.
+// Sign-off belongs to the exact mentor and goal, never just the display name.
+function courseMentorsHTML(){
+  if(meetingKind()!=="speechcraft")return "";
+  const members=S.members.list;
+  const learners=members.filter(m=>(m.kind||guessKind(m.name))==="sc");
+  function courseMemberLabel(m){
+    const same=members.filter(x=>nkey(x.name)===nkey(m.name));
+    return esc(m.name)+(same.length>1?" ("+(same.indexOf(m)+1)+")":"");
+  }
+  return '<section class="coursePlans"><h3>Mentors and learning goals</h3>'+
+    '<p class="saved">Visible to meeting participants. Keep goals brief and leave private feedback out. Confirm progress with the mentor before signing off.</p>'+
+    (learners.length?learners.map(m=>{
+      const key="plan_"+m.id,plan=S.agenda[key]||{};
+      const mentor=members.find(x=>x.id===plan.mentor&&x.id!==m.id);
+      return '<fieldset data-plan="'+esc(m.id)+'"><legend>'+courseMemberLabel(m)+'</legend>'+
+        '<label class="f">Mentor<select class="t" data-plan-field="mentor"><option value="">Unassigned</option>'+
+        (plan.mentor&&!mentor?'<option selected disabled>Mentor unavailable</option>':'')+
+        members.filter(x=>x.id!==m.id).map(x=>'<option value="'+esc(x.id)+'"'+(mentor===x?' selected':'')+'>'+courseMemberLabel(x)+'</option>').join("")+
+        '</select></label><label class="f">Learning goal<input class="t" maxlength="160" data-plan-field="goal" value="'+esc(plan.goal||"")+'"></label>'+
+        '<label><input type="checkbox" data-plan-field="done" '+(mentor&&plan.goal?.trim()?(plan.done?'checked':''):'disabled')+'> Goal achieved'+(plan.done&&mentor?' · '+esc(plan.done):'')+'</label></fieldset>';
+    }).join(""):'<p>Add a learner in Members to assign a mentor.</p>')+'</section>';
+}
+function changeCoursePlan(e){
+  const input=e.target,field=input.dataset.planField;
+  if(!field||L.role!=="coord"||!coordUnlocked()||meetingKind()!=="speechcraft")return;
+  const box=input.closest("[data-plan]"),id=box.dataset.plan,key="plan_"+id;
+  const plan={...S.agenda[key]};
+  if(field==="goal"||field==="mentor"){
+    if(input.value===(plan[field]||""))return;
+    plan[field]=input.value;
+    plan.done="";
+  }else if(field==="done"){
+    plan.done=input.checked?new Date().toLocaleDateString("en-GB"):"";
+  }else return;
+  const check=box.querySelector('[data-plan-field="done"]');
+  check.disabled=!plan.goal?.trim()||!S.members.list.some(x=>x.id===plan.mentor&&x.id!==id);
+  if(check.disabled)plan.done="";
+  check.checked=!!plan.done;
+  check.nextSibling.textContent=" Goal achieved"+(plan.done?" · "+plan.done:"");
+  S.agenda[key]=plan;
+  tick(S.agenda);commitQuiet();
+}
+document.getElementById("view").addEventListener("input",e=>{
+  if(e.target.dataset.planField==="goal")changeCoursePlan(e);
+});
+document.getElementById("view").addEventListener("change",changeCoursePlan);
+
+function myCoursePlanHTML(){
+  if(meetingKind()!=="speechcraft"||!crewId())return "";
+  const lines=[];
+  for(const learner of S.members.list){
+    const plan=S.agenda["plan_"+learner.id];
+    if(!plan)continue;
+    const mentor=S.members.list.find(m=>m.id===plan.mentor);
+    if(learner.person===crewId()||mentor?.person===crewId()){
+      lines.push('<li>'+esc(learner.name)+' · Mentor '+esc(mentor?.name||"unassigned")+
+        '<br>'+esc(plan.goal||"Goal pending")+(plan.done&&mentor?' · Signed off '+esc(plan.done):'')+'</li>');
+    }
+  }
+  return lines.length?'<section class="card"><h3>My course goals</h3><ul>'+lines.join("")+'</ul></section>':"";
+}
 /* ---------- printable agenda (same layout as the club's agenda sheet) ---------- */
 function ordinal(n){ var v=n%100; return n+((v>10&&v<14)?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th")); }
 function isoDate(iso){ var p=String(iso||"").split("-"); return p.length===3?new Date(+p[0],+p[1]-1,+p[2]):null; }
@@ -15520,6 +15602,9 @@ async function newMeetingCore(carry,checked){
   var keep={people:S.people,peopleU:S.peopleU,limits:S.limits,fill:S.fill,members:S.members,pin:S.pin,agenda:S.agenda};
   var n=blank(); n.previousMid=S.mid; n.people=keep.people; n.peopleU=keep.peopleU; n.limits=keep.limits; n.fill=keep.fill; n.members=keep.members; n.pin=keep.pin; n.attend=S.attend; n.keys=S.keys; n.coorg=S.coorg; n.ideas=S.ideas; n.tpls=S.tpls; n.actions=clone(S.actions); n.voterPeople=clone(S.voterPeople);
   n.agenda=clone(keep.agenda); n.agenda.theme=""; n.agenda.ktopic=""; n.agenda.korg=""; ["kobjective","kintro","kmaterials","kminutes"].forEach(function(k){delete n.agenda[k];}); n.agenda.u=now();
+  if(!carry||meetingKind()!=="speechcraft"||!nextWeek(meetingWeek()||"")){
+    for(const field of Object.keys(n.agenda))if(field.startsWith("plan_"))delete n.agenda[field];
+  }
   if(carry){
     n.assigns=clone(S.assigns||[]);
     var nd=S.agenda.next||(S.meta.date?addDaysISO(S.meta.date,7):""); if(nd) n.meta.date=nd;
@@ -15542,7 +15627,7 @@ async function prepareNextMeeting(){
   var nextDate=S.agenda.next||addDaysISO(S.meta.date,7);
   const session=nextWeek(meetingWeek()||"");
   const currentId=S.mid;
-  const review=()=>JSON.stringify([S.meta.date,meetingWeek(),S.agenda.next,S.agenda.no,S.agenda.assign,S.assigns]);
+  const review=()=>JSON.stringify([S.meta.date,meetingWeek(),S.agenda.next,S.agenda.no,S.agenda.assign,S.assigns,Object.keys(S.agenda).filter(k=>k.startsWith("plan_")).map(k=>[k,S.agenda[k]])]);
   const reviewed=review();
   const recap=summarise(S);
   var action=await askAction("Prepare next meeting",
@@ -16467,7 +16552,7 @@ function renderConnBox(){
     h+='<section class="conn-share card'+(qr?'':' no-qr')+'" aria-label="Share this meeting"><div class="conn-invite">'+
       '<h4>Invite others</h4><div class="saved">Share this code or copy the invite link.</div>'+
       '<div class="code">'+fmtCode(NET.code)+'</div>'+
-      '<div class="row"><button class="btn" id="copyCode">Copy code</button><button class="btn primary" id="copyLink">Copy invite link</button></div></div>'+
+      '<div class="row"><button class="btn" id="copyCode">Copy code</button><button class="btn primary" id="copyLink">Copy meeting record link</button></div></div>'+
       (qr?'<figure class="conn-qr"><figcaption>Scan to join</figcaption>'+qr+'</figure>':'')+
       '<div id="connCopyStatus" class="saved" role="status"></div></section>';
     h+='<section class="conn-devices" aria-label="Connected devices">'+live+'</section>';
@@ -17138,7 +17223,7 @@ function hybridCard(h){
   var requests=Array.from(h.pending,([id,tag])=>'<div class="card"><b>Confirm '+tag+' with the guest</b><div class="row"><button class="btn primary" data-admit="'+esc(id)+'">Approve</button><button class="btn" data-decline="'+esc(id)+'">Decline</button></div></div>').join("");
   return '<section class="card"><h3>Hybrid invitation</h3><p>Scan in the app for Wi-Fi first, or open the link online. Keep this host awake.</p>'+
     '<div class="code">'+fmtCode(h.code)+'</div><div style="max-width:220px;margin:auto">'+qrSvg(hybridLink(h))+'</div>'+
-    '<div class="row"><button class="btn primary" id="hybridShare">Share invitation</button><button class="btn" id="hybridCopy">Copy link</button></div>'+
+    '<p class="saved">This invitation opens the meeting record. Share your video call link separately for audio and video.</p><div class="row"><button class="btn primary" id="hybridShare">Share invitation</button><button class="btn" id="hybridCopy">Copy meeting record link</button></div>'+
     '<div aria-live="polite">'+requests+'</div>'+hybridPeople()+
     '<button class="btn" id="hybridStop">Stop online sharing</button></section>';
 }
@@ -17779,18 +17864,20 @@ function entryRow(id,icon,title,hint){
 }
 function hostChoices(name,title,choices){
   return '<fieldset><legend>'+title+'</legend>'+choices.map(function(c,i){
-    return '<label class="hostChoice"><input type="radio" name="'+name+'" value="'+c[0]+'"'+(!i?' checked':'')+'>'+
-      welcomeIcon(c[1])+'<span><span class="hostTypeLabel">'+c[2]+'</span><small>'+c[3]+'</small></span>'+welcomeIcon("check")+'</label>';
-  }).join("")+'</fieldset>';
+    const extra=name==="startType"&&i===2?'<details><summary>More options</summary>':"";
+    return extra+'<label class="hostChoice"><input type="radio" name="'+name+'" value="'+c[0]+'"'+(!i?' checked':'')+'>'+
+      welcomeIcon(c[1])+'<span><span class="hostTypeLabel">'+c[2]+'</span><small>'+c[3]+'</small></span>'+welcomeIcon("check")+'</label>'+(name==="startType"&&i===choices.length-1?'</details>':'');
+  }).join("")+(name==="startType"?'<label class="f" id="courseChoice" hidden>Course length<select class="t" id="courseSize"><option value="">Choose later or resume a session</option><option value="4">4 sessions</option><option value="6">6 sessions</option><option value="8">8 sessions</option><option value="10">10 weeks</option></select></label>':"")+'</fieldset>';
 }
 function hostPanel(setup){
-  var types=[["general","calendar","General meeting","Use a flexible agenda"],["club","people",meetingTypes.club,"Club roles, speeches and voting"],
-    ["speechcraft","book",meetingTypes.speechcraft,"Track a session in your programme"],["workshop","screen",meetingTypes.workshop,"Presentations and group activities"]];
+  var types=[["club","people",meetingTypes.club,"Club roles, speeches and voting"],
+    ["speechcraft","book",meetingTypes.speechcraft,"Speechcraft or another speaking programme"],["general","calendar","General meeting","Use a flexible agenda"],["workshop","screen",meetingTypes.workshop,"Presentations and group activities"]];
   var formats=[["In person","people","In person","Everyone is in the room"],["Online","screen","Online","Everyone joins remotely"],["Hybrid","wifi","Hybrid","In the room and online"]];
   return '<section id="hostPanel" hidden><button id="backJoin" class="linkbtn">'+welcomeIcon("back")+' Back to join</button>'+
     '<h3 tabindex="-1">'+(setup?'Start a meeting':'Host this meeting')+'</h3>'+
     (packagedPortal?'<p class="saved">App files installed · Nearby meetings work on shared Wi-Fi without internet.</p>':'')+
-    (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+hostChoices("startFormat","How will people attend?",formats)+'</div>':
+    (setup?'<div class="hostChoices">'+hostChoices("startType","What are you hosting?",types)+
+      hostChoices("startFormat","How will people attend?",formats)+'</div>':
     '<p>'+esc(meetingLabel())+' · '+esc(S.agenda.format||(S.agenda.onlineLink?"Online":"In person"))+'</p><p>Hosting shares the current meeting. Change its type or format in Coordinator settings.</p>')+
     '<div class="hostActions">'+(setup?'<strong id="hostReview" aria-live="polite"></strong>':'')+'<button class="linkbtn" id="beforeHost" aria-haspopup="dialog">What should I prepare?</button><p class="saved" id="hostHint" role="status"></p>'+
     (localJoinAvailable()?'<button class="btn primary" id="wifiHost">Host on local Wi-Fi</button>':'')+
@@ -17804,6 +17891,8 @@ function updateHostHint(){
   var local=document.getElementById("wifiHost"),online=document.getElementById("wHost");
   var review=document.getElementById("hostReview");
   var type=document.querySelector("[name=startType]:checked");
+  const course=document.getElementById("courseChoice");
+  if(course)course.hidden=type?.value!=="speechcraft";
   if(review&&type)review.textContent=type.closest("label").querySelector(".hostTypeLabel").textContent+" / "+format;
   if(local)local.hidden=format==="Online";
   online.classList.toggle("primary",!local||format==="Online");
@@ -17982,7 +18071,7 @@ function connStatusHTML(){
   var on=NET.status==="on", n=Math.max(onlinePeople().length,1), h='<div class="wcard" style="text-align:center"><div class="saved">'+(NET.mode==="host"?"Your meeting code — share it with the other roles":"Meeting code")+'</div><div class="code">'+fmtCode(NET.code)+'</div>';
   h+= on ? '<div class="ok">✓ '+(NET.mode==="host"?"Meeting open":"Connected")+' · '+n+' '+(n===1?'person':'people')+' online</div>' : '<div class="'+(NET.status==="err"?"connerr":"saved")+'">'+esc(NET.msg||"Connecting…")+'</div>';
   if(NET.peers.length>1) h+='<ul class="devlist" style="text-align:left">'+onlinePeople().map(function(p){ return '<li>'+peopleRoleNames(p)+(p.name?' — '+esc(p.name):'')+devTag(p)+(p.host?' <span class="saved">(host)</span>':'')+'</li>'; }).join("")+'</ul>';
-  if(NET.mode==="host"){ var link=inviteLink(NET.code); h+='<div class="qrwrap">'+qrSvg(link)+'<div class="saved">Others scan this with their phone camera to join</div></div><div class="row" style="justify-content:center;margin-top:6px"><button class="btn" id="wCopyCode">Copy code</button><button class="btn" id="wCopyLink">Copy invite link</button></div>'; }
+  if(NET.mode==="host"){ var link=inviteLink(NET.code); h+='<div class="qrwrap">'+qrSvg(link)+'<div class="saved">Others scan this with their phone camera to join</div></div><div class="row" style="justify-content:center;margin-top:6px"><button class="btn" id="wCopyCode">Copy code</button><button class="btn" id="wCopyLink">Copy meeting record link</button></div>'; }
   return h+'</div>';
 }
 function welcomeBackHTML(){ var w=welcomeBack0(); return w?w+upcomingHTML(true):""; }
@@ -18075,6 +18164,12 @@ wbox.addEventListener("click",function(e){
   if(!type||!e.target.closest("#wHost,#wifiHost,#hostSolo")||NET.mode||S.agenda.u||S.pin.hash)return;
   var format=document.querySelector('[name=startFormat]:checked');
   if(type.value==="general" && format.value==="In person")return;
+  const size=document.getElementById("courseSize")?.value;
+  if(type.value==="speechcraft"&&!S.meta.week&&["4","6","8","10"].includes(size)){
+    const priorStamp=S.meta.u||0;
+    S.meta.week=(size==="10"?"Week":"Session")+" 1 of "+size;
+    tick(S.meta);saveSessionChoice(priorStamp);
+  }
   S.agenda.meetingType=type.value;
   S.agenda.format=format.value;
   tick(S.agenda);commitQuiet();refreshClub();
@@ -19195,6 +19290,8 @@ function refreshDeskTimers(t){
 }
 function updateControlCentre(c,update,devices){
   const put=(id,text)=>update(document.getElementById(id),text);
+  const ready=document.getElementById("readyTitle");
+  if(ready)ready.textContent=S.wrap.on||S.run.endAt?"Final readiness checks":c.cur?"Live role and connection checks":"Meeting readiness";
   const started=c.cur&&S.run.started[c.cur.id];
   const plan=c.cur&&rt(c.cur);
   put("deskTiming",c.cur?(plan?"Scheduled "+fmtHM(plan):"Unscheduled")+
@@ -19260,12 +19357,14 @@ function refreshLiveDesk(){
     if(!myRoles().includes("coord")||!coordUnlocked()){desk.closest(".meetingDesk").remove();return;}
     const devices=NET.room&&NET.synced?checkDevices(!S.wrap.on):[];
     update(desk,liveDeskText(devices));
+    refreshReadiness();
     updateControlCentre(c,update,devices);
   }
 }
 function coordinatorDeskHTML(){
   if(!myRoles().includes("coord")||!coordUnlocked())return "";
   return '<section class="card meetingDesk" aria-labelledby="deskTitle"><h2 class="sec" id="deskTitle">Live meeting control centre</h2>'+
+    readinessHTML()+
     '<div class="deskGrid"><div><h3>Timing</h3><p id="deskTiming"></p><p id="deskTimers"></p><strong id="deskDelay" role="status"></strong></div>'+
     '<div><h3>Upcoming speakers</h3><p id="deskSpeakers"></p></div>'+
     '<div><h3>Evaluations</h3><p id="deskReviews"></p></div>'+
@@ -19377,7 +19476,7 @@ function dashHTML(){
   h+='<div id="turnNotice" role="status"></div><div id="floorNote" role="status"></div>';
   h+=liveRoleCueHTML()+liveCtlHTML()+liveQueueHTML(c)+liveSubstitutionHTML(c)+handoverHTML(choice);
   if(pr.n) h+='<div class="dh-prog"><div class="bar"><i style="width:'+Math.round(pr.done/pr.n*100)+'%"></i></div><span class="saved">'+pr.done+' of '+pr.n+' agenda items</span></div>';
-  h+='</section>'+coordinatorDeskHTML()+liveReportQueueHTML(myRoles().includes("ge"));
+  h+='</section>'+myCoursePlanHTML()+coordinatorDeskHTML()+liveReportQueueHTML(myRoles().includes("ge"));
   /* timing so far */
   var tparts=[]; SESSIONS.forEach(function(s){ var done=S.rows[s.id].filter(function(r){return rowState(r)==="done";}); if(done.length){ var ok=done.filter(function(r){return status(s.id,r,now()).ok;}).length; tparts.push('<div class="dstat"><b>'+done.length+'</b><span>'+esc(s.name)+'</span><small>'+ok+' within time</small></div>'); } });
   h+='<div class="dgrid">';
@@ -19823,7 +19922,7 @@ function isStandalone(){ try{ return window.matchMedia("(display-mode: standalon
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 function offlineWeb(){return !packagedPortal&&!wifiDesktop()&&location.protocol!=="file:";}
-const offlineShell="ea48444f97b623f4df99";
+const offlineShell="337c8f48a974c84793bc";
 var offlineState="checking", offlineFlight=null;
 const offlineLabels={
   checking:"Checking offline files…",repairing:"Repairing offline files…",
@@ -21022,8 +21121,8 @@ function clubTemplate(id,name,format){
     return {id:id+i,ord:i+1,time:row[0],role:row[1],text:row[2],x:row[3]||""};
   })};
 }
-function tplList(){ return [{id:"std",name:"Standard meeting",builtin:true,items:defaultItems()},
-  clubTemplate("regular","Regular club meeting","In person"),
+function tplList(){ return [{id:"std",name:"Extended meeting · keynote and Round Robin",builtin:true,items:defaultItems()},
+  clubTemplate("regular","Regular club meeting · shorter agenda","In person"),
   clubTemplate("online","Online club meeting","Online"),
   clubTemplate("hybrid","Hybrid club meeting","Hybrid")].concat(S.tpls.filter(function(t){return !t.removed;})); }
 function tplHTML(){

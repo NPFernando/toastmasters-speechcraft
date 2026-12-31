@@ -70,6 +70,8 @@ function refreshDeskTimers(t){
 }
 function updateControlCentre(c,update,devices){
   const put=(id,text)=>update(document.getElementById(id),text);
+  const ready=document.getElementById("readyTitle");
+  if(ready)ready.textContent=S.wrap.on||S.run.endAt?"Final readiness checks":c.cur?"Live role and connection checks":"Meeting readiness";
   const started=c.cur&&S.run.started[c.cur.id];
   const plan=c.cur&&rt(c.cur);
   put("deskTiming",c.cur?(plan?"Scheduled "+fmtHM(plan):"Unscheduled")+
@@ -135,12 +137,14 @@ function refreshLiveDesk(){
     if(!myRoles().includes("coord")||!coordUnlocked()){desk.closest(".meetingDesk").remove();return;}
     const devices=NET.room&&NET.synced?checkDevices(!S.wrap.on):[];
     update(desk,liveDeskText(devices));
+    refreshReadiness();
     updateControlCentre(c,update,devices);
   }
 }
 function coordinatorDeskHTML(){
   if(!myRoles().includes("coord")||!coordUnlocked())return "";
   return '<section class="card meetingDesk" aria-labelledby="deskTitle"><h2 class="sec" id="deskTitle">Live meeting control centre</h2>'+
+    readinessHTML()+
     '<div class="deskGrid"><div><h3>Timing</h3><p id="deskTiming"></p><p id="deskTimers"></p><strong id="deskDelay" role="status"></strong></div>'+
     '<div><h3>Upcoming speakers</h3><p id="deskSpeakers"></p></div>'+
     '<div><h3>Evaluations</h3><p id="deskReviews"></p></div>'+

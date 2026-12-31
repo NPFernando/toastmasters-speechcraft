@@ -242,7 +242,7 @@ function hybridCard(h){
   var requests=Array.from(h.pending,([id,tag])=>'<div class="card"><b>Confirm '+tag+' with the guest</b><div class="row"><button class="btn primary" data-admit="'+esc(id)+'">Approve</button><button class="btn" data-decline="'+esc(id)+'">Decline</button></div></div>').join("");
   return '<section class="card"><h3>Hybrid invitation</h3><p>Scan in the app for Wi-Fi first, or open the link online. Keep this host awake.</p>'+
     '<div class="code">'+fmtCode(h.code)+'</div><div style="max-width:220px;margin:auto">'+qrSvg(hybridLink(h))+'</div>'+
-    '<div class="row"><button class="btn primary" id="hybridShare">Share invitation</button><button class="btn" id="hybridCopy">Copy link</button></div>'+
+    '<p class="saved">This invitation opens the meeting record. Share your video call link separately for audio and video.</p><div class="row"><button class="btn primary" id="hybridShare">Share invitation</button><button class="btn" id="hybridCopy">Copy meeting record link</button></div>'+
     '<div aria-live="polite">'+requests+'</div>'+hybridPeople()+
     '<button class="btn" id="hybridStop">Stop online sharing</button></section>';
 }

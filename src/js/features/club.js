@@ -54,7 +54,7 @@ function clubSetup(){
     field("timeZone","Time zone")+
     '<label class="f">Format<select class="t" data-ag="format">'+["In person","Online","Hybrid"].map(function(f){
       return "<option"+(a.format===f?" selected":"")+">"+f+"</option>";
-    }).join("")+'</select></label>'+field("onlineLink","Online meeting URL",512)+
+    }).join("")+'</select></label>'+field("onlineLink","Video call URL (Teams, Zoom or similar)",512)+
     '</div><label class="f">Group logo (PNG or JPEG)<input class="t" type="file" accept="image/png,image/jpeg" id="clubUpload"></label>'+
     (clubLogo()?'<button class="linkbtn" id="clubRemove">Remove logo</button>':'')+'</details>';
 }
@@ -63,7 +63,7 @@ function clubAccess(){
   if(!a.format&&!url) return "";
   var link="";
   try{ if(new URL(url).protocol==="https:" && format!=="In person")
-    link=' · <a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Open online meeting</a>'; }catch(e){}
+    link=' · <a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">Join video call</a>'; }catch(e){}
   return '<p class="saved">'+esc(format)+(a.timeZone?" · "+esc(a.timeZone):"")+link+'</p>';
 }
 function putClubLogo(data){

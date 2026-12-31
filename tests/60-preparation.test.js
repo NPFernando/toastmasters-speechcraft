@@ -4,6 +4,7 @@ module.exports=async b=>{
   await p.setViewportSize({width:320,height:640});
   const fits=async()=>assert(await p.locator("dialog[open]").evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.getBoundingClientRect().right<=innerWidth+1));
   await p.click("#showHost");
+  await p.click("#hostPanel fieldset details summary");
   for(const [kind,format,term,mode] of [["speechcraft","Hybrid","mentor","remote connection"],["club","In person","meeting host","Wi-Fi"],["workshop","Online","activity","online invitation"]]){
     await p.locator('[name=startType][value="'+kind+'"]').check();
     await p.locator('[name=startFormat][value="'+format+'"]').check();

@@ -90,7 +90,7 @@ function dashHTML(){
   h+='<div id="turnNotice" role="status"></div><div id="floorNote" role="status"></div>';
   h+=liveRoleCueHTML()+liveCtlHTML()+liveQueueHTML(c)+liveSubstitutionHTML(c)+handoverHTML(choice);
   if(pr.n) h+='<div class="dh-prog"><div class="bar"><i style="width:'+Math.round(pr.done/pr.n*100)+'%"></i></div><span class="saved">'+pr.done+' of '+pr.n+' agenda items</span></div>';
-  h+='</section>'+coordinatorDeskHTML()+liveReportQueueHTML(myRoles().includes("ge"));
+  h+='</section>'+myCoursePlanHTML()+coordinatorDeskHTML()+liveReportQueueHTML(myRoles().includes("ge"));
   /* timing so far */
   var tparts=[]; SESSIONS.forEach(function(s){ var done=S.rows[s.id].filter(function(r){return rowState(r)==="done";}); if(done.length){ var ok=done.filter(function(r){return status(s.id,r,now()).ok;}).length; tparts.push('<div class="dstat"><b>'+done.length+'</b><span>'+esc(s.name)+'</span><small>'+ok+' within time</small></div>'); } });
   h+='<div class="dgrid">';
