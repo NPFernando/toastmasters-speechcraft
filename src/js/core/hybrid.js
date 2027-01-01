@@ -103,12 +103,13 @@ function meetingSend(m,target){
         NET.act.send(flags({t:"clock-via",to:target,packet:m}),{target:via});
       return;
     }
+    if(onlineGate()&&!onlineKnown(target)&&!["entry-paused","identify"].includes(m.t))return;
     if(m.state&&!hostAllowsSnapshot(target))return;
     (h?.peers.has(target)?h.act:NET.act).send(m,{target});
   }else{
     // WebRTC can address a single allowed peer. LAN frames use a shared
     // key and are broadcast, so removal there requires cooperative clients.
-    if(m.state&&hostBlockedDevices().length){
+    if(onlineGate()||(m.state&&hostBlockedDevices().length)){
       if(NET.room.wifi)NET.act.send(m);
       for(const pid of Object.keys(NET.info)){
         if(!hostAllowsSnapshot(pid)||viaHost.has(pid))continue;
@@ -180,7 +181,7 @@ function admissionLobby(h){
     var id=ctx?.peerId;
     if(NET.hybrid!==h||S.mid!==h.mid||!id||m?.t!=="ask"||m.practice!==PRACTICE||
        typeof m.tag!=="string"||!/^\d{6}$/.test(m.tag))return;
-    if(admissionClosed()){
+    if(admissionClosed()||S.access?.onlinePaused){
       gate.send({t:"deny",tag:m.tag},{target:id}).catch(()=>{});return;
     }
     if(h.pending.has(id)||h.pending.size>=32)return;
@@ -193,7 +194,7 @@ function admitHybrid(h,id,allow){
   if(h!==NET.hybrid||S.mid!==h.mid||NET.room.isolated||!NET.room.connected)return;
   var tag=h.pending.get(id);
   h.pending.delete(id);renderConnBtn();
-  if(allow&&admissionClosed())allow=false;
+  if(allow&&(admissionClosed()||S.access?.onlinePaused))allow=false;
   h.gate.send({t:allow?"allow":"deny",tag,room:allow?h.session:null},{target:id}).catch(()=>{});
   renderConnBox();
 }

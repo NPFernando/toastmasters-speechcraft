@@ -45,6 +45,9 @@ function refreshWelcome(){
   if(document.getElementById("welcome").classList.contains("on") && W.step==="connect"){
     if(W.pressing!=null){W.deferredConnection=true;return;}
     renderWelcome();
+    if(NET.room&&NET.entryHold===NET.room&&!NET.synced){
+      document.getElementById("wbox").insertAdjacentHTML("afterbegin",'<p id="held36" class="note" role="status">Online entry paused. Ask the host to reopen, then retry.</p>');
+    }
     if(W.auto && NET.synced && NET.status==="on" && (NET.peers.length>1||NET.mode==="host")){ W.auto=false; closeWelcome(true); }
     else if(W.advance && NET.status==="on" && NET.synced && NET.peers.length>1){ W.advance=false; W.step="role"; renderWelcome(); }
   }

@@ -15,7 +15,7 @@ function accessPanel(){
   return '<section class="card"><h3>Meeting access</h3><p class="saved">'+
     (a.paused?"New nearby requests paused":"Nearby requests need host approval")+" · "+
     (a.restricted?"Approved controls only":"Standard role controls")+
-    '</p><button class="btn" id="meetingAccess">Manage access</button></section>';
+    ' · '+(a.onlinePaused?"Online entry paused":"Online entry open")+'</p><div class="row"><button class="btn" id="meetingAccess">Manage access</button><button class="btn" id="accessDevices36">Meeting devices</button></div></section>';
 }
 function editMeetingAccess(trigger){
   if(L.role!=="coord"||!coordUnlocked())return;
@@ -23,8 +23,9 @@ function editMeetingAccess(trigger){
   const devices=S.crew.filter(x=>x.kind==="device"&&x.device&&x.person);
   const choices=[];
   const d=welcomeDialog("Meeting access",'<div class="fileCentre">'+
-    '<label><input type="checkbox" id="pauseEntry"> Pause new nearby and QR requests</label>'+
-    '<small>Connected devices and people with a saved Wi-Fi key can reconnect. Online invitations stay active. Share codes privately.</small>'+
+    '<button class="btn" id="pauseBoth36">Pause all new joins</button><label><input type="checkbox" id="pauseEntry"> Pause new Wi-Fi and hybrid requests</label>'+
+    '<label><input type="checkbox" id="pauseOnline"> Pause online-only and hybrid joins</label>'+
+    '<small>Use both to pause entry. Nearby and hybrid requests need host approval. Online-only rooms allow recognised devices back. A pause cannot revoke saved keys or stop older clients. For removal, change the invitation on the host.</small>'+
     '<label><input type="checkbox" id="requireGrant"> Require device approval for timing and voting controls</label>'+
     '<small>Choose devices below. Active backups, coordinator overrides and the speaker’s own Finish button remain available. These controls require updated apps and trusted peers.</small>'+
     '<div id="accessList"></div>'+
@@ -32,7 +33,8 @@ function editMeetingAccess(trigger){
     '<small>One ballot per device per category. Use one device per person. Choices sync with a random round ID. Peers may still infer who voted. This is not a secret election. Current and past rounds keep their settings.</small>'+
     '<p role="alert"></p><button class="btn primary" id="applyAccess">Save access settings</button></div>',trigger);
   const el=id=>d.querySelector("#"+id);
-  el("pauseEntry").checked=!!a.paused;el("requireGrant").checked=!!a.restricted;el("privateRound").checked=!!a.unnamed;
+  el("pauseOnline").checked=!!a.onlinePaused;el("pauseEntry").checked=!!a.paused;el("requireGrant").checked=!!a.restricted;el("privateRound").checked=!!a.unnamed;
+  el("pauseBoth36").onclick=()=>{el("pauseEntry").checked=el("pauseOnline").checked=true;};
   for(const role of ["timer","ge","tmod"]){
     const group=document.createElement("fieldset"),heading=document.createElement("legend");
     heading.textContent=roleName(role);group.append(heading);
@@ -53,13 +55,17 @@ function editMeetingAccess(trigger){
     const grants=choices.filter(c=>c.box.checked).map(c=>c.grant);
     const restricted=el("requireGrant").checked;
     if(restricted&&anyRunning()&&(!a.restricted||stable(grants)!==stable(a.grants)))return warn("Finish the current timer before restricting controls.");
-    S.access=tick({u:a.u,grants,restricted,paused:el("pauseEntry").checked,unnamed:el("privateRound").checked});
+    const onlinePaused=el("pauseOnline").checked;
+    const admitted=onlinePaused?(a.onlinePaused&&Array.isArray(a.admitted)?a.admitted:
+      [...new Set([devId(),...Object.values(NET.info).map(p=>p.device),...devices.map(p=>p.device)].filter(Boolean))]):[];
+    S.access=tick({u:a.u,onlinePaused,admitted,grants,restricted,paused:el("pauseEntry").checked,unnamed:el("privateRound").checked});
     d.close();commit();showToastMsg("Meeting access saved");
   };
 }
 document.addEventListener("click",e=>{
   const button=e.target.closest("#meetingAccess");
   if(button)editMeetingAccess(button);
+  if(e.target.closest("#accessDevices36"))openHostSafety(e.target);
 });
 function roundBallotId(){
   const key=JSON.stringify([S.mid,votingRound()]);

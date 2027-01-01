@@ -90,4 +90,5 @@ features/safety-host.js
 features/safety-block.js
 features/participation.js
 features/planning.js
+features/room-tools.js
 start/boot.js

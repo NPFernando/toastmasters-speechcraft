@@ -1,4 +1,5 @@
 /* ---------- voting ---------- */
+let shield36=true;
 function renderVoteModal(){
   var st=S.vote.state, h='<h3>🗳 Vote</h3>';
   if(st!=="open"){ h+='<p class="muted">'+voteStateText()+'.</p>'; }
@@ -8,16 +9,23 @@ function renderVoteModal(){
     h+='<p class="muted" style="margin-top:0">Shared choices are visible in meeting records. Select the same participant ID on every device. Renaming a participant does not create another ballot. IDs distinguish people with the same name; selection is not authentication.</p>';
     h+=voterIdentityHTML();
     }
+    h+='<button class="btn sm" id="shield36" aria-pressed="'+shield36+'">'+(shield36?'Show my choices':'Hide my choices')+'</button><p class="saved">Screen privacy only. Shared ballots are not secret. Use paper for a confidential vote.</p>';
     VCATS.forEach(function(c){
       var cands=c.c(), mine=myVote(c.k);
       h+='<div class="wcard"><b>'+c.n+'</b>'+(mine?' <span class="ok">✓</span>':'')+'<div class="chips" style="margin-top:8px">'+
-        (cands.length?cands.map(function(p){ return '<button class="chip'+(nkey(mine)===nkey(p.name)?' active':'')+'" '+(!voteIdentity()||legacyBallots().length?' disabled':'')+' data-vcat="'+c.k+'" data-vname="'+esc(p.name)+'">'+esc(p.name)+(p.sub?'<span class="c">'+esc(p.sub)+'</span>':'')+'</button>'; }).join(""):'<span class="muted">No one to vote for yet.</span>')+'</div></div>';
+        (cands.length?cands.map(function(p){ return '<button class="chip'+(!shield36&&nkey(mine)===nkey(p.name)?' active':'')+'" '+(!voteIdentity()||legacyBallots().length?' disabled':'')+' data-vcat="'+c.k+'" data-vname="'+esc(p.name)+'">'+esc(p.name)+(p.sub?'<span class="c">'+esc(p.sub)+'</span>':'')+'</button>'; }).join(""):'<span class="muted">No one to vote for yet.</span>')+'</div></div>';
     });
   }
   h+='<div style="text-align:right;margin-top:10px"><button class="btn" id="voteClose">Done</button></div>';
   document.getElementById("voteBox").innerHTML=h;
 }
-function openVote(){ renderVoteModal(); document.getElementById("voteModal").classList.add("on"); }
+document.getElementById("voteBox").addEventListener("click",e=>{
+  if(e.target.closest("#shield36")){shield36=!shield36;renderVoteModal();document.getElementById("shield36")?.focus();}
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&!shield36){shield36=true;if(document.getElementById("voteModal").classList.contains("on"))renderVoteModal();}
+});
+function openVote(){ shield36=true;renderVoteModal(); document.getElementById("voteModal").classList.add("on"); }
 function renderVoteBar(){
   var el=document.getElementById("voteBar");
   if(S.vote.state!=="open"){ el.classList.remove("on"); return; }

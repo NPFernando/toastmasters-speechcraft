@@ -5,3 +5,9 @@
 #offlineEntry[data-state=ready]::before{background:var(--brand);border-color:var(--brand)}
 #offlineEntry:not([data-state=ready],[data-state=checking],[data-state=repairing]){border-color:var(--mar)}
 #offlineEntry:focus-visible{outline:3px solid var(--mar);outline-offset:2px}
+
+.tools36 { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem;margin-block:.6rem }
+.tools36 button {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.tools36Extras summary,.preflight36 summary{padding:.75rem;cursor:pointer;overflow-wrap:anywhere}
+.tools36Extras>*:not(summary){margin-block:.75rem}
+@media print{.tools36,.preflight36{display:none}}

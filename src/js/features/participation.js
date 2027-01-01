@@ -55,16 +55,28 @@ function healthNetwork(){
   }
   return relayStatus().open?"Online connection available":"Waiting for online connection";
 }
-safetyMenu("meetingHealth",trigger=>{
+safetyMenu("meetingHealth",openHealth36);
+function openHealth36(trigger){
   const d=welcomeDialog("Meeting health",'<div id="healthSummary" role="status"></div><p>Times are for this session. A verified file can predate later edits. Keep the original backup.</p>',trigger);
-  const box=d.querySelector("#healthSummary");
+  const box=d.querySelector("#healthSummary"),mid=S.mid;
+  d.insertAdjacentHTML("beforeend",'<div class="tools36"><button class="btn" id="repair36">Retry saves &amp; sync</button><button class="btn" id="network36">Connections</button><button class="btn" id="backup36">Privacy &amp; backups</button><button class="btn" id="details36">Connection check</button></div><p role="status" id="recovery36"></p>');
+  d.querySelector("#repair36").onclick=()=>{
+    if(mid!==S.mid)return d.close();
+    retrySaves();
+    if(NET.room&&NET.synced){NET.push();sendAll({t:"state-request",repairMid:mid});}
+    d.querySelector("#recovery36").textContent=NET.room&&NET.synced?"Retry requested. Wait for matching copies.":"Local saves retried. Open Connections to join or host.";
+    drawMeetingHealth();
+  };
+  d.querySelector("#network36").onclick=()=>{d.close();document.getElementById("connBtn").click()};
+  d.querySelector("#backup36").onclick=()=>{d.close();meetingFiles.centre(trigger)};
+  d.querySelector("#details36").onclick=()=>{d.close();openCC()};
   function drawMeetingHealth(){
     const time=x=>x?.mid===S.mid?new Date(x.at).toLocaleTimeString():"";
     const pending=failedWrites.size||pendingHistory.size||recoveryFailures.size;
     const rows=[
       pending?"Save needs attention. Keep this app open and export a backup.":time(meetingSaveStamp)?"Last local save checked at "+time(meetingSaveStamp):"No local save checked this session",
       time(backupStamp)?"Backup verified at "+time(backupStamp):"No backup verified this session",
-      healthNetwork()
+      healthNetwork(),...checks36().slice(2,5)
     ];
     if(NET.room){
       const checks=checkDevices(!S.wrap.on);
@@ -82,4 +94,4 @@ safetyMenu("meetingHealth",trigger=>{
   drawMeetingHealth();
   const timer=setInterval(drawMeetingHealth,1500);
   d.addEventListener("close",()=>clearInterval(timer),{once:true});
-});
+}

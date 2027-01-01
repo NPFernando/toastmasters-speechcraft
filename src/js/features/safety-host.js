@@ -5,6 +5,7 @@ function hostBlockedDevices(){
     ?L.hostSafety.blocked:[];
 }
 function hostAllowsSnapshot(pid){
+  if(onlineGate()&&!onlineKnown(pid))return false;
   const blocked=hostBlockedDevices();
   if(!blocked.length)return true;
   const id=NET.info[pid]?.device;
@@ -40,9 +41,11 @@ function openHostSafety(trigger){
   const mayManage=()=>!!room&&NET.room===room&&NET.mode==="host"&&NET.synced&&S.mid===mid;
   const label=id=>"Device "+id.slice(-6).toUpperCase();
   const mine=devId();
-  const d=welcomeDialog("Meeting devices",'<p>This device · '+esc(label(mine))+'</p><p>Local Wi-Fi replacements can inherit removed device IDs. Check this list after handover. Removal cannot erase existing copies or prevent a different device joining.</p><div data-host-list></div><p role="status"></p>',trigger);
+  const d=welcomeDialog("Meeting devices",'<p>This device · '+esc(label(mine))+'</p><p>Local Wi-Fi replacements can inherit removed device IDs. Check this list after handover. Removal cannot erase existing copies or prevent a different device joining.</p><button class="btn" id="freshRoom36">Change invitation and room key</button><div data-host-list></div><p role="status"></p>',trigger);
+  d.querySelector("#freshRoom36").onclick=()=>rotateRoom36(d,mayManage);
   const list=d.querySelector("[data-host-list]"),status=d.querySelector("[role=status]");
   function render(){
+    d.querySelector("#freshRoom36").hidden=!mayManage();
     if(!mayManage()){
       list.textContent="Open Meeting devices on the device hosting this meeting to remove or allow a device.";
       return;

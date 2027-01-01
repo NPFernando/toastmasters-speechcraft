@@ -14,7 +14,7 @@ function currentTimerDemo(){
 }
 function timerDemoControls(sid){
   var demo=currentTimerDemo(), active=demo&&demo.session.id===sid;
-  return '<section class="card"><div class="row">'+
+  return '<section class="card timerDemo"><div class="row">'+
     '<button class="btn" id="timerDemoStart"'+(anyRunning()?' disabled':'')+'>'+(active?'Restart live demo':'Start live demo')+'</button>'+
     (demo?'<button class="btn" id="timerDemoEnd">End demo</button>':'')+'</div>'+
     (active?'<div class="row" role="group" aria-label="Demo signals">'+timerDemoSteps(sid).map(function(step,index){

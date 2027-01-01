@@ -1336,6 +1336,12 @@ body.privateTimer #proj{z-index:2147483647;overflow:auto;text-align:center}
 #offlineEntry[data-state=ready]::before{background:var(--brand);border-color:var(--brand)}
 #offlineEntry:not([data-state=ready],[data-state=checking],[data-state=repairing]){border-color:var(--mar)}
 #offlineEntry:focus-visible{outline:3px solid var(--mar);outline-offset:2px}
+
+.tools36 { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem;margin-block:.6rem }
+.tools36 button {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.tools36Extras summary,.preflight36 summary{padding:.75rem;cursor:pointer;overflow-wrap:anywhere}
+.tools36Extras>*:not(summary){margin-block:.75rem}
+@media print{.tools36,.preflight36{display:none}}
 .logo.co[hidden],img[src=""]{display:none!important}
 .clubSetup{margin:12px 0;padding:0 12px;border:1px solid #879aa766;border-radius:12px}
 .clubSetup summary{cursor:pointer;padding:14px 0;font-weight:700}
@@ -13328,6 +13334,7 @@ function renderAll(){
   if(curView()==="role" && !inFocus() && L.role!=="coord" && !(S.run&&S.run.cur)){ var up=upcomingHTML(false); if(up) v.insertAdjacentHTML("afterbegin",up); }
   if(L.role==="speaker"||L.role==="member"){ try{ histCapture(L.role==="speaker"?myName():(L.cardName||"")); }catch(e){} }
   if(document.getElementById("stage").classList.contains("on")) renderStage();
+  installRole36(v);
   renderIncomingFloor(); renderAgendaLine(); renderMemberList(); renderVoteBar(); renderFin(); maybeShowWinners(false); flushPending(); syncPrivateDrafts(); checkNewFeedback(); renderCompanion();
   if(document.getElementById("voteModal").classList.contains("on")) renderVoteModal();
   renderConnBtn();
@@ -13576,7 +13583,7 @@ function currentTimerDemo(){
 }
 function timerDemoControls(sid){
   var demo=currentTimerDemo(), active=demo&&demo.session.id===sid;
-  return '<section class="card"><div class="row">'+
+  return '<section class="card timerDemo"><div class="row">'+
     '<button class="btn" id="timerDemoStart"'+(anyRunning()?' disabled':'')+'>'+(active?'Restart live demo':'Start live demo')+'</button>'+
     (demo?'<button class="btn" id="timerDemoEnd">End demo</button>':'')+'</div>'+
     (active?'<div class="row" role="group" aria-label="Demo signals">'+timerDemoSteps(sid).map(function(step,index){
@@ -14960,7 +14967,7 @@ function accessPanel(){
   return '<section class="card"><h3>Meeting access</h3><p class="saved">'+
     (a.paused?"New nearby requests paused":"Nearby requests need host approval")+" · "+
     (a.restricted?"Approved controls only":"Standard role controls")+
-    '</p><button class="btn" id="meetingAccess">Manage access</button></section>';
+    ' · '+(a.onlinePaused?"Online entry paused":"Online entry open")+'</p><div class="row"><button class="btn" id="meetingAccess">Manage access</button><button class="btn" id="accessDevices36">Meeting devices</button></div></section>';
 }
 function editMeetingAccess(trigger){
   if(L.role!=="coord"||!coordUnlocked())return;
@@ -14968,8 +14975,9 @@ function editMeetingAccess(trigger){
   const devices=S.crew.filter(x=>x.kind==="device"&&x.device&&x.person);
   const choices=[];
   const d=welcomeDialog("Meeting access",'<div class="fileCentre">'+
-    '<label><input type="checkbox" id="pauseEntry"> Pause new nearby and QR requests</label>'+
-    '<small>Connected devices and people with a saved Wi-Fi key can reconnect. Online invitations stay active. Share codes privately.</small>'+
+    '<button class="btn" id="pauseBoth36">Pause all new joins</button><label><input type="checkbox" id="pauseEntry"> Pause new Wi-Fi and hybrid requests</label>'+
+    '<label><input type="checkbox" id="pauseOnline"> Pause online-only and hybrid joins</label>'+
+    '<small>Use both to pause entry. Nearby and hybrid requests need host approval. Online-only rooms allow recognised devices back. A pause cannot revoke saved keys or stop older clients. For removal, change the invitation on the host.</small>'+
     '<label><input type="checkbox" id="requireGrant"> Require device approval for timing and voting controls</label>'+
     '<small>Choose devices below. Active backups, coordinator overrides and the speaker’s own Finish button remain available. These controls require updated apps and trusted peers.</small>'+
     '<div id="accessList"></div>'+
@@ -14977,7 +14985,8 @@ function editMeetingAccess(trigger){
     '<small>One ballot per device per category. Use one device per person. Choices sync with a random round ID. Peers may still infer who voted. This is not a secret election. Current and past rounds keep their settings.</small>'+
     '<p role="alert"></p><button class="btn primary" id="applyAccess">Save access settings</button></div>',trigger);
   const el=id=>d.querySelector("#"+id);
-  el("pauseEntry").checked=!!a.paused;el("requireGrant").checked=!!a.restricted;el("privateRound").checked=!!a.unnamed;
+  el("pauseOnline").checked=!!a.onlinePaused;el("pauseEntry").checked=!!a.paused;el("requireGrant").checked=!!a.restricted;el("privateRound").checked=!!a.unnamed;
+  el("pauseBoth36").onclick=()=>{el("pauseEntry").checked=el("pauseOnline").checked=true;};
   for(const role of ["timer","ge","tmod"]){
     const group=document.createElement("fieldset"),heading=document.createElement("legend");
     heading.textContent=roleName(role);group.append(heading);
@@ -14998,13 +15007,17 @@ function editMeetingAccess(trigger){
     const grants=choices.filter(c=>c.box.checked).map(c=>c.grant);
     const restricted=el("requireGrant").checked;
     if(restricted&&anyRunning()&&(!a.restricted||stable(grants)!==stable(a.grants)))return warn("Finish the current timer before restricting controls.");
-    S.access=tick({u:a.u,grants,restricted,paused:el("pauseEntry").checked,unnamed:el("privateRound").checked});
+    const onlinePaused=el("pauseOnline").checked;
+    const admitted=onlinePaused?(a.onlinePaused&&Array.isArray(a.admitted)?a.admitted:
+      [...new Set([devId(),...Object.values(NET.info).map(p=>p.device),...devices.map(p=>p.device)].filter(Boolean))]):[];
+    S.access=tick({u:a.u,onlinePaused,admitted,grants,restricted,paused:el("pauseEntry").checked,unnamed:el("privateRound").checked});
     d.close();commit();showToastMsg("Meeting access saved");
   };
 }
 document.addEventListener("click",e=>{
   const button=e.target.closest("#meetingAccess");
   if(button)editMeetingAccess(button);
+  if(e.target.closest("#accessDevices36"))openHostSafety(e.target);
 });
 function roundBallotId(){
   const key=JSON.stringify([S.mid,votingRound()]);
@@ -15019,6 +15032,7 @@ function beginBallot(){
   S.vote.round=uid();S.vote.state="open";tick(S.vote);commit();
 }
 /* ---------- voting ---------- */
+let shield36=true;
 function renderVoteModal(){
   var st=S.vote.state, h='<h3>🗳 Vote</h3>';
   if(st!=="open"){ h+='<p class="muted">'+voteStateText()+'.</p>'; }
@@ -15028,16 +15042,23 @@ function renderVoteModal(){
     h+='<p class="muted" style="margin-top:0">Shared choices are visible in meeting records. Select the same participant ID on every device. Renaming a participant does not create another ballot. IDs distinguish people with the same name; selection is not authentication.</p>';
     h+=voterIdentityHTML();
     }
+    h+='<button class="btn sm" id="shield36" aria-pressed="'+shield36+'">'+(shield36?'Show my choices':'Hide my choices')+'</button><p class="saved">Screen privacy only. Shared ballots are not secret. Use paper for a confidential vote.</p>';
     VCATS.forEach(function(c){
       var cands=c.c(), mine=myVote(c.k);
       h+='<div class="wcard"><b>'+c.n+'</b>'+(mine?' <span class="ok">✓</span>':'')+'<div class="chips" style="margin-top:8px">'+
-        (cands.length?cands.map(function(p){ return '<button class="chip'+(nkey(mine)===nkey(p.name)?' active':'')+'" '+(!voteIdentity()||legacyBallots().length?' disabled':'')+' data-vcat="'+c.k+'" data-vname="'+esc(p.name)+'">'+esc(p.name)+(p.sub?'<span class="c">'+esc(p.sub)+'</span>':'')+'</button>'; }).join(""):'<span class="muted">No one to vote for yet.</span>')+'</div></div>';
+        (cands.length?cands.map(function(p){ return '<button class="chip'+(!shield36&&nkey(mine)===nkey(p.name)?' active':'')+'" '+(!voteIdentity()||legacyBallots().length?' disabled':'')+' data-vcat="'+c.k+'" data-vname="'+esc(p.name)+'">'+esc(p.name)+(p.sub?'<span class="c">'+esc(p.sub)+'</span>':'')+'</button>'; }).join(""):'<span class="muted">No one to vote for yet.</span>')+'</div></div>';
     });
   }
   h+='<div style="text-align:right;margin-top:10px"><button class="btn" id="voteClose">Done</button></div>';
   document.getElementById("voteBox").innerHTML=h;
 }
-function openVote(){ renderVoteModal(); document.getElementById("voteModal").classList.add("on"); }
+document.getElementById("voteBox").addEventListener("click",e=>{
+  if(e.target.closest("#shield36")){shield36=!shield36;renderVoteModal();document.getElementById("shield36")?.focus();}
+});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&!shield36){shield36=true;if(document.getElementById("voteModal").classList.contains("on"))renderVoteModal();}
+});
+function openVote(){ shield36=true;renderVoteModal(); document.getElementById("voteModal").classList.add("on"); }
 function renderVoteBar(){
   var el=document.getElementById("voteBar");
   if(S.vote.state!=="open"){ el.classList.remove("on"); return; }
@@ -16729,6 +16750,14 @@ function probeTimerClock(){
   timerClockProbe={peer:peer,sent:t};
   sendTo(peer,{t:"timer-clock-request",sent:t});
 }
+function onlineGate(){
+  return !!(NET.synced&&NET.room&&!NET.room.wifi&&!NET.room.hybridSession&&S.access?.onlinePaused);
+}
+function onlineKnown(pid,device){
+  const allowed=S.access?.admitted;
+  const id=NET.info[pid]?.device||device;
+  return !!id&&(!device||id===device)&&Array.isArray(allowed)&&allowed.includes(id);
+}
 function makeCode(){ var A="ABCDEFGHJKMNPQRSTUVWXYZ23456789", s="", r=new Uint8Array(6); (window.crypto||window.msCrypto).getRandomValues(r); for(var i=0;i<6;i++) s+=A[r[i]%A.length]; return s; }
 function fmtCode(c){ return c.slice(0,3)+"-"+c.slice(3); }
 function cleanCode(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
@@ -16814,7 +16843,7 @@ function startMeeting(code,asHost,session){
 function startHost(code){ startMeeting(code,true); }
 function startJoin(code){ startMeeting(code,false); }
 function stopNet(keep){
-  NET.resumeHybrid=null;
+  NET.entryHold=null;NET.resumeHybrid=null;
   if(!keep)clearHybridRoute();
   stopHybrid();viaHost.clear();
   resetChecks();
@@ -16825,6 +16854,7 @@ function stopNet(keep){
   if(!keep){ NET.mode=null; NET.code=""; L.conn=null; saveL(); setStatus("off"); renderAll(); }
 }
 function sendHello(pid){
+  if(onlineGate()&&!onlineKnown(pid)){sendTo(pid,{t:"identify"});return;}
   var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
   if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")&&hostAllowsSnapshot(pid)) message.state=S;
   sendTo(pid,message);
@@ -16851,7 +16881,26 @@ function onMsg(pid,m,relayed,lateSnapshot){
     else if(!m.pr&&PRACTICE){ if(!prSwitching){ prSwitching=true; try{ stopNet(true); }catch(e){} alert("That code is a real meeting, not the practice meeting.\n\nTap “Exit practice” first, then join with the code."); prSwitching=false; } }
     return;
   }
+  if(m.t==="entry-paused"){
+    if(!NET.synced&&NET.mode==="join"){
+      NET.entryHold=NET.room;
+      setStatus("wait","Online entry paused. Ask the host to reopen, then retry.");
+    }
+    return;
+  }
+  if(onlineGate()&&!onlineKnown(pid,m.device)){
+    if(m.t!=="bye")sendTo(pid,{t:"entry-paused"});
+    return;
+  }
   if(hostSafetyMessage(pid,m,relayed))return;
+  if(m.t==="identify"&&onlineGate()&&onlineKnown(pid,m.device)&&!NET.info[pid]){
+    NET.info[pid]={device:m.device,last:now(),roles:[],name:""};
+  }
+  if(m.t==="identify"){
+    if(!NET.synced)sendTo(pid,{t:"hello",v:APP_VERSION});
+    else if(!onlineGate()||onlineKnown(pid))sendHello(pid);
+    return;
+  }
   if(!relayed&&hybridMessage(pid,m))return;
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
@@ -16860,7 +16909,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
   } else if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
-    if(!known&&m.t==="hello"&&hostBlockedDevices().length&&hostAllowsSnapshot(pid))sendTo(pid,{t:"state",state:S});
+    if(!known&&m.t==="hello"&&(onlineGate()||hostBlockedDevices().length)&&hostAllowsSnapshot(pid))sendTo(pid,{t:"state",state:S});
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
   if(m.t==="saved-copy"){receiveCheck(pid,m);return;}
@@ -17572,12 +17621,13 @@ function meetingSend(m,target){
         NET.act.send(flags({t:"clock-via",to:target,packet:m}),{target:via});
       return;
     }
+    if(onlineGate()&&!onlineKnown(target)&&!["entry-paused","identify"].includes(m.t))return;
     if(m.state&&!hostAllowsSnapshot(target))return;
     (h?.peers.has(target)?h.act:NET.act).send(m,{target});
   }else{
     // WebRTC can address a single allowed peer. LAN frames use a shared
     // key and are broadcast, so removal there requires cooperative clients.
-    if(m.state&&hostBlockedDevices().length){
+    if(onlineGate()||(m.state&&hostBlockedDevices().length)){
       if(NET.room.wifi)NET.act.send(m);
       for(const pid of Object.keys(NET.info)){
         if(!hostAllowsSnapshot(pid)||viaHost.has(pid))continue;
@@ -17649,7 +17699,7 @@ function admissionLobby(h){
     var id=ctx?.peerId;
     if(NET.hybrid!==h||S.mid!==h.mid||!id||m?.t!=="ask"||m.practice!==PRACTICE||
        typeof m.tag!=="string"||!/^\d{6}$/.test(m.tag))return;
-    if(admissionClosed()){
+    if(admissionClosed()||S.access?.onlinePaused){
       gate.send({t:"deny",tag:m.tag},{target:id}).catch(()=>{});return;
     }
     if(h.pending.has(id)||h.pending.size>=32)return;
@@ -17662,7 +17712,7 @@ function admitHybrid(h,id,allow){
   if(h!==NET.hybrid||S.mid!==h.mid||NET.room.isolated||!NET.room.connected)return;
   var tag=h.pending.get(id);
   h.pending.delete(id);renderConnBtn();
-  if(allow&&admissionClosed())allow=false;
+  if(allow&&(admissionClosed()||S.access?.onlinePaused))allow=false;
   h.gate.send({t:allow?"allow":"deny",tag,room:allow?h.session:null},{target:id}).catch(()=>{});
   renderConnBox();
 }
@@ -18518,6 +18568,9 @@ function refreshWelcome(){
   if(document.getElementById("welcome").classList.contains("on") && W.step==="connect"){
     if(W.pressing!=null){W.deferredConnection=true;return;}
     renderWelcome();
+    if(NET.room&&NET.entryHold===NET.room&&!NET.synced){
+      document.getElementById("wbox").insertAdjacentHTML("afterbegin",'<p id="held36" class="note" role="status">Online entry paused. Ask the host to reopen, then retry.</p>');
+    }
     if(W.auto && NET.synced && NET.status==="on" && (NET.peers.length>1||NET.mode==="host")){ W.auto=false; closeWelcome(true); }
     else if(W.advance && NET.status==="on" && NET.synced && NET.peers.length>1){ W.advance=false; W.step="role"; renderWelcome(); }
   }
@@ -20417,7 +20470,7 @@ function isStandalone(){ try{ return window.matchMedia("(display-mode: standalon
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 function offlineWeb(){return !packagedPortal&&!wifiDesktop()&&location.protocol!=="file:";}
-const offlineShell="502d46d12bcb12e66e29";
+const offlineShell="248a36b6bd24dc8a5d2a";
 var offlineState="checking", offlineFlight=null;
 const offlineLabels={
   checking:"Checking offline files…",repairing:"Repairing offline files…",
@@ -22569,6 +22622,7 @@ function hostBlockedDevices(){
     ?L.hostSafety.blocked:[];
 }
 function hostAllowsSnapshot(pid){
+  if(onlineGate()&&!onlineKnown(pid))return false;
   const blocked=hostBlockedDevices();
   if(!blocked.length)return true;
   const id=NET.info[pid]?.device;
@@ -22604,9 +22658,11 @@ function openHostSafety(trigger){
   const mayManage=()=>!!room&&NET.room===room&&NET.mode==="host"&&NET.synced&&S.mid===mid;
   const label=id=>"Device "+id.slice(-6).toUpperCase();
   const mine=devId();
-  const d=welcomeDialog("Meeting devices",'<p>This device · '+esc(label(mine))+'</p><p>Local Wi-Fi replacements can inherit removed device IDs. Check this list after handover. Removal cannot erase existing copies or prevent a different device joining.</p><div data-host-list></div><p role="status"></p>',trigger);
+  const d=welcomeDialog("Meeting devices",'<p>This device · '+esc(label(mine))+'</p><p>Local Wi-Fi replacements can inherit removed device IDs. Check this list after handover. Removal cannot erase existing copies or prevent a different device joining.</p><button class="btn" id="freshRoom36">Change invitation and room key</button><div data-host-list></div><p role="status"></p>',trigger);
+  d.querySelector("#freshRoom36").onclick=()=>rotateRoom36(d,mayManage);
   const list=d.querySelector("[data-host-list]"),status=d.querySelector("[role=status]");
   function render(){
+    d.querySelector("#freshRoom36").hidden=!mayManage();
     if(!mayManage()){
       list.textContent="Open Meeting devices on the device hosting this meeting to remove or allow a device.";
       return;
@@ -22766,16 +22822,28 @@ function healthNetwork(){
   }
   return relayStatus().open?"Online connection available":"Waiting for online connection";
 }
-safetyMenu("meetingHealth",trigger=>{
+safetyMenu("meetingHealth",openHealth36);
+function openHealth36(trigger){
   const d=welcomeDialog("Meeting health",'<div id="healthSummary" role="status"></div><p>Times are for this session. A verified file can predate later edits. Keep the original backup.</p>',trigger);
-  const box=d.querySelector("#healthSummary");
+  const box=d.querySelector("#healthSummary"),mid=S.mid;
+  d.insertAdjacentHTML("beforeend",'<div class="tools36"><button class="btn" id="repair36">Retry saves &amp; sync</button><button class="btn" id="network36">Connections</button><button class="btn" id="backup36">Privacy &amp; backups</button><button class="btn" id="details36">Connection check</button></div><p role="status" id="recovery36"></p>');
+  d.querySelector("#repair36").onclick=()=>{
+    if(mid!==S.mid)return d.close();
+    retrySaves();
+    if(NET.room&&NET.synced){NET.push();sendAll({t:"state-request",repairMid:mid});}
+    d.querySelector("#recovery36").textContent=NET.room&&NET.synced?"Retry requested. Wait for matching copies.":"Local saves retried. Open Connections to join or host.";
+    drawMeetingHealth();
+  };
+  d.querySelector("#network36").onclick=()=>{d.close();document.getElementById("connBtn").click()};
+  d.querySelector("#backup36").onclick=()=>{d.close();meetingFiles.centre(trigger)};
+  d.querySelector("#details36").onclick=()=>{d.close();openCC()};
   function drawMeetingHealth(){
     const time=x=>x?.mid===S.mid?new Date(x.at).toLocaleTimeString():"";
     const pending=failedWrites.size||pendingHistory.size||recoveryFailures.size;
     const rows=[
       pending?"Save needs attention. Keep this app open and export a backup.":time(meetingSaveStamp)?"Last local save checked at "+time(meetingSaveStamp):"No local save checked this session",
       time(backupStamp)?"Backup verified at "+time(backupStamp):"No backup verified this session",
-      healthNetwork()
+      healthNetwork(),...checks36().slice(2,5)
     ];
     if(NET.room){
       const checks=checkDevices(!S.wrap.on);
@@ -22793,7 +22861,7 @@ safetyMenu("meetingHealth",trigger=>{
   drawMeetingHealth();
   const timer=setInterval(drawMeetingHealth,1500);
   d.addEventListener("close",()=>clearInterval(timer),{once:true});
-});
+}
 /* Suggestions live in a dialog, never in the meeting until reviewed. */
 var clubRoleTerms={
   tmod:"Toastmaster of the Day · TMOD",ttm:"Topicsmaster · Table Topics Master",
@@ -23020,6 +23088,96 @@ document.getElementById("view").addEventListener("click",e=>{
   if(action==="next")prepareNextMeeting();
   else if(action==="now")setView("now");
   else document.getElementById(action==="report"?"openReport":"connBtn").click();
+});
+/* All controls here are local except the meeting access policy. */
+async function rotateRoom36(dialog,mayManage){
+  const room=NET.room,mid=S.mid;
+  const safe=()=>mayManage()&&NET.room===room&&mid===S.mid&&NET.synced&&!anyRunning()&&!failedWrites.size&&!pendingHistory.size&&!recoveryFailures.size;
+  const warn=text=>dialog.querySelector('[role=status]').textContent=text;
+  if(!safe())return warn("Finish timing and resolve pending saves first.");
+  const ip=room.wifi?(packagedPortal?wifiNative("address"):laptopAddress()):"";
+  if(room.wifi?(!ip||!wifiAddress(ip)):!onlineSupported())return warn("Reconnect this device before changing rooms.");
+  if(!await askAction("Change invitation","First confirm all edits have synced. Ask trusted guests to leave the old room. This device will keep its current meeting and start a new room. Old copies can still exchange changes with each other. Invite trusted devices again privately. Online sharing from Wi-Fi will need fresh approval."))return;
+  if(!safe()||!dialog.open)return warn("Meeting changed. Review copies and timing again.");
+  // Verify the active copy without evicting a record from the history ring.
+  save();
+  if(!safe()||localStorage.getItem(KEY)!==JSON.stringify(S))return warn("Cannot verify the current save. Export a backup before retrying.");
+  const previousCode=NET.code;let code=makeCode();if(code===previousCode)code=(code[0]==="A"?"B":"A")+code.slice(1);const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+  dialog.close();
+  stopNet(false);
+  if(room.wifi)wifiStart(true,ip,key);
+  else startHost(code);
+  if(!NET.room)return showMeetingNotice("Meeting kept on this device","Hosting did not start. Check the network and host the saved meeting again.");
+  document.getElementById("connBtn").click();
+  showToastMsg("New room. Share only with trusted devices. Check admission settings before inviting.");
+}
+const preflight36={camera:"Not checked · only needed to scan",space:"Checking storage",started:0};
+function measure36(){
+  if(Date.now()-preflight36.started<30000)return;
+  preflight36.started=Date.now();
+  preflight36.space="Capacity unavailable";
+  try{navigator.storage?.estimate?.().then(({quota,usage})=>{
+    if(quota&&Number.isFinite(usage))preflight36.space=(quota-usage<16777216?"Low space · ":"")+Math.floor((quota-usage)/1048576)+" MB available";
+  }).catch(()=>{});}catch(e){}
+  try{navigator.permissions?.query({name:"camera"}).then(p=>{
+    preflight36.camera=({granted:"Allowed",denied:"Blocked · join by code instead",prompt:"Ask when scanning"})[p.state]||"Unknown";
+  }).catch(()=>{});}catch(e){}
+}
+function checks36(){
+  measure36();
+  const peers=Object.values(NET.info),other=peers.filter(p=>p.v&&p.v!==APP_VERSION).length,unknown=peers.filter(p=>!p.v).length;
+  return [healthNetwork(),failedWrites.size||pendingHistory.size||recoveryFailures.size?"Pending saves · keep this device open":"No pending saves",
+    preflight36.space,"Camera · "+preflight36.camera,
+    !peers.length?"Version check waits for guests":other||unknown?other+" different versions · "+unknown+" unknown · check updates after the meeting":"Connected versions match",
+    backupStamp?.mid===S.mid?"Backup checked this session · newer edits may exist":"No backup verified this session"];
+}
+function installRole36(v){
+  if(curView()!=="role"||inFocus()||!L.role||!ROLE_GUIDE[L.role]||L.role==="coord"&&!coordUnlocked())return;
+  const role=L.role;
+  const bar=document.createElement("div");
+  bar.className="tools36";
+  let simple=L.simpleRoles?.[role]===true;
+  bar.innerHTML='<button class="btn sm" data-simple36 aria-pressed="'+simple+'">'+(simple?"Show all tools":"Simplify view")+'</button><button class="btn sm" data-health36>Check &amp; recover</button>';
+  const aside=document.createElement("details");
+  aside.className="tools36Extras";
+  aside.innerHTML='<summary>More tools · '+esc(ROLE_GUIDE[role].what)+'</summary><button class="btn sm" data-guide36>Role guide</button>';
+  // Keep each control and its handlers intact when switching layouts.
+  const candidates=[...v.querySelectorAll(".foot,.upcoming,.timerDemo")].filter(x=>
+    !x.closest("details")&&!x.querySelector("input,textarea,select,[role=alert],.danger,#timerDemoEnd"));
+  const drafts=v.querySelector("#draftPin")?.closest("details");
+  if(drafts&&!drafts.open)candidates.push(drafts);
+  const placements=candidates.map(x=>{
+    const mark=document.createComment("role tool");x.before(mark);return {x,mark};
+  });
+  const guide=aside.querySelector("button"),button=bar.querySelector("[data-simple36]");
+  function layout(){
+    button.textContent=simple?"Show all tools":"Simplify view";
+    button.setAttribute("aria-pressed",String(simple));
+    if(simple){
+      aside.append(guide);
+      for(const {x} of placements)aside.append(x);
+      v.append(aside);
+      aside.open=!!L.openTools36?.[role];
+    }else{
+      for(const {x,mark} of placements)mark.after(x);
+      bar.append(guide);aside.remove();
+    }
+  }
+  aside.ontoggle=()=>{if(aside.isConnected)(L.openTools36??={})[role]=aside.open;};
+  v.prepend(bar);layout();
+  button.onclick=()=>{simple=!simple;(L.simpleRoles??={})[role]=simple;saveL();layout();};
+  if(role==="coord"&&coTab()==="setup"){
+    const panel=document.createElement("details");panel.className="preflight36 card";
+    panel.innerHTML="<summary>Before the meeting · "+esc(healthNetwork())+"</summary><div></div>";
+    const draw=()=>{panel.lastChild.innerHTML=checks36().map(x=>"<p>"+esc(x)+"</p>").join("")};
+    draw();panel.ontoggle=()=>{if(panel.isConnected){preflight36.open=panel.open;if(panel.open)draw()}};
+    panel.open=!!preflight36.open;bar.after(panel);
+    setTimeout(()=>{if(panel.isConnected)draw()},600);
+  }
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-health36]"))openHealth36(e.target);
+  if(e.target.closest("[data-guide36]"))openGuides([L.role]);
 });
 /* ---------- start ---------- */
 if(!sessionOf(L.tab)) L.tab="tt";

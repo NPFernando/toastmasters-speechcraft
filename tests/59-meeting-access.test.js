@@ -24,6 +24,11 @@ module.exports=browser=>require("./38-host-replacement.test")(browser,false,asyn
   T.assert.equal(await timer.locator("#voterIdentity").count(),0);
   await timer.locator("#voteBox [data-vcat]").first().click();
   await T.eventually(async()=> (await state(host)).votes.length===1,"ballot reached coordinator");
+  T.assert.equal(await timer.locator("#voteBox [data-vcat].active").count(),0);
+  await timer.click("#shield36");
+  T.assert.equal(await timer.locator("#voteBox [data-vcat].active").count(),1);
+  await timer.click("#voteClose");await timer.click("#voteBar");
+  T.assert.equal(await timer.locator("#voteBox [data-vcat].active").count(),0);
   const v=(await state(host)).votes[0];
   T.assert.match(v.participantId,/^rnd-[a-f0-9]{32}$/);
   T.assert(!JSON.stringify(v).includes("Backup"));

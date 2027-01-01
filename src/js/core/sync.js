@@ -49,6 +49,14 @@ function probeTimerClock(){
   timerClockProbe={peer:peer,sent:t};
   sendTo(peer,{t:"timer-clock-request",sent:t});
 }
+function onlineGate(){
+  return !!(NET.synced&&NET.room&&!NET.room.wifi&&!NET.room.hybridSession&&S.access?.onlinePaused);
+}
+function onlineKnown(pid,device){
+  const allowed=S.access?.admitted;
+  const id=NET.info[pid]?.device||device;
+  return !!id&&(!device||id===device)&&Array.isArray(allowed)&&allowed.includes(id);
+}
 function makeCode(){ var A="ABCDEFGHJKMNPQRSTUVWXYZ23456789", s="", r=new Uint8Array(6); (window.crypto||window.msCrypto).getRandomValues(r); for(var i=0;i<6;i++) s+=A[r[i]%A.length]; return s; }
 function fmtCode(c){ return c.slice(0,3)+"-"+c.slice(3); }
 function cleanCode(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
@@ -134,7 +142,7 @@ function startMeeting(code,asHost,session){
 function startHost(code){ startMeeting(code,true); }
 function startJoin(code){ startMeeting(code,false); }
 function stopNet(keep){
-  NET.resumeHybrid=null;
+  NET.entryHold=null;NET.resumeHybrid=null;
   if(!keep)clearHybridRoute();
   stopHybrid();viaHost.clear();
   resetChecks();
@@ -145,6 +153,7 @@ function stopNet(keep){
   if(!keep){ NET.mode=null; NET.code=""; L.conn=null; saveL(); setStatus("off"); renderAll(); }
 }
 function sendHello(pid){
+  if(onlineGate()&&!onlineKnown(pid)){sendTo(pid,{t:"identify"});return;}
   var message={t:"hello",role:L.role,roles:myRoles(),person:crewId(),device:devId(),name:L.me||myName(),v:APP_VERSION};
   if(NET.synced&&(!NET.room?.wifi||NET.mode==="host")&&hostAllowsSnapshot(pid)) message.state=S;
   sendTo(pid,message);
@@ -171,7 +180,26 @@ function onMsg(pid,m,relayed,lateSnapshot){
     else if(!m.pr&&PRACTICE){ if(!prSwitching){ prSwitching=true; try{ stopNet(true); }catch(e){} alert("That code is a real meeting, not the practice meeting.\n\nTap “Exit practice” first, then join with the code."); prSwitching=false; } }
     return;
   }
+  if(m.t==="entry-paused"){
+    if(!NET.synced&&NET.mode==="join"){
+      NET.entryHold=NET.room;
+      setStatus("wait","Online entry paused. Ask the host to reopen, then retry.");
+    }
+    return;
+  }
+  if(onlineGate()&&!onlineKnown(pid,m.device)){
+    if(m.t!=="bye")sendTo(pid,{t:"entry-paused"});
+    return;
+  }
   if(hostSafetyMessage(pid,m,relayed))return;
+  if(m.t==="identify"&&onlineGate()&&onlineKnown(pid,m.device)&&!NET.info[pid]){
+    NET.info[pid]={device:m.device,last:now(),roles:[],name:""};
+  }
+  if(m.t==="identify"){
+    if(!NET.synced)sendTo(pid,{t:"hello",v:APP_VERSION});
+    else if(!onlineGate()||onlineKnown(pid))sendHello(pid);
+    return;
+  }
   if(!relayed&&hybridMessage(pid,m))return;
   var known=NET.info[pid];
   if(m.t==="bye"){ delete NET.info[pid]; refreshPeers(); return; }
@@ -180,7 +208,7 @@ function onMsg(pid,m,relayed,lateSnapshot){
   } else if(m.t==="hello"||m.t==="who"||m.t==="ping"||!known){
     NET.info[pid]={person:String(m.person??known?.person??"").slice(0,80),device:String(m.device??known?.device??"").slice(0,80),roles:Array.isArray(m.roles)?m.roles.slice(0,12).map(String):(known&&known.roles)||null,role:String(m.role||(known&&known.role)||"").slice(0,10),name:String(m.name!=null?m.name:(known&&known.name)||"").slice(0,60),host:!!m.host,v:String(m.v||(known&&known.v)||"").slice(0,40),last:now()};
     if(!known && m.t!=="hello" && (!NET.room?.wifi||NET.mode==="host"||NET.peers.length<5)) sendHello(pid);
-    if(!known&&m.t==="hello"&&hostBlockedDevices().length&&hostAllowsSnapshot(pid))sendTo(pid,{t:"state",state:S});
+    if(!known&&m.t==="hello"&&(onlineGate()||hostBlockedDevices().length)&&hostAllowsSnapshot(pid))sendTo(pid,{t:"state",state:S});
     refreshPeers();
   } else { known.last=now(); known.host=!!m.host; if(Array.isArray(m.roles)) known.roles=m.roles.slice(0,12).map(String); }
   if(m.t==="saved-copy"){receiveCheck(pid,m);return;}
