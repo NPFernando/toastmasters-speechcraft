@@ -226,7 +226,11 @@ window.addEventListener("blur",releaseRolePress);
 wbox.addEventListener("change",function(e){
   if(e.target.id==="crewLink")W.linkPerson=e.target.checked?e.target.parentElement.dataset.id:"";
 });
-wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filterRoles(); return; } if(e.target.id!=="wName") return; W.name=e.target.value; wRefreshWho(); });
+wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filterRoles(); return; } if(e.target.id!=="wName") return; W.name=e.target.value;
+  // Save the exact text immediately. Avoid rebuilding every role card per keystroke.
+  clearTimeout(W.nameRefresh);
+  const field=e.target;
+  W.nameRefresh=setTimeout(()=>{if(field.isConnected&&W.step==="role")wRefreshWho();},100); });
 wbox.addEventListener("click",function(e){
   var t=e.target, b;
   if(t.closest("#wPractice")){ location.href=practiceUrl(true); return; }

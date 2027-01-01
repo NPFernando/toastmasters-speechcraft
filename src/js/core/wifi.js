@@ -45,12 +45,14 @@ function wifiDecodeFrame(frame){
 // Bound parallel work by frame count and size, including one oversized frame.
 function wifiOrderedReceiver(prepare,apply,finished,active){
   var pending=[],busy=false;
+  const compact=!!globalThis.navigator?.deviceMemory&&navigator.deviceMemory<=4;
+  const parallel=compact?3:8, byteLimit=compact?131072:524288;
   async function drain(){
     busy=true;
     try{
       while(pending.length&&active()){
         var count=1,size=pending[0].frame.length;
-        while(count<8&&count<pending.length&&size+pending[count].frame.length<=524288){
+        while(count<parallel&&count<pending.length&&size+pending[count].frame.length<=byteLimit){
           size+=pending[count++].frame.length;
         }
         var batch=pending.splice(0,count);
@@ -88,7 +90,7 @@ function wifiStart(host,ip,key,label){
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
   if(election.checking())host=false;
   var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
-  var established=false,lastRepair=0;
+  var established=false,lastRepair=0,peak=0;
   var sent=0, seen=new Map(), forwarded=new Map(), incoming=wifiOrderedReceiver(preparePacket,applyPacket,()=>processedFrames++,active), outgoing=Promise.resolve();
   var raw=key?Uint8Array.from(key.match(/../g),x=>parseInt(x,16)):null;
   var secret=raw?crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]):null;
@@ -242,7 +244,7 @@ function wifiStart(host,ip,key,label){
   function linkChanged(){
     if(!active())return;
     if(!room.connected){
-      if(host&&established){election.recheck();elect();}
+      if(established&&!election.checking()){election.recheck();elect();}
       room.hybridApproval?.close();
       if(NET.hybrid)stopHybrid();
       NET.reconnecting=NET.synced; NET.awaitingSnapshot=!host;
@@ -298,11 +300,13 @@ function wifiStart(host,ip,key,label){
       lastDiscoveryHost=backup;
     }
     if(heard.size)established=true;
+    peak=Math.max(peak,heard.size);
+    room.partial=heard.size<peak;
     room.recover=!!(resumed||established||!host);
     // A group can still hear neighbours while every path to the advertiser
     // is down. Discover the elected listener even when the room is busy.
     var needLeader=!host&&election.leaderMissing(Date.now());
-    if(room.recover&&(host||needLeader||!heard.size||NET.awaitingSnapshot)){
+    if(room.recover&&(host||room.partial||needLeader||!heard.size||NET.awaitingSnapshot)){
       links.rediscover(needLeader||!heard.size||NET.awaitingSnapshot);
     }
     if(responsive&&!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){

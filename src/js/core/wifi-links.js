@@ -34,16 +34,25 @@ function wifiLinks(initial,server,room,handlers){
     if(native)wifiNative("hangup",ip);
     if(link.ws){var socket=link.ws;link.ws=null;socket.close();}
   }
+  // Keep the bounded, previously dialled routes across a period without an IP.
+  // A reachable neighbour alone does not mean every part of the meeting is reachable.
+  var suspended=[];
+  function routes(){return [...new Set([...suspended,...links.keys()])].slice(-6);}
   function moved(addr){
     if(addr===local)return;
     var previous=local;
     local=addr;
-    if(!previous)return;
-    listening=false;advertised=false;lastBind=0;nextSearch=0;
-    var saved=Array.from(links.keys());
-    saved.forEach(forget);
-    update();
-    if(addr)for(var ip of saved)dial(ip);
+    if(previous){
+      listening=false;advertised=false;lastBind=0;nextSearch=0;
+      suspended=routes();
+      for(const ip of [...links.keys()])forget(ip);
+      update();
+    }
+    if(addr&&suspended.length){
+      const resume=routes();
+      suspended=[];
+      for(const ip of resume)dial(ip);
+    }
   }
   function found(line){
     if(closed||!room.recover||Date.now()>searchUntil)return;
@@ -58,6 +67,7 @@ function wifiLinks(initial,server,room,handlers){
     saved.forEach(forget);
     update();
     if(room.ip!==local)dial(room.ip,true);
+    if(initial!==local&&initial!==room.ip)dial(initial,true);
     for(var addr of saved)dial(addr);
   }
   function rediscover(urgent){
@@ -104,13 +114,14 @@ function wifiLinks(initial,server,room,handlers){
     var link=links.get(ip);
     if(ip&&!link)return;
     if(kind.startsWith("data:")){
+      if(link)link.lastData=Date.now();
       handlers.receive(kind.slice(5),!ip);return;
     }
     if(kind!=="ready"&&kind!=="lost")return;
     var ok=kind==="ready";
     if(link){
       if(!ok&&!link.pending&&!link.up)return;
-      link.up=ok; link.pending=false;
+      link.up=ok; link.pending=false;if(ok)link.lastData=Date.now();
       link.next=Date.now()+Math.min(8000,800*(1+link.errors));
       link.errors=ok?0:link.errors+1;
     }else{
@@ -180,6 +191,11 @@ function wifiLinks(initial,server,room,handlers){
       }
     }
     for(var [ip,link] of links){
+      // An outbound socket may remain open after a network change. Repair only
+      // one silent path at a time, leaving active paths and the listener intact.
+      if(link.up&&eligible&&room.recover&&Date.now()-link.lastData>16000){
+        forget(ip);dial(ip);break;
+      }
       if(link.pending&&Date.now()-link.started>8500){
         if(link.ws)link.ws.close();
         event(ip,"lost");
@@ -207,7 +223,7 @@ function wifiLinks(initial,server,room,handlers){
   }
   if(packagedPortal)window.addEventListener("message",onNative);
   return {tick:maintainLinks,dial:dial,retrySilent:retrySilent,rediscover:rediscover,advertise:advertise,broadcast:broadcast,close:close,
-    address:()=>listening?local:"",addresses:()=>Array.from(links.keys()),
+    address:()=>listening?local:"",addresses:routes,
     forward:frame=>{if(listening){if(grouped)grouped.push(frame);else fanOut(frame);}}};
 }
 
@@ -216,12 +232,14 @@ function wifiLinks(initial,server,room,handlers){
 function wifiElection(initial,epoch,recovering){
   // A saved host is only a candidate. Allow a full discovery retry before reclaiming.
   var checkUntil=0;
-  function recheck(){recovering=true;checkUntil=0;}
+  function recheck(){recovering=true;checkUntil=0;peers.clear();}
   var leader=initial,term=epoch||1,last=Date.now(),peers=new Map();
   function observe(ip,claim,number,at){
     if(!wifiAddress(ip)||!Number.isSafeInteger(number)||number<1)return;
     peers.set(ip,at);
-    if(recovering&&claim&&number>=term){recovering=false;leader=ip;term=number;}
+    // A returning host yields to an active host at the same epoch.
+    // Once settled, simultaneous claims follow the same deterministic tie break.
+    if(recovering&&claim&&number>=term){recovering=false;leader=ip;term=number;last=at;}
     if(claim&&(number>term||(number===term&&ip<leader))){
       leader=ip;term=number;
     }
@@ -233,7 +251,13 @@ function wifiElection(initial,epoch,recovering){
       if(local&&!checkUntil)checkUntil=at+9500;
       if(!mayPromote||!checkUntil||at<checkUntil)return {ip:leader,term:term,checking:true};
       recovering=false;
-      if(local===leader)term++;
+      if(local===leader){
+        // Prefer a lower-address live candidate when the prior host returns alone.
+        const candidate=[local,...peers.keys()].sort()[0];
+        leader=candidate;
+        if(candidate===local)term++;
+        last=at;
+      }
     }
     if(local&&leader===local)last=at;
     else if(mayPromote&&local&&at-last>4500&&[local,...peers.keys()].sort()[0]===local){

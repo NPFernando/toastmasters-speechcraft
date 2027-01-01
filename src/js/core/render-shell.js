@@ -16,6 +16,10 @@ window.addEventListener("blur",releaseViewAction);
 window.addEventListener("dragstart",()=>releaseViewAction({}),true);
 function editingInApp(){ var a=document.activeElement; return a && a.matches && a.matches("input,textarea,select") && a.type!=="file" && (document.getElementById("app").contains(a)); }
 /* refresh without losing the person's place: re-focus the same field afterwards */
+var composingField=null;
+document.addEventListener("compositionstart",e=>{composingField=e.target;},true);
+document.addEventListener("compositionend",()=>{composingField=null;lastTyped=Date.now();},true);
+document.addEventListener("focusout",e=>{if(composingField===e.target)composingField=null;},true);
 var lastTyped=0;
 document.addEventListener("input",function(){ lastTyped=Date.now(); },true);
 function focusKey(el){
@@ -34,6 +38,11 @@ function renderKeepFocus(){
   var a=document.activeElement, key=focusKey(a), s=null, e=null;
   // Role names commit on change or Add. A delayed presence refresh must not
   // rebuild an unfinished field from the older shared assignment.
+  if(a&&(a===composingField||a.matches("#view [data-sp=title],#view [data-sp=obj],#qname,#wName"))){
+    pendingRender=true;
+    refreshReadiness();
+    return;
+  }
   if(a?.matches("#view input[data-rp],#view input[data-rpadd-in]")&&a.value!==a.defaultValue){
     pendingRender=true;
     refreshReadiness();

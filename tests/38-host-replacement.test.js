@@ -6,6 +6,7 @@ const bundle = fs.readFileSync(path.join(T.ROOT,"index.html"));
 // runs in the same built portal as the APK.
 module.exports = async (browser,hybrid=false,scenario=null,options={}) => {
   const ips=["192.168.1.22","192.168.1.70","192.168.1.152"];
+  if(options.five)ips.push('192.168.1.153','192.168.1.154');
   const pages=[], listeners=new Set(), edges=ips.map(()=>new Set()), ads=new Map();
   let partition=false;
   const faults={};
@@ -88,7 +89,7 @@ module.exports = async (browser,hybrid=false,scenario=null,options={}) => {
     await T.pickWho(p,name,options.extraRoles?.[role]||[role]);
   }
   await T.eventually(()=>edges[2].has(1),"second link ready");
-  if(scenario)return scenario({host,timer,speaker,pages,mid,faults,isolate:()=>{partition=true;}});
+  if(scenario)return scenario({ads,device,ips,edges,heal:()=>{partition=false;},host,timer,speaker,pages,mid,faults,isolate:()=>{partition=true;}});
   await host.click("#crewPanel summary");
   const deputy=host.locator('[data-cover="coord"]');
   await T.eventually(async()=>/Taylor/.test(await deputy.textContent()),"backup available");

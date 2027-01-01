@@ -326,10 +326,12 @@ function roleName(id){ var r=ROLES.find(function(x){return x.id===id;}); return 
 function syncStatusLabel(){
   if(!NET.mode) return "Not connected";
   if(NET.status==="err") return "Connection problem";
-  if(NET.status==="on"&&NET.synced&&!S.wrap.on&&coordUnlocked()){
+  if(NET.status==="on"&&NET.synced&&!S.wrap.on&&(coordUnlocked()||NET.room?.wifi)){
     var checks=checkDevices(true);
     if(checks.some(d=>d.note==="Save failed"))return "Save failed";
+    if(NET.room?.wifi&&checks.some(d=>d.note==="Disconnected"))return "Partly connected";
     if(checks.some(d=>d.note==="Catching up"))return "Catching up";
+    if(NET.room?.wifi&&checks.length>1&&checks.some(d=>d.note))return "Checking copies";
   }
   if(NET.status==="on") return NET.mode==="host"&&NET.peers.length<2?"Hosting":"Synced";
   if(NET.synced||NET.reconnecting) return "Reconnecting";
@@ -337,8 +339,9 @@ function syncStatusLabel(){
 }
 function renderConnBtn(){
   var b=document.getElementById("connBtn"), tx=document.getElementById("connTxt");
-  b.className="conn"+(NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
-  var label=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
+  const status=syncStatusLabel();
+  b.className="conn"+(NET.status==="on"&&["Partly connected","Checking copies","Catching up","Save failed"].includes(status)?" wait":NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
+  var label=status+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
   if(NET.hybrid?.pending?.size)label="Guests waiting · "+NET.hybrid.pending.size;
   if(NET.room?.waiting)label="Approval · "+NET.room.approvalTag;
   // Replacing text during a press can interrupt the connection button tap.

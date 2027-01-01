@@ -46,7 +46,7 @@ function liveCopiesHTML(){
         'Keep the meeting open. Connected devices retry automatically.'):'')+'</section>';
 }
 function refreshCopies(){
-  if(NET.room&&coordUnlocked())renderConnBtn();
+  if(NET.room&&(NET.room.wifi||coordUnlocked()))renderConnBtn();
   var el=document.getElementById("liveCopyPanel");
   if(!el||!el.closest(".modal.on"))return;
   var html=liveCopiesHTML();

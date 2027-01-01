@@ -13237,6 +13237,10 @@ window.addEventListener("blur",releaseViewAction);
 window.addEventListener("dragstart",()=>releaseViewAction({}),true);
 function editingInApp(){ var a=document.activeElement; return a && a.matches && a.matches("input,textarea,select") && a.type!=="file" && (document.getElementById("app").contains(a)); }
 /* refresh without losing the person's place: re-focus the same field afterwards */
+var composingField=null;
+document.addEventListener("compositionstart",e=>{composingField=e.target;},true);
+document.addEventListener("compositionend",()=>{composingField=null;lastTyped=Date.now();},true);
+document.addEventListener("focusout",e=>{if(composingField===e.target)composingField=null;},true);
 var lastTyped=0;
 document.addEventListener("input",function(){ lastTyped=Date.now(); },true);
 function focusKey(el){
@@ -13255,6 +13259,11 @@ function renderKeepFocus(){
   var a=document.activeElement, key=focusKey(a), s=null, e=null;
   // Role names commit on change or Add. A delayed presence refresh must not
   // rebuild an unfinished field from the older shared assignment.
+  if(a&&(a===composingField||a.matches("#view [data-sp=title],#view [data-sp=obj],#qname,#wName"))){
+    pendingRender=true;
+    refreshReadiness();
+    return;
+  }
   if(a?.matches("#view input[data-rp],#view input[data-rpadd-in]")&&a.value!==a.defaultValue){
     pendingRender=true;
     refreshReadiness();
@@ -17027,10 +17036,12 @@ function roleName(id){ var r=ROLES.find(function(x){return x.id===id;}); return 
 function syncStatusLabel(){
   if(!NET.mode) return "Not connected";
   if(NET.status==="err") return "Connection problem";
-  if(NET.status==="on"&&NET.synced&&!S.wrap.on&&coordUnlocked()){
+  if(NET.status==="on"&&NET.synced&&!S.wrap.on&&(coordUnlocked()||NET.room?.wifi)){
     var checks=checkDevices(true);
     if(checks.some(d=>d.note==="Save failed"))return "Save failed";
+    if(NET.room?.wifi&&checks.some(d=>d.note==="Disconnected"))return "Partly connected";
     if(checks.some(d=>d.note==="Catching up"))return "Catching up";
+    if(NET.room?.wifi&&checks.length>1&&checks.some(d=>d.note))return "Checking copies";
   }
   if(NET.status==="on") return NET.mode==="host"&&NET.peers.length<2?"Hosting":"Synced";
   if(NET.synced||NET.reconnecting) return "Reconnecting";
@@ -17038,8 +17049,9 @@ function syncStatusLabel(){
 }
 function renderConnBtn(){
   var b=document.getElementById("connBtn"), tx=document.getElementById("connTxt");
-  b.className="conn"+(NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
-  var label=syncStatusLabel()+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
+  const status=syncStatusLabel();
+  b.className="conn"+(NET.status==="on"&&["Partly connected","Checking copies","Catching up","Save failed"].includes(status)?" wait":NET.status==="on"?" on":NET.status==="wait"?" wait":NET.status==="err"?" err":"");
+  var label=status+(NET.room?.wifi?" · Wi-Fi":NET.mode?" · "+fmtCode(NET.code):"")+(NET.status==="on"&&NET.peers.length>1?" · "+onlinePeople().length+" online":"");
   if(NET.hybrid?.pending?.size)label="Guests waiting · "+NET.hybrid.pending.size;
   if(NET.room?.waiting)label="Approval · "+NET.room.approvalTag;
   // Replacing text during a press can interrupt the connection button tap.
@@ -17812,16 +17824,25 @@ function wifiLinks(initial,server,room,handlers){
     if(native)wifiNative("hangup",ip);
     if(link.ws){var socket=link.ws;link.ws=null;socket.close();}
   }
+  // Keep the bounded, previously dialled routes across a period without an IP.
+  // A reachable neighbour alone does not mean every part of the meeting is reachable.
+  var suspended=[];
+  function routes(){return [...new Set([...suspended,...links.keys()])].slice(-6);}
   function moved(addr){
     if(addr===local)return;
     var previous=local;
     local=addr;
-    if(!previous)return;
-    listening=false;advertised=false;lastBind=0;nextSearch=0;
-    var saved=Array.from(links.keys());
-    saved.forEach(forget);
-    update();
-    if(addr)for(var ip of saved)dial(ip);
+    if(previous){
+      listening=false;advertised=false;lastBind=0;nextSearch=0;
+      suspended=routes();
+      for(const ip of [...links.keys()])forget(ip);
+      update();
+    }
+    if(addr&&suspended.length){
+      const resume=routes();
+      suspended=[];
+      for(const ip of resume)dial(ip);
+    }
   }
   function found(line){
     if(closed||!room.recover||Date.now()>searchUntil)return;
@@ -17836,6 +17857,7 @@ function wifiLinks(initial,server,room,handlers){
     saved.forEach(forget);
     update();
     if(room.ip!==local)dial(room.ip,true);
+    if(initial!==local&&initial!==room.ip)dial(initial,true);
     for(var addr of saved)dial(addr);
   }
   function rediscover(urgent){
@@ -17882,13 +17904,14 @@ function wifiLinks(initial,server,room,handlers){
     var link=links.get(ip);
     if(ip&&!link)return;
     if(kind.startsWith("data:")){
+      if(link)link.lastData=Date.now();
       handlers.receive(kind.slice(5),!ip);return;
     }
     if(kind!=="ready"&&kind!=="lost")return;
     var ok=kind==="ready";
     if(link){
       if(!ok&&!link.pending&&!link.up)return;
-      link.up=ok; link.pending=false;
+      link.up=ok; link.pending=false;if(ok)link.lastData=Date.now();
       link.next=Date.now()+Math.min(8000,800*(1+link.errors));
       link.errors=ok?0:link.errors+1;
     }else{
@@ -17958,6 +17981,11 @@ function wifiLinks(initial,server,room,handlers){
       }
     }
     for(var [ip,link] of links){
+      // An outbound socket may remain open after a network change. Repair only
+      // one silent path at a time, leaving active paths and the listener intact.
+      if(link.up&&eligible&&room.recover&&Date.now()-link.lastData>16000){
+        forget(ip);dial(ip);break;
+      }
       if(link.pending&&Date.now()-link.started>8500){
         if(link.ws)link.ws.close();
         event(ip,"lost");
@@ -17985,7 +18013,7 @@ function wifiLinks(initial,server,room,handlers){
   }
   if(packagedPortal)window.addEventListener("message",onNative);
   return {tick:maintainLinks,dial:dial,retrySilent:retrySilent,rediscover:rediscover,advertise:advertise,broadcast:broadcast,close:close,
-    address:()=>listening?local:"",addresses:()=>Array.from(links.keys()),
+    address:()=>listening?local:"",addresses:routes,
     forward:frame=>{if(listening){if(grouped)grouped.push(frame);else fanOut(frame);}}};
 }
 
@@ -17994,12 +18022,14 @@ function wifiLinks(initial,server,room,handlers){
 function wifiElection(initial,epoch,recovering){
   // A saved host is only a candidate. Allow a full discovery retry before reclaiming.
   var checkUntil=0;
-  function recheck(){recovering=true;checkUntil=0;}
+  function recheck(){recovering=true;checkUntil=0;peers.clear();}
   var leader=initial,term=epoch||1,last=Date.now(),peers=new Map();
   function observe(ip,claim,number,at){
     if(!wifiAddress(ip)||!Number.isSafeInteger(number)||number<1)return;
     peers.set(ip,at);
-    if(recovering&&claim&&number>=term){recovering=false;leader=ip;term=number;}
+    // A returning host yields to an active host at the same epoch.
+    // Once settled, simultaneous claims follow the same deterministic tie break.
+    if(recovering&&claim&&number>=term){recovering=false;leader=ip;term=number;last=at;}
     if(claim&&(number>term||(number===term&&ip<leader))){
       leader=ip;term=number;
     }
@@ -18011,7 +18041,13 @@ function wifiElection(initial,epoch,recovering){
       if(local&&!checkUntil)checkUntil=at+9500;
       if(!mayPromote||!checkUntil||at<checkUntil)return {ip:leader,term:term,checking:true};
       recovering=false;
-      if(local===leader)term++;
+      if(local===leader){
+        // Prefer a lower-address live candidate when the prior host returns alone.
+        const candidate=[local,...peers.keys()].sort()[0];
+        leader=candidate;
+        if(candidate===local)term++;
+        last=at;
+      }
     }
     if(local&&leader===local)last=at;
     else if(mayPromote&&local&&at-last>4500&&[local,...peers.keys()].sort()[0]===local){
@@ -18089,12 +18125,14 @@ function wifiDecodeFrame(frame){
 // Bound parallel work by frame count and size, including one oversized frame.
 function wifiOrderedReceiver(prepare,apply,finished,active){
   var pending=[],busy=false;
+  const compact=!!globalThis.navigator?.deviceMemory&&navigator.deviceMemory<=4;
+  const parallel=compact?3:8, byteLimit=compact?131072:524288;
   async function drain(){
     busy=true;
     try{
       while(pending.length&&active()){
         var count=1,size=pending[0].frame.length;
-        while(count<8&&count<pending.length&&size+pending[count].frame.length<=524288){
+        while(count<parallel&&count<pending.length&&size+pending[count].frame.length<=byteLimit){
           size+=pending[count++].frame.length;
         }
         var batch=pending.splice(0,count);
@@ -18132,7 +18170,7 @@ function wifiStart(host,ip,key,label){
   var links=wifiLinks(ip,host,room,{ready:ready,receive:receive,changed:linkChanged});
   if(election.checking())host=false;
   var heard=new Map(),lastRecord="",lastPulse=0,lastPeer=Date.now(),lastDiscoveryHost="";
-  var established=false,lastRepair=0;
+  var established=false,lastRepair=0,peak=0;
   var sent=0, seen=new Map(), forwarded=new Map(), incoming=wifiOrderedReceiver(preparePacket,applyPacket,()=>processedFrames++,active), outgoing=Promise.resolve();
   var raw=key?Uint8Array.from(key.match(/../g),x=>parseInt(x,16)):null;
   var secret=raw?crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]):null;
@@ -18286,7 +18324,7 @@ function wifiStart(host,ip,key,label){
   function linkChanged(){
     if(!active())return;
     if(!room.connected){
-      if(host&&established){election.recheck();elect();}
+      if(established&&!election.checking()){election.recheck();elect();}
       room.hybridApproval?.close();
       if(NET.hybrid)stopHybrid();
       NET.reconnecting=NET.synced; NET.awaitingSnapshot=!host;
@@ -18342,11 +18380,13 @@ function wifiStart(host,ip,key,label){
       lastDiscoveryHost=backup;
     }
     if(heard.size)established=true;
+    peak=Math.max(peak,heard.size);
+    room.partial=heard.size<peak;
     room.recover=!!(resumed||established||!host);
     // A group can still hear neighbours while every path to the advertiser
     // is down. Discover the elected listener even when the room is busy.
     var needLeader=!host&&election.leaderMissing(Date.now());
-    if(room.recover&&(host||needLeader||!heard.size||NET.awaitingSnapshot)){
+    if(room.recover&&(host||room.partial||needLeader||!heard.size||NET.awaitingSnapshot)){
       links.rediscover(needLeader||!heard.size||NET.awaitingSnapshot);
     }
     if(responsive&&!heard.size&&room.recover&&Date.now()-lastPeer>7500&&Date.now()-lastRepair>18000){
@@ -18749,7 +18789,11 @@ window.addEventListener("blur",releaseRolePress);
 wbox.addEventListener("change",function(e){
   if(e.target.id==="crewLink")W.linkPerson=e.target.checked?e.target.parentElement.dataset.id:"";
 });
-wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filterRoles(); return; } if(e.target.id!=="wName") return; W.name=e.target.value; wRefreshWho(); });
+wbox.addEventListener("input",function(e){ if(e.target.id==="roleSearch"){ filterRoles(); return; } if(e.target.id!=="wName") return; W.name=e.target.value;
+  // Save the exact text immediately. Avoid rebuilding every role card per keystroke.
+  clearTimeout(W.nameRefresh);
+  const field=e.target;
+  W.nameRefresh=setTimeout(()=>{if(field.isConnected&&W.step==="role")wRefreshWho();},100); });
 wbox.addEventListener("click",function(e){
   var t=e.target, b;
   if(t.closest("#wPractice")){ location.href=practiceUrl(true); return; }
@@ -19523,7 +19567,7 @@ function liveCopiesHTML(){
         'Keep the meeting open. Connected devices retry automatically.'):'')+'</section>';
 }
 function refreshCopies(){
-  if(NET.room&&coordUnlocked())renderConnBtn();
+  if(NET.room&&(NET.room.wifi||coordUnlocked()))renderConnBtn();
   var el=document.getElementById("liveCopyPanel");
   if(!el||!el.closest(".modal.on"))return;
   var html=liveCopiesHTML();
@@ -20470,7 +20514,7 @@ function isStandalone(){ try{ return window.matchMedia("(display-mode: standalon
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 function offlineWeb(){return !packagedPortal&&!wifiDesktop()&&location.protocol!=="file:";}
-const offlineShell="248a36b6bd24dc8a5d2a";
+const offlineShell="a191d22c416c0689a11f";
 var offlineState="checking", offlineFlight=null;
 const offlineLabels={
   checking:"Checking offline files…",repairing:"Repairing offline files…",
