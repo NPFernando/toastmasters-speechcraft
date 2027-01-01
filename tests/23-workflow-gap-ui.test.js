@@ -13,5 +13,8 @@ module.exports=async b=>{
  const v=await T.device(b);await T.solo(v,'Alex',['member']);await v.evaluate(()=>{const k='speechcraftMeeting.v2',s=JSON.parse(localStorage.getItem(k));s.vote={state:'open',u:Date.now()};s.agenda.assign.speakers=['Candidate'];localStorage.setItem(k,JSON.stringify(s));});await v.reload();await v.click('#openVote');T.assert(await v.isDisabled('[data-vcat="ps"]'));
  await v.locator('#voteBox summary').click();await v.fill('#newVoterName','Alex');await v.fill('#newVoterLabel','Club A');await v.click('#registerVoter');const id=(await read(v)).voterPeople[0].id;await v.click('[data-vcat="ps"]');
  await v.locator('#voteBox summary').click();await v.fill('#newVoterName','Alex');await v.fill('#newVoterLabel','Club B');await v.click('#registerVoter');await v.click('[data-vcat="ps"]');s=await read(v);T.assert.equal(s.votes.length,2);T.assert.notEqual(s.votes[0].participantId,s.votes[1].participantId);
- await v.evaluate(()=>{const k='speechcraftMeeting.v2',s=JSON.parse(localStorage.getItem(k));s.voterPeople[0].name='Alex renamed';localStorage.setItem(k,JSON.stringify(s));});await v.reload();await v.click('#openVote');await v.selectOption('#voterIdentity',id);T.assert(await v.$('[data-vcat="ps"].active'));T.noErrors(p,v);
+ await v.evaluate(()=>{const k='speechcraftMeeting.v2',s=JSON.parse(localStorage.getItem(k));s.voterPeople[0].name='Alex renamed';localStorage.setItem(k,JSON.stringify(s));});await v.reload();await v.click('#openVote');await v.selectOption('#voterIdentity',id);
+ T.assert.equal(await v.locator('[data-vcat="ps"].active').count(),0);
+ await v.click('#shield36');
+ T.assert(await v.$('[data-vcat="ps"].active'));T.noErrors(p,v);
 };
