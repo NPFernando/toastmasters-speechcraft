@@ -17061,7 +17061,11 @@ function renderConnBtn(){
   if(NET.hybrid?.pending?.size)label="Guests waiting · "+NET.hybrid.pending.size;
   if(NET.room?.waiting)label="Approval · "+NET.room.approvalTag;
   // Replacing text during a press can interrupt the connection button tap.
-  if(tx.textContent!==label)tx.textContent=label;
+  if(tx.textContent!==label){
+    // Copy confirmations can arrive mid-tap even when the peer count is stable.
+    if(tx.childNodes.length===1 && tx.firstChild.nodeType===3)tx.firstChild.data=label;
+    else tx.textContent=label;
+  }
   b.title=NET.lastSync?"Last meeting data received at "+new Date(NET.lastSync).toLocaleTimeString():syncStatusLabel();
 }
 function reconnectAdvice(){
@@ -20520,7 +20524,7 @@ function isStandalone(){ try{ return window.matchMedia("(display-mode: standalon
 function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1); }
 function updateInstallBtn(){ var b=document.getElementById("installBtn"); if(!b) return; var web=window.isSecureContext && location.protocol!=="file:"; b.hidden=!web || isStandalone() || !(installEvt||isIOS()); }
 function offlineWeb(){return !packagedPortal&&!wifiDesktop()&&location.protocol!=="file:";}
-const offlineShell="d7559991985aadaee8d1";
+const offlineShell="30e0f45ae4c143e80dc7";
 var offlineState="checking", offlineFlight=null;
 const offlineLabels={
   checking:"Checking offline files…",repairing:"Repairing offline files…",

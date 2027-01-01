@@ -345,7 +345,11 @@ function renderConnBtn(){
   if(NET.hybrid?.pending?.size)label="Guests waiting · "+NET.hybrid.pending.size;
   if(NET.room?.waiting)label="Approval · "+NET.room.approvalTag;
   // Replacing text during a press can interrupt the connection button tap.
-  if(tx.textContent!==label)tx.textContent=label;
+  if(tx.textContent!==label){
+    // Copy confirmations can arrive mid-tap even when the peer count is stable.
+    if(tx.childNodes.length===1 && tx.firstChild.nodeType===3)tx.firstChild.data=label;
+    else tx.textContent=label;
+  }
   b.title=NET.lastSync?"Last meeting data received at "+new Date(NET.lastSync).toLocaleTimeString():syncStatusLabel();
 }
 function reconnectAdvice(){
